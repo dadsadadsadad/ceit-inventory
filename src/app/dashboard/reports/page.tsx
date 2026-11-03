@@ -7,6 +7,7 @@ import { AuditAction, ItemCondition, ItemStatus, ItemType } from "@prisma/client
 import { auditActionLabel, auditViewLabel, auditViews } from "@/lib/audit-trail";
 import { hardwareComponents, licenseFilters } from "@/lib/computer-directory";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { itemTypeLabel } from "@/lib/labels";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import {
   borrowingReportStateLabel,
@@ -88,15 +89,13 @@ export default async function ReportsPage({
     ),
     conditions: options(Object.values(ItemCondition), humanize),
     inventoryStatuses: options(Object.values(ItemStatus), inventoryStatusLabel),
-    itemTypes: options(Object.values(ItemType), (value) =>
-      value === "ASSET" ? "Equipment" : "Supplies",
-    ),
+    itemTypes: options(Object.values(ItemType), itemTypeLabel),
     licenses: options(licenseFilters, (value) => licenseLabels[value]),
     locations: locations.map((entry) => ({ value: entry.id, label: entry.name })),
     maintenancePriorities: options(["LOW", "NORMAL", "HIGH", "URGENT"], humanize),
     maintenanceSources: [
       { value: "QR", label: "QR issue reports" },
-      { value: "STAFF", label: "Staff" },
+      { value: "STAFF", label: "Staff reports" },
     ],
     maintenanceStatuses: [
       { value: "OPEN", label: "Needs attention" },

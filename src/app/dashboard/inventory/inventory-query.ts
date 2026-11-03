@@ -22,6 +22,7 @@ export const maxBulkSelection = 10_000;
 export type SearchParams = {
   age?: string;
   attention?: string;
+  available?: string;
   bulk?: string;
   category?: string;
   checked?: string;
@@ -126,6 +127,9 @@ export function inventoryFilterParams(search: SearchParams) {
   }
   if (search.attention === "1") {
     parameters.set("attention", "1");
+  }
+  if (search.available === "1") {
+    parameters.set("available", "1");
   }
   if (search.checked === "overdue") {
     parameters.set("checked", "overdue");

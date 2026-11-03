@@ -257,7 +257,11 @@ export async function deleteCategory(formData: FormData) {
           async (tx) => {
             const category = await tx.category.findUnique({
               where: { id },
-              select: { _count: { select: { items: true } }, id: true, name: true },
+              select: {
+                _count: { select: { items: true, plans: true } },
+                id: true,
+                name: true,
+              },
             });
 
             if (!category) {
@@ -266,6 +270,14 @@ export async function deleteCategory(formData: FormData) {
             if (category._count.items > 0) {
               throw new FormError(
                 `Reassign or remove the ${category._count.items} inventory record${category._count.items === 1 ? "" : "s"} in this category first, or deactivate it.`,
+              );
+            }
+
+            // schedules would be deleted with it
+            const plans = category._count.plans;
+            if (plans > 0) {
+              throw new FormError(
+                `${plans} maintenance schedule${plans === 1 ? " uses" : "s use"} this category. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the category.`,
               );
             }
 
@@ -319,7 +331,11 @@ export async function deleteLocation(formData: FormData) {
           async (tx) => {
             const location = await tx.location.findUnique({
               where: { id },
-              select: { _count: { select: { items: true } }, id: true, name: true },
+              select: {
+                _count: { select: { items: true, plans: true } },
+                id: true,
+                name: true,
+              },
             });
 
             if (!location) {
@@ -328,6 +344,14 @@ export async function deleteLocation(formData: FormData) {
             if (location._count.items > 0) {
               throw new FormError(
                 `Move or remove the ${location._count.items} inventory record${location._count.items === 1 ? "" : "s"} in this room first.`,
+              );
+            }
+
+            // schedules would be deleted with it
+            const plans = location._count.plans;
+            if (plans > 0) {
+              throw new FormError(
+                `${plans} maintenance schedule${plans === 1 ? " uses" : "s use"} this room. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the room.`,
               );
             }
 

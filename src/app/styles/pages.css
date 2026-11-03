@@ -1099,6 +1099,17 @@
   }
 }
 
+/* room for the full label size names */
+@media (min-width: 1280px) {
+  .label-picker {
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) minmax(17.5rem, 1.4fr);
+  }
+
+  .label-picker > .label-picker-search {
+    grid-column: auto;
+  }
+}
+
 .label-grid-block {
   display: grid;
   gap: 0.9rem;

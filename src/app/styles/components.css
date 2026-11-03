@@ -1685,10 +1685,11 @@ label.view-switch-option {
   flex-basis: 100%;
 }
 
+/* one action per row so each note sits with its own button */
 .request-action-form {
   align-items: center;
   display: flex;
-  flex: 1 1 22rem;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   max-width: 100%;
@@ -1708,10 +1709,10 @@ label.view-switch-option {
   color: var(--muted-strong);
   cursor: pointer;
   display: inline-flex;
-  flex-basis: 100%;
   font-size: 0.9375rem;
   font-weight: 600;
   gap: 0.55rem;
+  min-height: 2.75rem;
 }
 
 .reminder-message {

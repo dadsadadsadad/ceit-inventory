@@ -133,7 +133,7 @@ export function InventoryBulkActions({
           >
             <option value="status">Edit status</option>
             <option value="condition">Edit condition</option>
-            <option value="inspect">Record inspection (checked today)</option>
+            <option value="inspect">Mark as checked</option>
             <option value="location">Move to room</option>
             <option value="remove">Retire</option>
             <option value="delete">Permanently delete</option>

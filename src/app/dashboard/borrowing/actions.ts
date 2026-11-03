@@ -7,7 +7,7 @@ import { checkLoanAvailability, checkLoanExtension } from "@/lib/loan-availabili
 import { borrowerDataExpiresAt } from "@/lib/borrower-data-retention";
 import { borrowPolicyFromEnvironment, dayCount, dayMs } from "@/lib/borrow-policy";
 import { isHoldLapsed, parseManilaDateTime } from "@/lib/borrow-schedule";
-import { formatManilaDate } from "@/lib/manila-date";
+import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
 import { runTransaction } from "@/lib/database-transaction";
 
 import { FormError, formAction } from "@/lib/form-action";
@@ -76,9 +76,11 @@ export async function markBorrowed(formData: FormData) {
           "This request expired. Decline it and ask the borrower to send a new one.",
         );
       }
-      if (request.startsAt > now) {
+      // early is fine on the pickup day, the loan then starts at handover
+      const early = request.startsAt > now;
+      if (early && manilaCalendarDate(request.startsAt) !== manilaCalendarDate(now)) {
         throw new FormError(
-          "This reservation hasn't started yet. Check it out at the pickup time.",
+          `This reservation is for ${formatManilaDate(request.startsAt, { dateStyle: "medium" })}. Check it out on the pickup day.`,
         );
       }
       if (request.expectedReturnDate <= now) {
@@ -135,6 +137,7 @@ export async function markBorrowed(formData: FormData) {
         where: { id: request.id },
         data: {
           status: borrowStatus.BORROWED,
+          ...(early ? { startsAt: now } : {}),
           ...(notes ? { staffNotes: notes } : {}),
           processedAt,
           processedByName: actor.username,

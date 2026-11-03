@@ -19,7 +19,7 @@ export const eventKinds = [
   {
     id: "lowStock",
     label: "Stock running low",
-    description: "When a supply drops to its alert level or runs out.",
+    description: "When stock drops to its alert level or runs out.",
   },
 ] as const;
 
@@ -32,7 +32,7 @@ export const summaryKinds = [
   {
     id: "dailyStock",
     label: "Low stock",
-    description: "Supplies that are low or out.",
+    description: "Stock that is low or out.",
   },
   {
     id: "dailyUpkeep",

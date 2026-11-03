@@ -173,7 +173,7 @@ export async function DueSoonCard() {
       at: loan.expectedReturnDate,
       row: {
         id: loan.id,
-        href: "/dashboard/borrowing?status=BORROWED",
+        href: "/dashboard/borrowing?status=ON_LOAN",
         title: loan.inventoryItem.name,
         detail: `Return · ${loan.borrowerName} · ${dayTime(loan.expectedReturnDate)}`,
       },

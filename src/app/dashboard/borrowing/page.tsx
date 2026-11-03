@@ -25,8 +25,10 @@ import {
   isBorrowStatus,
   isDueTodayFilter,
   isOverdue,
+  isOnLoanFilter,
   isOverdueFilter,
   lapsedLabel,
+  onLoanFilter,
   overdueFilter,
   pageLink,
   pageSize,
@@ -142,13 +144,15 @@ export default async function BorrowingPage({
               defaultValue={
                 isBorrowStatus(search.status) ||
                 isOverdueFilter(search.status) ||
-                isDueTodayFilter(search.status)
+                isDueTodayFilter(search.status) ||
+                isOnLoanFilter(search.status)
                   ? firstParam(search.status)
                   : ""
               }
               className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
             >
               <option value="">All statuses</option>
+              <option value={onLoanFilter}>On loan (out now)</option>
               <option value={overdueFilter}>Overdue (past return time)</option>
               <option value={dueTodayFilter}>Due back today</option>
               {statuses.map((status) => (

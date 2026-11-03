@@ -1,5 +1,6 @@
 import { ItemCondition, ItemStatus, ItemType, type Prisma } from "@prisma/client";
 
+import { readyToLendWhere } from "./borrow-availability";
 import { isUuid } from "./ids";
 import {
   inventoryAttentionWhere,
@@ -13,6 +14,7 @@ import { isWarrantyFilter, warrantyWhere } from "./warranty";
 export type InventorySearch = {
   age?: string;
   attention?: string;
+  available?: string;
   category?: string;
   checked?: string;
   condition?: string;
@@ -58,6 +60,9 @@ export function inventoryWhere(search: InventorySearch) {
   }
   if (search.attention === "1") {
     requirements.push(inventoryAttentionWhere);
+  }
+  if (search.available === "1") {
+    requirements.push(readyToLendWhere);
   }
   if (search.checked === "overdue") {
     requirements.push(overdueInspectionWhere());

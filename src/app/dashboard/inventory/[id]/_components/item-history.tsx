@@ -69,7 +69,12 @@ export function ItemHistory({
               <ul className="mt-3 space-y-2">
                 {item.maintenanceTickets.map((ticket) => (
                   <li key={ticket.id} className="text-sm">
-                    {ticket.title}
+                    <Link
+                      href={`/dashboard/maintenance?q=${encodeURIComponent(item.assetTag ?? ticket.title)}#ticket-${ticket.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {ticket.title}
+                    </Link>
                     {ticket.source === "QR" ? (
                       <span className="muted ml-2 text-xs">QR report</span>
                     ) : null}
@@ -117,7 +122,15 @@ export function ItemHistory({
             )}
           </section>
         </div>
-        <h2 className="text-lg font-semibold">Recent activity</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Recent activity</h2>
+          <Link
+            href={`/dashboard/activity?q=${encodeURIComponent(item.assetTag ?? item.name)}`}
+            className="accent-link text-xs"
+          >
+            View all
+          </Link>
+        </div>
         {item.auditEvents.length ? (
           <ol className="mt-4 space-y-3">
             {item.auditEvents.map((event) => (

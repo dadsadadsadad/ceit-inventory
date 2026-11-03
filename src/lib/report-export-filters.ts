@@ -62,6 +62,7 @@ export type BorrowingReportState = (typeof borrowingReportStates)[number];
 export type ExportDateRange = { from?: Date; toExclusive?: Date };
 export type ReportExportFilters = {
   attention: boolean;
+  available?: boolean;
   borrowingState: BorrowingReportState;
   borrowingStatus?: BorrowStatus;
   categoryId?: string;
@@ -292,6 +293,7 @@ export function parseReportExportFilters(
 
   return {
     attention: parameters.get("attention") === "1",
+    ...(parameters.get("available") === "1" ? { available: true } : {}),
     borrowingState: borrowingReportState(parameters.get("borrowingState")),
     borrowingStatus: optionalBorrowStatus(parameters.get("borrowingStatus")),
     categoryId: optionalId(parameters.get("category"), "Invalid category."),
@@ -303,7 +305,7 @@ export function parseReportExportFilters(
     inventoryStatus: optionalItemStatus(parameters.get("inventoryStatus")),
     itemType: optionalEnum(parameters.get("itemType"), ItemType, "Invalid item type."),
     license: license ? (license as LicenseFilter) : undefined,
-    locationId: optionalId(parameters.get("location"), "Invalid location."),
+    locationId: optionalId(parameters.get("location"), "Invalid room."),
     maintenancePriority: optionalEnum(
       parameters.get("maintenancePriority"),
       MaintenancePriority,

@@ -134,7 +134,7 @@ export const dashboardWidgets = [
   {
     id: "lowStockList",
     label: "Low stock items",
-    description: "Supplies at or below their alert level.",
+    description: "Stock at or below its alert level.",
     size: "normal",
     zone: "main",
     visible: false,

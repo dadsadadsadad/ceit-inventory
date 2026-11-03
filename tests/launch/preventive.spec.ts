@@ -157,3 +157,37 @@ test("a schedule needs something to cover", async ({ page }) => {
   await form.getByRole("button", { name: "Add schedule" }).click();
   await expect(form.getByRole("alert")).toContainText("Pick an item, a room or a category.");
 });
+
+test("a room used by a schedule can't be deleted until the schedule changes", async ({ page }) => {
+  const room = `Schedule test room ${Date.now()}`;
+  const id = (
+    await query(
+      `INSERT INTO "Location" (id,name,"assetTagCode","updatedAt") VALUES (gen_random_uuid(),$1,'SCH',NOW()) RETURNING id`,
+      [room],
+    )
+  ).rows[0].id as string;
+  await query(
+    `INSERT INTO "MaintenancePlan" (id,title,"intervalDays","nextDueOn","locationId","updatedAt")
+     VALUES (gen_random_uuid(),'Schedule test plan',30,CURRENT_DATE,$1,NOW())`,
+    [id],
+  );
+  try {
+    await signIn(page);
+    await page.goto("/dashboard/inventory/setup");
+    await page.locator("summary", { hasText: room }).click();
+    await page.getByLabel(`Type DELETE to remove ${room}`).fill("DELETE");
+    await page.getByRole("button", { name: "Delete room" }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "1 maintenance schedule uses this room" }),
+    ).toBeVisible();
+    expect(
+      (
+        await query(`SELECT COUNT(*)::int AS count FROM "MaintenancePlan" WHERE "locationId"=$1`, [
+          id,
+        ])
+      ).rows[0].count,
+    ).toBe(1);
+  } finally {
+    await query(`DELETE FROM "Location" WHERE id=$1`, [id]);
+  }
+});

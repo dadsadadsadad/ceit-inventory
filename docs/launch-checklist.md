@@ -31,7 +31,7 @@ Students with something overdue can't make new requests until staff confirm the 
 
 - On the qr page students pick **Borrow now** or **Reserve for later**. Times are Philippine time.
 - Pending requests and reservations hold their time slot. Overlapping requests can't overbook a unit.
-- Approving only reserves the time. Staff check the item out at pickup, and availability is checked again then.
+- Approving only reserves the time. Staff check the item out on the pickup day (early is fine), and availability is checked again then.
 - Overdue loans stay unavailable until staff confirm the return. They show an **Overdue** badge, appear on the dashboard and can be filtered.
 - Staff can change the return time on a loan. Extending is blocked if it would overlap another booking.
 - Tracked assets stay at quantity 1 and switch to Deployed while out.

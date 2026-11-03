@@ -58,6 +58,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       updatedAt: true,
     },
   });
+  // sign-ins are only kept in the audit trail
+  const signIns = await prisma.inventoryAudit.groupBy({
+    by: ["entityId"],
+    where: {
+      action: "SIGNED_IN",
+      entityType: "session",
+      entityId: { in: users.map((user) => user.id) },
+    },
+    _max: { createdAt: true },
+  });
+  const lastSignIn = new Map(signIns.map((entry) => [entry.entityId, entry._max.createdAt]));
 
   return (
     <div className="page users-page">
@@ -214,6 +225,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       {user.id === actor.id ? " (you)" : ""}
                     </strong>
                     <span className="muted mt-1 block break-all">{user.email}</span>
+                    <span className="muted mt-1 block text-xs">
+                      {lastSignIn.get(user.id)
+                        ? `Last signed in ${formatManilaDate(lastSignIn.get(user.id)!, {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}`
+                        : "Not signed in yet"}
+                    </span>
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="muted">{roleLabel(user.role)}</span>

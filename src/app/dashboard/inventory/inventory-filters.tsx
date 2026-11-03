@@ -4,7 +4,7 @@ import { ItemCondition, ItemStatus, ItemType } from "@prisma/client";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
 import { inspectionIntervalDays, pcReplacementYears } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { humanizeEnum } from "@/lib/labels";
+import { humanizeEnum, itemTypeLabel } from "@/lib/labels";
 
 import {
   currentSort,
@@ -39,6 +39,7 @@ export function InventoryFilters({
     ["itemType", isItemType(search.itemType) ? search.itemType : ""],
     ["condition", isItemCondition(search.condition) ? search.condition : ""],
     ["attention", search.attention === "1" ? "1" : ""],
+    ["available", search.available === "1" ? "1" : ""],
     ["stock", search.stock === "low" || search.stock === "out" ? search.stock : ""],
     ["warranty", isWarrantyFilter(search.warranty) ? search.warranty : ""],
     ["missing", search.checked === "overdue" ? "inspection" : ""],
@@ -124,6 +125,15 @@ export function InventoryFilters({
           <label className="filter-chip">
             <input
               type="checkbox"
+              name="available"
+              value="1"
+              defaultChecked={search.available === "1"}
+            />
+            <span>Ready to lend</span>
+          </label>
+          <label className="filter-chip">
+            <input
+              type="checkbox"
               name="stock"
               value="low"
               defaultChecked={search.stock === "low"}
@@ -193,7 +203,7 @@ export function InventoryFilters({
                 <option value="">All item types</option>
                 {Object.values(ItemType).map((itemType) => (
                   <option key={itemType} value={itemType}>
-                    {humanizeEnum(itemType)}
+                    {itemTypeLabel(itemType)}
                   </option>
                 ))}
               </select>

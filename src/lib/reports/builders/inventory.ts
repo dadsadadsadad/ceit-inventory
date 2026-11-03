@@ -7,6 +7,7 @@ import {
 } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { manilaDateText } from "@/lib/manila-date";
+import { itemTypeLabel } from "@/lib/labels";
 import { inventoryWhere } from "@/lib/record-search";
 import { lowStockLevelFor, needsRestock, stockLevel, stockLevelLabel } from "@/lib/stock-level";
 import { reportDateFilter } from "@/lib/report-export-filters";
@@ -48,6 +49,7 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
     ...inventoryWhere({
       age: filters.oldPcs ? "old" : undefined,
       attention: filters.attention ? "1" : undefined,
+      available: filters.available ? "1" : undefined,
       category: filters.categoryId,
       condition: filters.condition,
       itemType: filters.itemType,
@@ -109,12 +111,13 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
       filters.condition && `Condition: ${humanize(filters.condition)}`,
       names.category && `Category: ${names.category}`,
       names.location && `Room: ${names.location}`,
-      filters.itemType && `Type: ${filters.itemType === "ASSET" ? "Equipment" : "Supplies"}`,
+      filters.itemType && `Type: ${itemTypeLabel(filters.itemType)}`,
       filters.stock === "low" && "Stock running low or out",
       filters.stock === "out" && "Out of stock",
       filters.warranty && `Warranty: ${warrantyChip[filters.warranty]}`,
       filters.pcOnly && "PC / Mac only",
       filters.attention && "Needs attention",
+      filters.available && "Ready to lend",
       filters.oldPcs && `PCs ${pcReplacementYears}+ years old`,
       dateRangeChip(filters.dateRange, "Added"),
       ...itemDetailChips(filters),

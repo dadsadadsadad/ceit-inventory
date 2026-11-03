@@ -208,7 +208,7 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
                   `${loan.inventoryItem.name}, ${loan.borrowerName}, ${dayTime(loan.expectedReturnDate)}`,
               ),
               weekly
-                ? "/dashboard/borrowing?status=BORROWED"
+                ? "/dashboard/borrowing?status=ON_LOAN"
                 : "/dashboard/borrowing?status=DUE_TODAY",
             ),
           ]

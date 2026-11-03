@@ -161,11 +161,18 @@ describe("report export filters", () => {
     expect(filters).toMatchObject({ attention: false, incomplete: false, includeRetired: false });
     expect(filters.query).toBeUndefined();
     expect(filters.license).toBeUndefined();
+    expect(filters.available).toBeUndefined();
+  });
+
+  it("reads the ready to lend filter from the inventory list", () => {
+    expect(parseReportExportFilters(new URLSearchParams({ available: "1" }), now)).toMatchObject({
+      available: true,
+    });
   });
 
   it.each([
     ["category", "nope", "Invalid category."],
-    ["location", "nope", "Invalid location."],
+    ["location", "nope", "Invalid room."],
     ["condition", "BROKEN", "Invalid condition."],
     ["itemType", "THING", "Invalid item type."],
     ["license", "forever", "Invalid license filter."],

@@ -28,6 +28,7 @@ export type ReportControl =
   | "pcOnly"
   | "oldPcs"
   | "attention"
+  | "available"
   | "stockLevel"
   | "warranty"
   | "incomplete"
@@ -81,6 +82,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
       "pcOnly",
       "oldPcs",
       "attention",
+      "available",
       "price",
       "purchased",
       "missing",

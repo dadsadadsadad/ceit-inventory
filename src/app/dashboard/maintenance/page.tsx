@@ -139,13 +139,18 @@ export default async function MaintenancePage({
       skip: (page - 1) * 25,
       take: 25,
     });
-  const [due, preselected, requestedTickets, count] = await Promise.all([
+  const [due, filterItem, requestedTickets, count] = await Promise.all([
     countDuePlans(today),
-    // preselect the item when coming from an item page or scan
-    !preventive && reporting && selectedItem
-      ? prisma.inventoryItem.findFirst({
-          where: { id: selectedItem, status: { not: ItemStatus.RETIRED } },
-          select: { assetTag: true, id: true, name: true, location: { select: { name: true } } },
+    !preventive && selectedItem
+      ? prisma.inventoryItem.findUnique({
+          where: { id: selectedItem },
+          select: {
+            assetTag: true,
+            id: true,
+            name: true,
+            status: true,
+            location: { select: { name: true } },
+          },
         })
       : Promise.resolve(null),
     preventive ? Promise.resolve([]) : loadTickets(requestedPage),
@@ -154,6 +159,8 @@ export default async function MaintenancePage({
   const totalPages = Math.max(1, Math.ceil(count / 25));
   const page = Math.min(requestedPage, totalPages);
   const tickets = page === requestedPage ? requestedTickets : await loadTickets(page);
+  // preselect the item when coming from an item page or scan
+  const preselected = filterItem && filterItem.status !== ItemStatus.RETIRED ? filterItem : null;
   const duePlans = due.overdue + due.dueToday;
 
   return (
@@ -398,7 +405,7 @@ export default async function MaintenancePage({
                   href={`/dashboard/reports?${new URLSearchParams(
                     Object.entries({
                       kind: "maintenance",
-                      q: query,
+                      q: query || (filterItem?.assetTag ?? ""),
                       maintenanceSource: source ?? "",
                       maintenanceStatus: status ?? "",
                       maintenancePriority: priority ?? "",
@@ -415,9 +422,24 @@ export default async function MaintenancePage({
             </FilterForm>
 
             <section className="space-y-4" aria-label="Maintenance requests">
-              <p className="muted text-sm">
-                {count} request{count === 1 ? "" : "s"} · Page {page} of {totalPages}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="muted text-sm">
+                  {count} request{count === 1 ? "" : "s"}
+                  {filterItem ? (
+                    <>
+                      {" "}
+                      for <strong>{filterItem.name}</strong>
+                      {filterItem.assetTag ? ` (${filterItem.assetTag})` : ""}
+                    </>
+                  ) : null}{" "}
+                  · Page {page} of {totalPages}
+                </p>
+                {selectedItem ? (
+                  <Link href="/dashboard/maintenance" className="accent-link text-sm font-semibold">
+                    Show all requests
+                  </Link>
+                ) : null}
+              </div>
               {tickets.length ? (
                 tickets.map((ticket) => (
                   <article

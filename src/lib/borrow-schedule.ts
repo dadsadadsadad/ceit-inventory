@@ -48,7 +48,7 @@ export function validateBorrowSchedule(
   }
   if (endsAt.getTime() - startsAt.getTime() > policy.maxLoanDays * dayMs) {
     throw new Error(
-      `You can borrow for at most ${dayCount(policy.maxLoanDays)} . Pick an earlier return time.`,
+      `You can borrow for at most ${dayCount(policy.maxLoanDays)}. Pick an earlier return time.`,
     );
   }
 }

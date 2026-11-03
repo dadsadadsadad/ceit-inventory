@@ -344,7 +344,7 @@ test("batch labels keep all 27 items across two sheets", async ({ page }) => {
   expect((await PDFDocument.load(large)).getPageCount()).toBe(4);
 });
 
-test("a reservation checks out only at pickup and the public return accepts phone formatting", async ({
+test("a reservation checks out only on the pickup day and the public return accepts phone formatting", async ({
   page,
 }) => {
   await fillBorrow(page, 4, "TEST-PICKUP", true);
@@ -371,7 +371,7 @@ test("a reservation checks out only at pickup and the public return accepts phon
     ["TEST-PICKUP"],
   );
   await checkOutEquipment(page);
-  await expect(page.getByRole("alert").filter({ hasText: "hasn't started yet" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "on the pickup day" })).toBeVisible();
   await query(
     'UPDATE "BorrowRequest" SET "startsAt"=NOW()-INTERVAL \'1 minute\' WHERE "studentNumber"=$1',
     ["TEST-PICKUP"],

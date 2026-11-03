@@ -44,9 +44,9 @@ export async function updateManyPcs(formData: FormData) {
       throw new FormError("None of the selected items have PC details yet.");
     }
     const actorName = auditActorName(actor);
-    const audit = (summary: string, metadata: object) =>
+    const audit = (summary: string, metadata: object, changed = computers) =>
       prisma.inventoryAudit.createMany({
-        data: computers.map((pc) => ({
+        data: changed.map((pc) => ({
           itemId: pc.itemId,
           action: AuditAction.UPDATED,
           summary,
@@ -95,16 +95,22 @@ export async function updateManyPcs(formData: FormData) {
           computerId: { in: computers.map((pc) => pc.id) },
           name: { equals: name, mode: "insensitive" },
         },
-        select: { id: true },
+        select: { id: true, computerId: true },
       });
       if (!removed.length) {
         throw new FormError(`None of the selected PCs have ${name}.`);
       }
+      const had = new Set(removed.map((entry) => entry.computerId));
       await prisma.$transaction([
         prisma.computerSoftware.deleteMany({
           where: { id: { in: removed.map((entry) => entry.id) } },
         }),
-        audit(`Software removed: ${name}.`, { software: name }),
+        // only the pcs that had it
+        audit(
+          `Software removed: ${name}.`,
+          { software: name },
+          computers.filter((pc) => had.has(pc.id)),
+        ),
       ]);
     } else {
       const changes = filled({

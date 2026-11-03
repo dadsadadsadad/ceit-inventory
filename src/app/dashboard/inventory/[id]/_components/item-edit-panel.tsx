@@ -12,12 +12,8 @@ import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { maxNotesLength } from "@/lib/item-notes";
 import { defaultLowStockThreshold } from "@/lib/stock-level";
 
-import {
-  markInventoryItemChecked,
-  splitGroupedAsset,
-  updateInventoryItem,
-} from "../../actions/item";
-import { TextField, dateValue, displayDate, manilaDateValue } from "./item-fields";
+import { splitGroupedAsset, updateInventoryItem } from "../../actions/item";
+import { TextField, dateValue, manilaDateValue } from "./item-fields";
 import type { ItemRecord } from "./item-record";
 import { PhotoManager } from "./photo-manager";
 import { RecordLifecycle } from "./record-lifecycle";
@@ -299,28 +295,6 @@ export function ItemEditPanel({
           Save update
         </SubmitButton>
       </FeedbackForm>
-
-      <section className="divider mt-6 border-t pt-5" aria-labelledby="inspection-heading">
-        <h3 id="inspection-heading" className="text-sm font-semibold">
-          Inspection
-        </h3>
-        <p className="muted mt-2 text-xs leading-5">
-          Last checked: {displayDate(item.lastCheckedAt)}.
-        </p>
-        <FeedbackForm
-          action={markInventoryItemChecked}
-          successMessage="Inspection recorded."
-          className="mt-3"
-        >
-          <input type="hidden" name="id" value={item.id} />
-          <SubmitButton
-            pendingLabel="Recording..."
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
-            Mark as checked
-          </SubmitButton>
-        </FeedbackForm>
-      </section>
 
       {item.quantity > 1 && !item.isComputer ? (
         <section className="divider mt-6 border-t pt-5" aria-labelledby="individualize-heading">

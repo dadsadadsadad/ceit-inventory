@@ -10,13 +10,9 @@ export const runtime = "nodejs";
 // vercel cron sends the CRON_SECRET as a bearer token
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
-  const sent = request.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-  return (
-    Boolean(secret) &&
-    sent.length === expected.length &&
-    timingSafeEqual(Buffer.from(sent), Buffer.from(expected))
-  );
+  const sent = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return Boolean(secret) && sent.length === expected.length && timingSafeEqual(sent, expected);
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ time: string }> }) {

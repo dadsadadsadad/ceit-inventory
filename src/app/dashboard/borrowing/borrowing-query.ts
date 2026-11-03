@@ -48,6 +48,13 @@ export function isDueTodayFilter(value?: string | string[]) {
   return firstParam(value) === dueTodayFilter;
 }
 
+// out right now, return requested or not
+export const onLoanFilter = "ON_LOAN";
+
+export function isOnLoanFilter(value?: string | string[]) {
+  return firstParam(value) === onLoanFilter;
+}
+
 // sort order: waiting on staff, then in progress, then history, newest first in each
 export const borrowingListTiers: BorrowStatus[][] = [
   [borrowStatus.REQUESTED, borrowStatus.RETURN_REQUESTED],
@@ -81,6 +88,8 @@ export function borrowRequestWhere(search: SearchParams): Prisma.BorrowRequestWh
     where.expectedReturnDate = { lt: new Date() };
   } else if (isDueTodayFilter(search.status)) {
     Object.assign(where, dueTodayWhere());
+  } else if (isOnLoanFilter(search.status)) {
+    where.status = { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] };
   }
   const terms = searchTerms(query);
   if (terms.length) {
@@ -106,7 +115,13 @@ export function pageLink(search: SearchParams, page: number) {
   if (query) {
     parameters.set("q", query);
   }
-  if (status && (isBorrowStatus(status) || status === overdueFilter || status === dueTodayFilter)) {
+  if (
+    status &&
+    (isBorrowStatus(status) ||
+      status === overdueFilter ||
+      status === dueTodayFilter ||
+      status === onLoanFilter)
+  ) {
     parameters.set("status", status);
   }
   for (const key of ["from", "to"] as const) {
@@ -134,9 +149,11 @@ export function reportHref(search: SearchParams) {
       ? "overdue"
       : status === dueTodayFilter
         ? "due-today"
-        : isBorrowStatus(status)
-          ? reportStates[status]
-          : "";
+        : status === onLoanFilter
+          ? "currently-borrowed"
+          : isBorrowStatus(status)
+            ? reportStates[status]
+            : "";
   if (state) {
     parameters.set("borrowingState", state);
   }

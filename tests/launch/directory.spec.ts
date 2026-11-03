@@ -290,3 +290,22 @@ test("audit trail shows important events first", async ({ page }) => {
   await page.goto("/dashboard/activity?view=nonsense");
   await expect(page.getByRole("alert").filter({ hasText: "Invalid audit view" })).toBeVisible();
 });
+
+test("a pc can't get the same software twice in a different case", async ({ page }) => {
+  const item = (await query(`SELECT id FROM "InventoryItem" WHERE "qrCode"='ceit-directory-pc-A'`))
+    .rows[0].id as string;
+  await signIn(page);
+  await page.goto(`/dashboard/inventory/${item}`);
+  await page.locator("summary", { hasText: "Add software" }).click();
+  await page.getByRole("textbox", { name: /Software name/ }).fill("ZQ STUDIO");
+  await page.getByRole("button", { name: "Add software", exact: true }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "This PC already has Zq Studio" }),
+  ).toBeVisible();
+  const count = await query(
+    `SELECT COUNT(*)::int AS count FROM "ComputerSoftware" s JOIN "Computer" c ON c.id=s."computerId"
+     WHERE c."itemId"=$1 AND lower(s.name)='zq studio'`,
+    [item],
+  );
+  expect(count.rows[0].count).toBe(1);
+});

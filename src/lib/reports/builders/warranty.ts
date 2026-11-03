@@ -2,6 +2,7 @@ import { ItemType, type Prisma } from "@prisma/client";
 
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { manilaDateText } from "@/lib/manila-date";
+import { itemTypeLabel } from "@/lib/labels";
 import { inventoryWhere } from "@/lib/record-search";
 import {
   warrantyDaysLeft,
@@ -131,7 +132,7 @@ export async function buildWarrantyReport(context: BuilderContext): Promise<Repo
         : filters.warranty && filterLabels[filters.warranty],
       names.category && `Category: ${names.category}`,
       names.location && `Room: ${names.location}`,
-      filters.itemType && `Type: ${filters.itemType === "ASSET" ? "Equipment" : "Stock"}`,
+      filters.itemType && `Type: ${itemTypeLabel(filters.itemType)}`,
       ...itemDetailChips(filters),
     ),
     generatedAt: now,

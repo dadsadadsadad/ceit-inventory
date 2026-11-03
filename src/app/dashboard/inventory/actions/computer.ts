@@ -89,6 +89,21 @@ export async function updateComputerDetails(formData: FormData) {
   });
 }
 
+// same name in any case counts as the same program, like the bulk update
+async function assertNewSoftwareName(computerId: string, name: string, exceptId?: string) {
+  const existing = await prisma.computerSoftware.findFirst({
+    where: {
+      computerId,
+      name: { equals: name, mode: "insensitive" },
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+    },
+    select: { name: true },
+  });
+  if (existing) {
+    throw new FormError(`This PC already has ${existing.name}. Edit that entry instead.`);
+  }
+}
+
 export async function addComputerSoftware(formData: FormData) {
   return formAction(async () => {
     const actor = await requireWriteAccess();
@@ -96,6 +111,7 @@ export async function addComputerSoftware(formData: FormData) {
     const computerId = requiredId(formData, "computerId");
     await requireComputerForItem(itemId, computerId);
     const name = requiredText(formData, "name", 255);
+    await assertNewSoftwareName(computerId, name);
 
     await prisma.$transaction([
       prisma.computerSoftware.create({
@@ -141,6 +157,7 @@ export async function updateComputerSoftware(formData: FormData) {
       ...licenseFields(formData),
       installedAt: optionalDate(formData, "installedAt"),
     };
+    await assertNewSoftwareName(computerId, data.name, software.id);
 
     await prisma.$transaction([
       prisma.computerSoftware.update({ where: { id: software.id }, data }),

@@ -2,6 +2,7 @@ import { ItemStatus, type Prisma } from "@prisma/client";
 
 import { inventoryAttentionWhere } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { itemTypeLabel } from "@/lib/labels";
 import { inventoryWhere } from "@/lib/record-search";
 import { warrantyState, warrantyStateLabel, warrantyWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
@@ -150,7 +151,7 @@ export async function buildValueReport(context: BuilderContext): Promise<ReportM
       filters.inventoryStatus && `Status: ${inventoryStatusLabel(filters.inventoryStatus)}`,
       names.category && `Category: ${names.category}`,
       names.location && `Room: ${names.location}`,
-      filters.itemType && `Type: ${filters.itemType === "ASSET" ? "Equipment" : "Stock"}`,
+      filters.itemType && `Type: ${itemTypeLabel(filters.itemType)}`,
       ...itemDetailChips(filters),
     ),
     generatedAt: now,

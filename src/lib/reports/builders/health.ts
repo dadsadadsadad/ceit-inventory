@@ -2,6 +2,7 @@ import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
 
 import { inspectionIntervalDays } from "@/lib/inventory-attention";
 import { missingDetails, type MissingDetail } from "@/lib/report-export-filters";
+import { itemTypeLabel } from "@/lib/labels";
 import { inventoryWhere } from "@/lib/record-search";
 import { prisma } from "@/prisma";
 
@@ -101,7 +102,7 @@ export async function buildHealthReport(context: BuilderContext): Promise<Report
       filters.query && `Search: "${filters.query}"`,
       names.category && `Category: ${names.category}`,
       names.location && `Room: ${names.location}`,
-      filters.itemType && `Type: ${filters.itemType === "ASSET" ? "Equipment" : "Stock"}`,
+      filters.itemType && `Type: ${itemTypeLabel(filters.itemType)}`,
       filters.missing && missingDetailLabels[filters.missing],
     ),
     generatedAt: now,

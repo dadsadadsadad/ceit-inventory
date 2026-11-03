@@ -670,11 +670,7 @@ export async function importInventory(
       "default category",
       120,
     );
-    defaultLocationName = optionalText(
-      formText(formData, "defaultLocation"),
-      "default location",
-      160,
-    );
+    defaultLocationName = optionalText(formText(formData, "defaultLocation"), "default room", 160);
     defaultRoomNumber = optionalText(
       formText(formData, "defaultRoomNumber"),
       "default room number",
@@ -944,7 +940,7 @@ export async function importInventory(
   }
   if (fallbacks.location) {
     notices.push(
-      `${plural(fallbacks.location, "row")} had no location and ${fallbacks.location === 1 ? "was" : "were"} placed in "${fallbackLocationName}".`,
+      `${plural(fallbacks.location, "row")} had no room and ${fallbacks.location === 1 ? "was" : "were"} placed in "${fallbackLocationName}".`,
     );
   }
   if (customColumns.length) {

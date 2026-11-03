@@ -1,6 +1,14 @@
-import { ItemStatus, ItemType } from "@prisma/client";
+import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
 
 export const borrowableInventoryStatuses = [ItemStatus.OK, ItemStatus.WORKING] as const;
+
+// equipment that can go out on loan right now
+export const readyToLendWhere = {
+  itemType: ItemType.ASSET,
+  status: { in: [...borrowableInventoryStatuses] },
+  category: { isActive: true },
+  location: { isActive: true },
+} satisfies Prisma.InventoryItemWhereInput;
 
 export function canBorrowInventoryStatus(status: ItemStatus) {
   return borrowableInventoryStatuses.includes(

@@ -5,7 +5,6 @@ import {
   BorrowStatus,
   ItemCondition,
   ItemStatus,
-  ItemType,
   MaintenancePriority,
   MaintenanceStatus,
 } from "@prisma/client";
@@ -32,7 +31,7 @@ import { DashboardNoteForm } from "./dashboard-note-form";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { auditSubjectLabel, auditViewWhere } from "@/lib/audit-trail";
 import { layoutFor, type WidgetId } from "@/lib/dashboard-layout";
-import { borrowableInventoryStatuses } from "@/lib/borrow-availability";
+import { readyToLendWhere } from "@/lib/borrow-availability";
 import { purgeExpiredBorrowerDataIfDue } from "@/lib/borrower-data-retention";
 import {
   inspectionIntervalDays,
@@ -132,14 +131,7 @@ async function getDashboardData(extras: Set<WidgetId>, today: string) {
       where: { ...inService, purchasePrice: { not: null } },
       _sum: { purchasePrice: true },
     }),
-    prisma.inventoryItem.count({
-      where: {
-        itemType: ItemType.ASSET,
-        status: { in: [...borrowableInventoryStatuses] },
-        category: { isActive: true },
-        location: { isActive: true },
-      },
-    }),
+    prisma.inventoryItem.count({ where: readyToLendWhere }),
     prisma.dashboardNote.findUnique({ where: { scope: "shared-dashboard" } }),
     prisma.maintenanceTicket.groupBy({
       by: ["priority"],
@@ -671,14 +663,14 @@ export default async function DashboardPage({
           }
         />
         <Metric
-          href="/dashboard/inventory?itemType=ASSET"
+          href="/dashboard/inventory?available=1"
           label="Ready to lend"
           value={dashboard.readyToLend.toLocaleString()}
           detail="Working, not out"
         />
         {canManage ? (
           <Metric
-            href="/dashboard/borrowing?status=BORROWED"
+            href="/dashboard/borrowing?status=ON_LOAN"
             label="On loan"
             value={dashboard.checkedOutCount.toLocaleString()}
             detail={dashboard.overdueCount ? `${dashboard.overdueCount} overdue` : "None overdue"}

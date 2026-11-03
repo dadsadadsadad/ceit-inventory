@@ -4,6 +4,7 @@ import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, manilaDateTimeInput } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
 import { reminderMessage } from "@/lib/loan-due";
+import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
 
 import {
   approveReservation,
@@ -37,8 +38,12 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
       <div className="request-actions">
         {expired ? (
           <p className="muted text-sm">Pickup time passed. Cancel this reservation to close it.</p>
-        ) : request.startsAt > now ? (
-          <p className="muted text-sm">Pickup: {formatDateTime(request.startsAt)}</p>
+        ) : request.startsAt > now &&
+          manilaCalendarDate(request.startsAt) !== manilaCalendarDate(now) ? (
+          <p className="muted text-sm">
+            Check-out opens on the pickup day,{" "}
+            {formatManilaDate(request.startsAt, { month: "short", day: "numeric" })}.
+          </p>
         ) : (
           <>
             {lapsed ? (
