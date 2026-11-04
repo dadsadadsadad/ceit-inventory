@@ -7,6 +7,7 @@ import { PasswordInput } from "@/app/components/password-input";
 import { SubmitButton } from "@/app/components/submit-button";
 
 import { signIn } from "../actions";
+import { IdentifierInput } from "./identifier-input";
 
 export const metadata: Metadata = { title: "Sign in · CEIT Inventory" };
 
@@ -93,18 +94,7 @@ export default async function LoginPage({
               <label htmlFor="identifier" className="block text-sm font-semibold">
                 Email address or username
               </label>
-              <input
-                required
-                type="text"
-                id="identifier"
-                name="identifier"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={254}
-                className="field mt-2 block w-full rounded-lg px-3 py-2.5 text-sm outline-none transition"
-                placeholder="name@example.com or ceit.staff"
-              />
+              <IdentifierInput failed={Boolean(error && messages[error])} />
             </div>
             <PasswordInput
               label="Password"

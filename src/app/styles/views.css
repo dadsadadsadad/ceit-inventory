@@ -106,6 +106,14 @@
   }
 }
 
+.install-list > li {
+  padding-block: 0.65rem;
+}
+
+.install-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
 /* audit trail */
 .audit-days {
   display: grid;
@@ -197,9 +205,7 @@
 }
 
 .audit-tag-inventory {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  color: var(--accent);
+  color: var(--foreground);
 }
 
 .audit-tag-routine {
@@ -326,19 +332,18 @@
 }
 
 .report-metrics {
+  column-gap: 1.25rem;
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  row-gap: 0.5rem;
 }
 
 .report-metric {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  border-top: 3px solid var(--rule);
+  align-content: start;
+  border-top: 2px solid color-mix(in srgb, var(--rule) 80%, transparent);
   display: grid;
-  gap: 0.15rem;
-  padding: 0.85rem 1rem;
+  gap: 0.1rem;
+  padding: 0.7rem 0 0.8rem;
 }
 
 .report-metric[data-tone="alert"] {
@@ -347,10 +352,9 @@
 
 .report-metric dt {
   color: var(--muted);
-  font-family: var(--font-tag);
   font-size: 0.875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .report-metric dd {
@@ -774,12 +778,20 @@
 }
 
 /* subtle status color on report rows */
+.report-table tr[data-tone] {
+  --row-wash: 8%;
+}
+
 .report-table tr[data-tone] > td {
-  background: color-mix(in srgb, var(--row-tone) 8%, transparent);
+  background: color-mix(in srgb, var(--row-tone) var(--row-wash), transparent);
 }
 
 .report-table tr[data-tone] > td:first-child {
   box-shadow: inset 3px 0 0 var(--row-tone);
+}
+
+.report-table tr:is([data-tone="ok"], [data-tone="working"], [data-tone="deployed"]) {
+  --row-wash: 0%;
 }
 
 .report-table tr[data-tone="ok"] {

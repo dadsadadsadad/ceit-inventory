@@ -44,6 +44,14 @@ type SearchParams = {
   view?: RawParam;
 };
 
+const componentLabels = {
+  processor: "Processor",
+  memory: "Memory",
+  storage: "Storage",
+  graphics: "Graphics",
+  os: "System",
+} as const;
+
 export default async function HardwarePage({
   searchParams,
 }: {
@@ -321,27 +329,20 @@ export default async function HardwarePage({
               </p>
             </div>
             <div className="record-table overflow-x-auto">
-              <table className="w-full">
+              <table className="pc-table w-full">
                 <thead>
                   <tr className="table-heading divider border-b">
-                    {[
-                      "PC",
-                      "Room",
-                      "Status",
-                      "Processor",
-                      "Memory",
-                      "Storage",
-                      "Graphics",
-                      "System",
-                    ].map((heading) => (
-                      <th
-                        key={heading}
-                        scope="col"
-                        className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
-                      >
-                        {heading}
-                      </th>
-                    ))}
+                    {["PC", "Status", "Processor", "Memory", "Storage", "Graphics", "System"].map(
+                      (heading) => (
+                        <th
+                          key={heading}
+                          scope="col"
+                          className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
+                        >
+                          {heading}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -364,9 +365,9 @@ export default async function HardwarePage({
                         <div className="muted asset-code mt-1 whitespace-nowrap text-xs">
                           {entry.pc.assetTag ?? "No asset tag"}
                         </div>
+                        <div className="muted mt-1 text-xs">{entry.pc.room}</div>
                       </td>
-                      <td className="muted whitespace-nowrap px-5 py-4 text-sm">{entry.pc.room}</td>
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4" data-label="Status">
                         <span className={inventoryStatusClass(entry.status)}>
                           {inventoryStatusLabel(entry.status)}
                         </span>
@@ -377,6 +378,7 @@ export default async function HardwarePage({
                           return (
                             <td
                               key={key}
+                              data-label={componentLabels[key]}
                               className={`px-5 py-4 text-sm ${key === "memory" || key === "storage" ? "whitespace-nowrap" : ""}`}
                             >
                               {value ?? <span className="muted">Not recorded</span>}

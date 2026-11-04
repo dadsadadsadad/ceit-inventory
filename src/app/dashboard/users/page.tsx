@@ -1,6 +1,7 @@
 export const metadata = { title: "Users · CEIT Inventory" };
 
 import { UserRole, type Prisma } from "@prisma/client";
+import Link from "next/link";
 
 import { createUser, unlockUser, updateUser } from "./actions";
 import { FeedbackForm } from "@/app/components/feedback-form";
@@ -16,7 +17,7 @@ import { PasswordInput } from "@/app/components/password-input";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { q?: RawParam; role?: RawParam; status?: RawParam };
+type SearchParams = { add?: RawParam; q?: RawParam; role?: RawParam; status?: RawParam };
 
 const statusFilters = ["active", "inactive", "locked"] as const;
 
@@ -25,6 +26,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const search = await searchParams;
   const now = new Date();
   const query = textParam(search.q);
+  const adding = firstParam(search.add) === "1";
   const requestedRole = firstParam(search.role);
   const role = Object.values(UserRole).includes(requestedRole as UserRole)
     ? (requestedRole as UserRole)
@@ -73,87 +75,97 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div className="page users-page">
       <div className="page-inner space-y-6">
-        <header>
-          <h1 className="title text-3xl sm:text-4xl">Users</h1>
-          <p className="muted mt-2 max-w-2xl text-sm leading-6">
-            Add accounts, change roles and reset passwords.
-          </p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="title text-3xl sm:text-4xl">Users</h1>
+            <p className="muted mt-2 max-w-2xl text-sm leading-6">
+              Add accounts, change roles and reset passwords.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/users?add=1#add-account"
+            className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+          >
+            Add account
+          </Link>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2" aria-label="Account types">
-          {accountRoles.map((role) => (
-            <article key={role.value} className="card rounded-lg p-5">
-              <p className="eyebrow">{role.label}</p>
-              <p className="muted mt-2 text-sm leading-6">{role.description}</p>
-            </article>
-          ))}
-        </section>
-
-        <details className="section-disclosure card rounded-lg p-5 sm:p-6">
-          <summary className="cursor-pointer text-lg font-semibold">Add account</summary>
-          <FeedbackForm
-            action={createUser}
-            createPreview={{ titleField: "username", detailFields: ["email", "role"] }}
-            className="account-create-grid mt-5 grid gap-4"
-          >
-            <label>
-              <span className="text-sm font-semibold">Email address *</span>
-              <input
-                required
-                type="email"
-                name="email"
-                autoComplete="email"
-                maxLength={254}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-                placeholder="staff@school.edu"
-              />
-            </label>
-            <label>
-              <span className="text-sm font-semibold">Username *</span>
-              <input
-                required
-                name="username"
-                autoComplete="username"
-                minLength={3}
-                maxLength={32}
-                pattern={"[A-Za-z0-9._\\-]{3,32}"}
-                title="3-32 letters, numbers, . _ or -"
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-                placeholder="ceit.staff"
-              />
-            </label>
-            <label>
-              <span className="text-sm font-semibold">Role *</span>
-              <select
-                name="role"
-                defaultValue={UserRole.STAFF}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
-                {accountRoles.map((role) => (
-                  <option key={role.value} value={role.value}>
-                    {role.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <PasswordInput
-              label="Initial password *"
-              hint="At least 8 characters, with a letter and a number."
-              required
-              minLength={8}
-              maxLength={256}
-              name="password"
-              className="field w-full rounded-lg px-3 py-2.5 text-sm"
-              autoComplete="new-password"
-            />
-            <SubmitButton
-              pendingLabel="Creating..."
-              className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+        {adding ? (
+          <section id="add-account" className="card scroll-mt-6 rounded-lg p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Add account</h2>
+              <Link href="/dashboard/users" className="accent-link text-sm font-semibold">
+                Close form
+              </Link>
+            </div>
+            <FeedbackForm
+              action={createUser}
+              createPreview={{ titleField: "username", detailFields: ["email", "role"] }}
+              className="account-create-grid mt-5 grid gap-4"
             >
-              Create account
-            </SubmitButton>
-          </FeedbackForm>
-        </details>
+              <label>
+                <span className="text-sm font-semibold">Email address *</span>
+                <input
+                  required
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  placeholder="staff@school.edu"
+                />
+              </label>
+              <label>
+                <span className="text-sm font-semibold">Username *</span>
+                <input
+                  required
+                  name="username"
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={32}
+                  pattern={"[A-Za-z0-9._\\-]{3,32}"}
+                  title="3-32 letters, numbers, . _ or -"
+                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  placeholder="ceit.staff"
+                />
+              </label>
+              <div>
+                <label>
+                  <span className="text-sm font-semibold">Role *</span>
+                  <select
+                    name="role"
+                    defaultValue={UserRole.STAFF}
+                    aria-describedby="role-hint-new"
+                    className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  >
+                    {accountRoles.map((role) => (
+                      <option key={role.value} value={role.value}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <RoleHint id="role-hint-new" />
+              </div>
+              <PasswordInput
+                label="Initial password *"
+                hint="At least 8 characters, with a letter and a number."
+                required
+                minLength={8}
+                maxLength={256}
+                name="password"
+                className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                autoComplete="new-password"
+              />
+              <SubmitButton
+                pendingLabel="Creating..."
+                className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+              >
+                Create account
+              </SubmitButton>
+            </FeedbackForm>
+          </section>
+        ) : null}
 
         <FilterForm
           className="card grid gap-3 rounded-lg p-4 min-[360px]:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto] xl:items-end"
@@ -224,8 +236,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       {user.username}
                       {user.id === actor.id ? " (you)" : ""}
                     </strong>
-                    <span className="muted mt-1 block break-all">{user.email}</span>
-                    <span className="muted mt-1 block text-xs">
+                    <span className="muted mt-1 block break-all font-normal">{user.email}</span>
+                    <span className="muted mt-1 block text-xs font-normal">
                       {lastSignIn.get(user.id)
                         ? `Last signed in ${formatManilaDate(lastSignIn.get(user.id)!, {
                             day: "numeric",
@@ -238,7 +250,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     </span>
                   </span>
                   <span className="flex items-center gap-3">
-                    <span className="muted">{roleLabel(user.role)}</span>
+                    <span className="muted font-normal">{roleLabel(user.role)}</span>
                     {user.lockedUntil && user.lockedUntil > now ? (
                       <span className="status-pill status-pill-critical rounded-md px-2 py-1 text-xs font-semibold">
                         Locked
@@ -261,9 +273,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 >
                   <input type="hidden" name="id" value={user.id} />
                   <label>
-                    <span className="muted text-xs font-bold uppercase tracking-wide">
-                      Email address
-                    </span>
+                    <span className="text-sm font-semibold">Email address</span>
                     <input
                       required
                       type="email"
@@ -275,9 +285,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     />
                   </label>
                   <label>
-                    <span className="muted text-xs font-bold uppercase tracking-wide">
-                      Username
-                    </span>
+                    <span className="text-sm font-semibold">Username</span>
                     <input
                       required
                       name="username"
@@ -290,20 +298,24 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
                     />
                   </label>
-                  <label>
-                    <span className="muted text-xs font-bold uppercase tracking-wide">Role</span>
-                    <select
-                      name="role"
-                      defaultValue={user.role}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-                    >
-                      {accountRoles.map((role) => (
-                        <option key={role.value} value={role.value}>
-                          {role.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div>
+                    <label>
+                      <span className="text-sm font-semibold">Role</span>
+                      <select
+                        name="role"
+                        defaultValue={user.role}
+                        aria-describedby={`role-hint-${user.id}`}
+                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      >
+                        {accountRoles.map((role) => (
+                          <option key={role.value} value={role.value}>
+                            {role.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <RoleHint id={`role-hint-${user.id}`} />
+                  </div>
                   <label className="flex h-10 items-center gap-2 text-sm font-semibold">
                     <input
                       type="checkbox"
@@ -315,7 +327,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </label>
                   <PasswordInput
                     label="New password"
-                    labelClassName="muted block text-xs font-bold uppercase tracking-wide"
                     minLength={8}
                     maxLength={256}
                     name="password"
@@ -355,5 +366,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </section>
       </div>
     </div>
+  );
+}
+
+function RoleHint({ id }: { id: string }) {
+  return (
+    <span id={id} className="muted mt-1.5 block text-xs leading-5">
+      {accountRoles.map((role) => `${role.label}: ${role.description.toLowerCase()}`).join(" ")}
+    </span>
   );
 }

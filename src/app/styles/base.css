@@ -70,6 +70,11 @@ input[type="radio"] {
   outline-offset: 2px;
 }
 
+/* headings focused from code for screen readers */
+:is(h1, h2, h3)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .skip-link {
   background: var(--foreground);
   border-radius: var(--radius-control);

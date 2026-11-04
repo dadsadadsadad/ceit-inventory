@@ -15,8 +15,38 @@ import {
   type SearchParams,
   type SortField,
 } from "./inventory-query";
+import { InventorySort } from "./inventory-sort";
 import type { InventoryView } from "./inventory-view";
 import { InventoryViewSwitch } from "./inventory-view-switch";
+
+const sortChoices: { direction?: "asc" | "desc"; label: string; sort?: SortField }[] = [
+  { label: "Recently updated" },
+  { label: "Name, A to Z", sort: "item", direction: "asc" },
+  { label: "Name, Z to A", sort: "item", direction: "desc" },
+  { label: "Asset tag, A to Z", sort: "assetTag", direction: "asc" },
+  { label: "Asset tag, Z to A", sort: "assetTag", direction: "desc" },
+  { label: "Room, A to Z", sort: "location", direction: "asc" },
+  { label: "Room, Z to A", sort: "location", direction: "desc" },
+  { label: "Status", sort: "status", direction: "asc" },
+  { label: "Status, reversed", sort: "status", direction: "desc" },
+  { label: "Stock, lowest first", sort: "stock", direction: "asc" },
+  { label: "Stock, highest first", sort: "stock", direction: "desc" },
+  { label: "Last checked, oldest first", sort: "checked", direction: "asc" },
+  { label: "Last checked, newest first", sort: "checked", direction: "desc" },
+];
+
+function currentSortValue(search: SearchParams) {
+  const sort = currentSort(search);
+  return sort ? `${sort.field}-${sort.direction}` : "";
+}
+
+function sortOptions(search: SearchParams) {
+  return sortChoices.map((choice) => ({
+    label: choice.label,
+    value: choice.sort ? `${choice.sort}-${choice.direction}` : "",
+    href: pageLink({ ...search, sort: choice.sort, direction: choice.direction }, 1),
+  }));
+}
 
 function lastCheckedLabel(value: Date | null) {
   return value
@@ -92,6 +122,11 @@ export function InventoryRecords({
             {currentPage} of {totalPages}
           </p>
           <div className="flex flex-wrap items-center gap-3">
+            <InventorySort
+              className={view === "list" ? "inventory-narrow" : undefined}
+              current={currentSortValue(search)}
+              options={sortOptions(search)}
+            />
             <InventoryViewSwitch
               current={view}
               hrefFor={{
@@ -232,7 +267,7 @@ export function InventoryRecords({
           </ul>
         ) : (
           <>
-            <div className="record-cards divide-y xl:hidden">
+            <div className="record-cards inventory-narrow divide-y">
               {inventoryItems.map((item) => {
                 return (
                   <article
@@ -291,7 +326,7 @@ export function InventoryRecords({
               })}
             </div>
 
-            <div className="record-table hidden overflow-x-auto xl:block">
+            <div className="record-table inventory-wide overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="table-heading divider border-b">

@@ -32,7 +32,7 @@ function ScopeFields({
   return (
     <>
       <label>
-        <span className="muted text-xs font-bold uppercase tracking-wide">Applies to</span>
+        <span className="text-sm font-semibold">Applies to</span>
         <select
           name="appliesTo"
           defaultValue={field?.appliesTo ?? ""}
@@ -44,7 +44,7 @@ function ScopeFields({
         </select>
       </label>
       <label>
-        <span className="muted text-xs font-bold uppercase tracking-wide">Category</span>
+        <span className="text-sm font-semibold">Category</span>
         <select
           name="categoryId"
           defaultValue={field?.categoryId ?? ""}
@@ -134,7 +134,7 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
     .join(" · ");
 
   return (
-    <details className="section-disclosure card-muted rounded-lg p-3">
+    <details className="section-disclosure setup-row">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 text-sm">
         <span>
           <strong>{field.label}</strong>
@@ -157,7 +157,7 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
       >
         <input type="hidden" name="id" value={field.id} />
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Name</span>
+          <span className="text-sm font-semibold">Name</span>
           <input
             required
             name="label"
@@ -170,7 +170,7 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
         <ScopeFields categories={categories} field={field} />
         {field.fieldType === "CHOICE" ? (
           <label className="sm:col-span-2">
-            <span className="muted text-xs font-bold uppercase tracking-wide">Answers</span>
+            <span className="text-sm font-semibold">Answers</span>
             <textarea
               name="choices"
               rows={3}
@@ -200,9 +200,7 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
         <input type="hidden" name="id" value={field.id} />
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-52 flex-1">
-            <span className="muted text-xs font-bold uppercase tracking-wide">
-              Type DELETE to confirm
-            </span>
+            <span className="text-sm font-semibold">Type DELETE to confirm</span>
             <input
               required
               name="confirmation"

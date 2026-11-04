@@ -334,71 +334,47 @@ export default async function SoftwarePage({
                       <summary className="accent-link cursor-pointer text-sm font-semibold">
                         Versions and licenses
                       </summary>
-                      <div className="record-table mt-3 overflow-x-auto">
-                        <table className="w-full">
-                          <thead>
-                            <tr className="table-heading divider border-b">
-                              {["PC", "Version", "Installed", "Licensed", "License ends"].map(
-                                (heading) => (
-                                  <th
-                                    key={heading}
-                                    scope="col"
-                                    className="px-3 py-3 text-left text-xs font-bold uppercase tracking-[0.12em]"
-                                  >
-                                    {heading}
-                                  </th>
-                                ),
-                              )}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {group.installs.map((install) => (
-                              <tr key={install.pc.id} className="border-b last:border-0">
-                                <td className="px-3 py-3 text-sm">
-                                  <Link
-                                    href={`/dashboard/inventory/${install.pc.id}`}
-                                    className="accent-link font-semibold"
-                                  >
-                                    {install.pc.name}
-                                  </Link>
-                                  <span className="muted block text-xs">{install.pc.room}</span>
-                                </td>
-                                <td className="px-3 py-3 text-sm">
-                                  {install.version ?? <span className="muted">Not recorded</span>}
-                                </td>
-                                <td className="px-3 py-3 text-sm">{date(install.installedAt)}</td>
-                                <td className="px-3 py-3 text-sm">
-                                  {install.isLicensed === true ? (
-                                    "Licensed"
-                                  ) : install.isLicensed === false ? (
-                                    <>
-                                      <span className="block">Free or not licensed</span>
-                                      {install.licenseExpiresAt ? (
-                                        <span className="status-pill status-pill-pending mt-1 rounded-md px-2 py-0.5 text-xs font-semibold">
-                                          Has an end date, check this
-                                        </span>
-                                      ) : null}
-                                    </>
-                                  ) : (
-                                    <span className="muted">Not set</span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-3 text-sm">
-                                  {install.licenseExpiresAt ? (
-                                    <span
-                                      className={`${stateClass[licenseState(install.licenseExpiresAt, now)]} rounded-md px-2 py-0.5 text-xs font-semibold`}
-                                    >
-                                      {date(install.licenseExpiresAt)}
-                                    </span>
-                                  ) : (
-                                    <span className="muted">Not recorded</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <ul className="install-list mt-3">
+                        {group.installs.map((install) => (
+                          <li key={install.pc.id}>
+                            <p className="text-sm">
+                              <Link
+                                href={`/dashboard/inventory/${install.pc.id}`}
+                                className="accent-link font-semibold"
+                              >
+                                {install.pc.name}
+                              </Link>
+                              <span className="muted"> · {install.pc.room}</span>
+                            </p>
+                            <p className="muted mt-1 text-sm">
+                              {install.version ? `Version ${install.version}` : "No version"}
+                              {install.installedAt
+                                ? ` · Installed ${date(install.installedAt)}`
+                                : ""}
+                              {" · "}
+                              {install.isLicensed === true
+                                ? "Licensed"
+                                : install.isLicensed === false
+                                  ? "Free or not licensed"
+                                  : "License not set"}
+                            </p>
+                            {install.licenseExpiresAt ? (
+                              <div className="mt-1.5 flex flex-wrap gap-2">
+                                <span
+                                  className={`${stateClass[licenseState(install.licenseExpiresAt, now)]} rounded-md px-2 py-0.5 text-xs font-semibold`}
+                                >
+                                  License ends {date(install.licenseExpiresAt)}
+                                </span>
+                                {install.isLicensed === false ? (
+                                  <span className="status-pill status-pill-pending rounded-md px-2 py-0.5 text-xs font-semibold">
+                                    Has an end date, check this
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
                     </details>
                   </div>
                 </li>

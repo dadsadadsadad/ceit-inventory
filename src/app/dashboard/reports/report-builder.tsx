@@ -370,7 +370,7 @@ export function ReportBuilder({ initial, options }: Props) {
     >
       <fieldset className="report-kinds">
         <legend className={label}>Report</legend>
-        <div className="filter-chips mt-3">
+        <div className="filter-chips filter-chips-wrap mt-3">
           {reportKinds.map((value) => (
             <label key={value} className="filter-chip">
               <input

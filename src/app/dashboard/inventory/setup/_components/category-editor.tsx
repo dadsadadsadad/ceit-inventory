@@ -23,7 +23,7 @@ export function CategoryEditor({
   };
 }) {
   return (
-    <details className="section-disclosure card-muted rounded-lg p-3">
+    <details className="section-disclosure setup-row">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 text-sm">
         <span>
           <strong>
@@ -58,7 +58,7 @@ export function CategoryEditor({
       >
         <input type="hidden" name="id" value={category.id} />
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Name</span>
+          <span className="text-sm font-semibold">Name</span>
           <input
             required
             name="name"
@@ -76,7 +76,7 @@ export function CategoryEditor({
           otherCode={otherCode}
         />
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Description</span>
+          <span className="text-sm font-semibold">Description</span>
           <input
             name="description"
             defaultValue={category.description ?? ""}
@@ -105,9 +105,7 @@ export function CategoryEditor({
         <input type="hidden" name="id" value={category.id} />
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-52 flex-1">
-            <span className="muted text-xs font-bold uppercase tracking-wide">
-              Type DELETE to confirm
-            </span>
+            <span className="text-sm font-semibold">Type DELETE to confirm</span>
             <input
               required
               disabled={category._count.items > 0}

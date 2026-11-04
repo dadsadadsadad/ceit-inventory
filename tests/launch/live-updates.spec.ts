@@ -218,7 +218,7 @@ test("new records preview and sync adds, edits and deletes", async ({ page, brow
     await expect(
       page.getByRole("link", { name, exact: true }).filter({ visible: true }),
     ).toBeVisible({ timeout: 15_000 });
-    await editor.locator("#edit-record > summary").click();
+    await editor.getByRole("link", { name: "Edit record", exact: true }).click();
     await editor
       .locator("#edit-record")
       .getByRole("combobox", { name: "Status", exact: true })

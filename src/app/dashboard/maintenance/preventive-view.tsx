@@ -115,35 +115,43 @@ export async function PreventiveView({
         </div>
       </section>
 
-      <details
-        id="add-schedule"
-        className="section-disclosure card scroll-mt-24 rounded-lg p-5 sm:p-6"
-        open={adding || Boolean(startItem) || !plans.length}
-      >
-        <summary className="cursor-pointer text-lg font-semibold">Add a schedule</summary>
-        <p className="muted text-sm leading-6">
-          A job that repeats, like cleaning a lab&apos;s PCs every month. Marking it done marks
-          every item it covers as checked and sets the next due date.
-        </p>
-        <FeedbackForm
-          action={createMaintenancePlan}
-          successMessage="Schedule added."
-          className="mt-5 space-y-4"
-        >
-          <PlanFields
-            categories={categories}
-            locations={locations}
-            startItem={startItem}
-            today={today}
-          />
-          <SubmitButton
-            pendingLabel="Adding..."
-            className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+      {adding || startItem || !plans.length ? (
+        <section id="add-schedule" className="card scroll-mt-24 rounded-lg p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Add a schedule</h2>
+            {plans.length ? (
+              <Link
+                href="/dashboard/maintenance?view=preventive"
+                className="accent-link text-sm font-semibold"
+              >
+                Close form
+              </Link>
+            ) : null}
+          </div>
+          <p className="muted mt-1 text-sm leading-6">
+            A job that repeats, like cleaning a lab&apos;s PCs every month. Marking it done marks
+            every item it covers as checked and sets the next due date.
+          </p>
+          <FeedbackForm
+            action={createMaintenancePlan}
+            successMessage="Schedule added."
+            className="mt-5 space-y-4"
           >
-            Add schedule
-          </SubmitButton>
-        </FeedbackForm>
-      </details>
+            <PlanFields
+              categories={categories}
+              locations={locations}
+              startItem={startItem}
+              today={today}
+            />
+            <SubmitButton
+              pendingLabel="Adding..."
+              className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+            >
+              Add schedule
+            </SubmitButton>
+          </FeedbackForm>
+        </section>
+      ) : null}
 
       <section className="space-y-4" aria-label="Preventive maintenance schedules">
         {plans.length ? (

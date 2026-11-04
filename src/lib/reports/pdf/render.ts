@@ -15,6 +15,7 @@ type CellLine = { kind: "plain" | "primary" | "secondary"; text: string };
 const { bottom, margin } = pageLayout;
 const maxCellLines = 14;
 const cellPadding = 6;
+const plainTones = new Set<string>(["ok", "working", "deployed"]);
 
 class Sheet {
   private cursor = 0;
@@ -190,55 +191,44 @@ class Sheet {
     if (!metrics.length) {
       return;
     }
-    const gap = 10;
+    const gap = 16;
     const perRow = metrics.length > 4 ? 4 : metrics.length;
-    const height = 66;
+    const height = 60;
     for (let start = 0; start < metrics.length; start += perRow) {
       const row = metrics.slice(start, start + perRow);
       const width = (contentWidth - gap * (perRow - 1)) / perRow;
       this.ensure(height + 12);
-      row.forEach((metric, index) =>
-        this.metric(metric, margin + index * (width + gap), width, height),
-      );
+      row.forEach((metric, index) => this.metric(metric, margin + index * (width + gap), width));
       this.cursor -= height + 10;
     }
     this.cursor -= 8;
   }
 
-  private metric(metric: ReportMetric, x: number, width: number, height: number) {
+  private metric(metric: ReportMetric, x: number, width: number) {
     const { page, fonts } = this;
     const top = this.cursor;
     const alert = metric.tone === "alert";
     page.drawRectangle({
       x,
-      y: top - height,
+      y: top - 2,
       width,
-      height,
-      borderColor: pdfTheme.hairline,
-      borderWidth: 0.8,
-      color: pdfTheme.white,
-    });
-    page.drawRectangle({
-      x,
-      y: top - 2.5,
-      width,
-      height: 2.5,
+      height: 2,
       color: alert ? pdfTheme.accent : pdfTheme.ink,
     });
-    page.drawText(pdfText(metric.label.toUpperCase(), 30), {
-      x: x + 10,
-      y: top - 20,
-      size: 6.8,
+    page.drawText(pdfText(metric.label, 34), {
+      x,
+      y: top - 18,
+      size: 7.8,
       font: fonts.bold,
       color: pdfTheme.muted,
     });
     const value = pdfText(metric.value, 22);
     const size = Math.max(
       10,
-      Math.min(21, (21 * (width - 20)) / Math.max(1, fonts.serif.widthOfTextAtSize(value, 21))),
+      Math.min(21, (21 * (width - 8)) / Math.max(1, fonts.serif.widthOfTextAtSize(value, 21))),
     );
     page.drawText(value, {
-      x: x + 10,
+      x,
       y: top - 44,
       size,
       font: fonts.serif,
@@ -246,7 +236,7 @@ class Sheet {
     });
     if (metric.note) {
       page.drawText(pdfText(metric.note, 38), {
-        x: x + 10,
+        x,
         y: top - 58,
         size: 7,
         font: fonts.regular,
@@ -541,14 +531,17 @@ class Sheet {
       }
       const tone = table.tones?.[rowIndex];
       if (tone) {
-        this.page.drawRectangle({
-          x: margin,
-          y: this.cursor - height,
-          width: contentWidth,
-          height,
-          color: pdfChartTones[tone],
-          opacity: 0.09,
-        });
+        // rows that are fine only get the edge
+        if (!plainTones.has(tone)) {
+          this.page.drawRectangle({
+            x: margin,
+            y: this.cursor - height,
+            width: contentWidth,
+            height,
+            color: pdfChartTones[tone],
+            opacity: 0.09,
+          });
+        }
         this.page.drawRectangle({
           x: margin,
           y: this.cursor - height,

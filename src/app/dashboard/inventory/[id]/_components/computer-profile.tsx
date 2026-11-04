@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { PcHardwareFields, type HardwareSuggestions } from "@/app/components/pc-hardware-fields";
 import { SubmitButton } from "@/app/components/submit-button";
@@ -165,7 +167,15 @@ export function ComputerSection({
     <>
       {computer ? (
         <article className="card rounded-lg p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">PC hardware and software</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">PC hardware and software</h2>
+            <Link
+              href={`/dashboard/inventory/labels?type=pc&ids=${item.id}`}
+              className="accent-link text-xs"
+            >
+              Print PC label
+            </Link>
+          </div>
           <ComputerSummary computer={computer} />
           {canManage ? (
             <details className="section-disclosure mt-5">
@@ -194,13 +204,10 @@ export function ComputerSection({
           <div className="divider mt-6 border-t pt-5">
             <h3 className="text-sm font-semibold">Installed software</h3>
             {computer.software.length ? (
-              <div className="mt-3 space-y-3">
+              <div className="mt-2">
                 {computer.software.map((software) =>
                   canManage ? (
-                    <details
-                      key={software.id}
-                      className="section-disclosure card-muted rounded-lg p-3"
-                    >
+                    <details key={software.id} className="section-disclosure software-row">
                       <summary className="cursor-pointer text-sm">
                         <strong>{software.name}</strong>
                         {software.version ? (
@@ -238,7 +245,7 @@ export function ComputerSection({
                       </FeedbackForm>
                     </details>
                   ) : (
-                    <div key={software.id} className="card-muted rounded-md px-3 py-2 text-sm">
+                    <div key={software.id} className="software-row text-sm">
                       <span className="font-semibold">{software.name}</span>
                       {software.version ? (
                         <span className="muted"> · {software.version}</span>

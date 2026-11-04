@@ -50,73 +50,74 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
       </fieldset>
       <p className="muted mt-2 text-sm">{auditViewDescription(filters.view)}</p>
 
-      <details className="filter-disclosure" open={advancedOpen}>
-        <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
-          <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Person</span>
-            <input
-              name="actor"
-              defaultValue={filters.actor ?? ""}
-              maxLength={120}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              placeholder="Name or email"
-            />
-          </label>
-          <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Type of event</span>
-            <select
-              name="action"
-              defaultValue={filters.action ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
-              <option value="">Any type</option>
-              {auditActions.map((action) => (
-                <option key={action} value={action}>
-                  {auditActionLabel(action)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Timeframe</span>
-            <select
-              name="period"
-              defaultValue={filters.period}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
-              {exportPeriods.map((period) => (
-                <option key={period} value={period}>
-                  {periodLabels[period]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">From</span>
-            <input
-              type="date"
-              name="from"
-              defaultValue={filters.from ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            />
-          </label>
-          <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">To</span>
-            <input
-              type="date"
-              name="to"
-              defaultValue={filters.to ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            />
-          </label>
+      <div className="filter-footer">
+        <details className="filter-disclosure" open={advancedOpen}>
+          <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
+            <label>
+              <span className="muted text-xs font-bold uppercase tracking-wide">Person</span>
+              <input
+                name="actor"
+                defaultValue={filters.actor ?? ""}
+                maxLength={120}
+                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                placeholder="Name or email"
+              />
+            </label>
+            <label>
+              <span className="muted text-xs font-bold uppercase tracking-wide">Type of event</span>
+              <select
+                name="action"
+                defaultValue={filters.action ?? ""}
+                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              >
+                <option value="">Any type</option>
+                {auditActions.map((action) => (
+                  <option key={action} value={action}>
+                    {auditActionLabel(action)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="muted text-xs font-bold uppercase tracking-wide">Timeframe</span>
+              <select
+                name="period"
+                defaultValue={filters.period}
+                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              >
+                {exportPeriods.map((period) => (
+                  <option key={period} value={period}>
+                    {periodLabels[period]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="muted text-xs font-bold uppercase tracking-wide">From</span>
+              <input
+                type="date"
+                name="from"
+                defaultValue={filters.from ?? ""}
+                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              />
+            </label>
+            <label>
+              <span className="muted text-xs font-bold uppercase tracking-wide">To</span>
+              <input
+                type="date"
+                name="to"
+                defaultValue={filters.to ?? ""}
+                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              />
+            </label>
+          </div>
+        </details>
+        <div className="filter-actions">
+          <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+            Clear all filters
+          </ClearFiltersButton>
         </div>
-      </details>
-
-      <div>
-        <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-          Clear all filters
-        </ClearFiltersButton>
       </div>
     </FilterForm>
   );

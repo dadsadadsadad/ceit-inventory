@@ -44,13 +44,9 @@ export function TagCodeInput({
 
   const code = cleanedTagCode(typed) || suggested || "CODE";
   const example = kind === "category" ? `${code}-${otherCode}-0001` : `${otherCode}-${code}-0001`;
-  const labelClass = compact
-    ? "muted text-xs font-bold uppercase tracking-wide"
-    : "text-sm font-semibold";
-
   return (
     <label>
-      <span className={labelClass}>Asset tag code</span>
+      <span className="text-sm font-semibold">Asset tag code</span>
       <input
         ref={input}
         name="assetTagCode"

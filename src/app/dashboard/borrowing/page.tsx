@@ -231,7 +231,12 @@ export default async function BorrowingPage({
                 const overdue = isOverdue(request);
                 const lapsed = lapsedLabel(request);
                 return (
-                  <article key={request.id} className="request-card" data-status={request.status}>
+                  <article
+                    key={request.id}
+                    className="request-card"
+                    data-status={request.status}
+                    data-overdue={overdue ? "" : undefined}
+                  >
                     <header className="request-card-head">
                       <div className="min-w-0">
                         <Link
@@ -273,10 +278,9 @@ export default async function BorrowingPage({
                       </section>
                       <section aria-label="Request">
                         <p className="request-label">Request</p>
-                        <p className="text-sm">
-                          {request.requestedQuantity}{" "}
-                          {request.requestedQuantity === 1 ? "unit" : "units"} requested
-                        </p>
+                        {request.requestedQuantity > 1 ? (
+                          <p className="text-sm">{request.requestedQuantity} units requested</p>
+                        ) : null}
                         <BorrowSchedule request={request} />
                         <p className="muted mt-2 whitespace-pre-wrap text-sm leading-6">
                           {request.purpose}

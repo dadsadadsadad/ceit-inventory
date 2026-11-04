@@ -172,69 +172,71 @@ export function InventoryFilters({
             <span>{`PCs ${pcReplacementYears}+ years old`}</span>
           </label>
         </div>
-        <details
-          className="filter-disclosure min-[360px]:col-span-2 xl:col-span-4"
-          open={Boolean(search.category || search.itemType || search.condition)}
-        >
-          <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
-          <div className="mt-3 grid gap-3 min-[360px]:grid-cols-2 xl:grid-cols-3">
-            <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Category</span>
-              <select
-                name="category"
-                defaultValue={search.category && isUuid(search.category) ? search.category : ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
-                <option value="">All categories</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Item type</span>
-              <select
-                name="itemType"
-                defaultValue={isItemType(search.itemType) ? search.itemType : ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
-                <option value="">All item types</option>
-                {Object.values(ItemType).map((itemType) => (
-                  <option key={itemType} value={itemType}>
-                    {itemTypeLabel(itemType)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Condition</span>
-              <select
-                name="condition"
-                defaultValue={isItemCondition(search.condition) ? search.condition : ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
-                <option value="">All conditions</option>
-                {Object.values(ItemCondition).map((condition) => (
-                  <option key={condition} value={condition}>
-                    {humanizeEnum(condition)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </details>
-        <div className="flex flex-wrap items-center gap-4 min-[360px]:col-span-2 xl:col-span-4">
-          <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-            Clear all filters
-          </ClearFiltersButton>
-          <Link
-            href={`/dashboard/reports?${reportQuery.toString()}`}
-            className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+        <div className="filter-footer">
+          <details
+            className="filter-disclosure"
+            open={Boolean(search.category || search.itemType || search.condition)}
           >
-            Open as report
-          </Link>
+            <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
+            <div className="mt-3 grid gap-3 min-[360px]:grid-cols-2 xl:grid-cols-3">
+              <label>
+                <span className="muted text-xs font-bold uppercase tracking-wide">Category</span>
+                <select
+                  name="category"
+                  defaultValue={search.category && isUuid(search.category) ? search.category : ""}
+                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                >
+                  <option value="">All categories</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="muted text-xs font-bold uppercase tracking-wide">Item type</span>
+                <select
+                  name="itemType"
+                  defaultValue={isItemType(search.itemType) ? search.itemType : ""}
+                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                >
+                  <option value="">All item types</option>
+                  {Object.values(ItemType).map((itemType) => (
+                    <option key={itemType} value={itemType}>
+                      {itemTypeLabel(itemType)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="muted text-xs font-bold uppercase tracking-wide">Condition</span>
+                <select
+                  name="condition"
+                  defaultValue={isItemCondition(search.condition) ? search.condition : ""}
+                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                >
+                  <option value="">All conditions</option>
+                  {Object.values(ItemCondition).map((condition) => (
+                    <option key={condition} value={condition}>
+                      {humanizeEnum(condition)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+          <div className="filter-actions">
+            <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+              Clear all filters
+            </ClearFiltersButton>
+            <Link
+              href={`/dashboard/reports?${reportQuery.toString()}`}
+              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+            >
+              Open as report
+            </Link>
+          </div>
         </div>
       </FilterForm>
     </>

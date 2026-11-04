@@ -26,7 +26,7 @@ export function LocationEditor({
   const hasAssignedItems = location._count.items > 0;
 
   return (
-    <details className="section-disclosure card-muted rounded-lg p-3">
+    <details className="section-disclosure setup-row">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 text-sm">
         <span>
           <strong>
@@ -61,7 +61,7 @@ export function LocationEditor({
       >
         <input type="hidden" name="id" value={location.id} />
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Room name</span>
+          <span className="text-sm font-semibold">Room name</span>
           <input
             required
             name="name"
@@ -71,7 +71,7 @@ export function LocationEditor({
           />
         </label>
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Room number</span>
+          <span className="text-sm font-semibold">Room number</span>
           <input
             name="roomNumber"
             defaultValue={location.roomNumber ?? ""}
@@ -88,7 +88,7 @@ export function LocationEditor({
           otherCode={otherCode}
         />
         <label className="sm:col-span-2">
-          <span className="muted text-xs font-bold uppercase tracking-wide">Description</span>
+          <span className="text-sm font-semibold">Description</span>
           <input
             name="description"
             defaultValue={location.description ?? ""}
@@ -117,9 +117,7 @@ export function LocationEditor({
         <input type="hidden" name="id" value={location.id} />
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-52 flex-1">
-            <span className="muted text-xs font-bold uppercase tracking-wide">
-              Type DELETE to confirm
-            </span>
+            <span className="text-sm font-semibold">Type DELETE to confirm</span>
             <input
               required
               disabled={hasAssignedItems}

@@ -17,9 +17,11 @@ import type { ItemRecord } from "./item-record";
 export function ItemSummary({
   customFields,
   item,
+  stockShown = false,
 }: {
   customFields: CustomFieldDefinition[];
   item: ItemRecord;
+  stockShown?: boolean;
 }) {
   const extraValues = readCustomValues(item.customFields);
   const extraFields = customFieldsFor(customFields, item).filter(
@@ -33,7 +35,8 @@ export function ItemSummary({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Record summary</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <StockBadge item={item} showCount />
+            {/* the stock card below already says it */}
+            {stockShown ? null : <StockBadge item={item} showCount />}
             <WarrantyBadge endsAt={item.warrantyEndsAt} />
             <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
           </div>

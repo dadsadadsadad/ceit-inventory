@@ -455,14 +455,17 @@ export default async function MaintenancePage({
                             value={ticket.status}
                             kind="maintenance"
                           />
-                          <span className="card-muted rounded-md px-2.5 py-1 text-xs font-semibold">
+                          <span
+                            className="priority-chip card-muted rounded-md px-2.5 py-1 text-xs font-semibold"
+                            data-priority={ticket.priority}
+                          >
                             <OptimisticText entity={`ticket:${ticket.id}`} field="priority">
                               {priorityLabel(ticket.priority)}
                             </OptimisticText>{" "}
                             priority
                           </span>
                           {ticket.source === "QR" ? (
-                            <span className="status-pill status-pill-deployed rounded-md px-2.5 py-1 text-xs font-semibold">
+                            <span className="card-muted rounded-md px-2.5 py-1 text-xs font-semibold">
                               QR issue report
                             </span>
                           ) : null}

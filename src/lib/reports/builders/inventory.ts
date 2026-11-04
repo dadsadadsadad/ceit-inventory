@@ -181,7 +181,7 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
           ]
             .filter(Boolean)
             .join("\n"),
-          `${humanize(item.itemType)}\n${item.quantity} unit${item.quantity === 1 ? "" : "s"}${item.isComputer ? "\nPC / Mac" : ""}`,
+          `${itemTypeLabel(item.itemType)}\n${item.quantity} unit${item.quantity === 1 ? "" : "s"}${item.isComputer ? "\nPC / Mac" : ""}`,
           `${inventoryStatusLabel(item.status)}\n${humanize(item.condition)}${needsInventoryAttention(item) ? "\nNeeds attention" : ""}${needsRestock(item) ? `\n${stockLevelLabel(stockLevel(item)!)}` : ""}`,
           [
             item.purchasePrice === null ? "No price" : formatPeso(item.purchasePrice),
@@ -226,7 +226,7 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
         item.name,
         item.category.name,
         item.location.name,
-        humanize(item.itemType),
+        itemTypeLabel(item.itemType),
         item.quantity,
         inventoryStatusLabel(item.status),
         humanize(item.condition),

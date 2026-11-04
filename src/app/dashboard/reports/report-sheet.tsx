@@ -150,11 +150,11 @@ export function ReportSheet({ actions, report }: { actions: ReactNode; report: R
       <header className="report-sheet-head">
         <BrandMark size={64} />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Generated report</p>
           <h2 className="report-title">{report.title}</h2>
-          <p className="muted text-sm">
-            {report.description} Generated{" "}
-            {formatManilaDate(report.generatedAt, { dateStyle: "medium", timeStyle: "short" })}.
+          <p className="muted text-sm">{report.description}</p>
+          <p className="muted mt-1 text-sm">
+            Generated{" "}
+            {formatManilaDate(report.generatedAt, { dateStyle: "medium", timeStyle: "short" })}
           </p>
         </div>
         <div className="report-actions">{actions}</div>

@@ -99,6 +99,26 @@ export function FilterForm({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // on phones the chips scroll sideways, keep the picked one in view
+  useEffect(() => {
+    const rows = Array.from(formRef.current?.querySelectorAll<HTMLElement>(".filter-chips") ?? []);
+    const mark = () => {
+      for (const row of rows) {
+        row.toggleAttribute("data-overflow", row.scrollWidth > row.clientWidth);
+      }
+    };
+    mark();
+    for (const row of rows) {
+      const picked = row.querySelector("input:checked")?.closest("label");
+      if (picked && row.hasAttribute("data-overflow")) {
+        row.scrollLeft +=
+          picked.getBoundingClientRect().left - row.getBoundingClientRect().left - 8;
+      }
+    }
+    window.addEventListener("resize", mark);
+    return () => window.removeEventListener("resize", mark);
+  }, []);
+
   // "/" jumps to the search box unless someone is already typing
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {

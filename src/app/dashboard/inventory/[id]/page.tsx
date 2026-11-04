@@ -16,6 +16,7 @@ import { prisma } from "@/prisma";
 
 import { ComputerSection } from "./_components/computer-profile";
 import { ItemEditPanel } from "./_components/item-edit-panel";
+import { EditRecordLink } from "./_components/edit-record-link";
 import { ItemHistory } from "./_components/item-history";
 import { itemRecordInclude } from "./_components/item-record";
 import { ItemSummary } from "./_components/item-summary";
@@ -55,6 +56,8 @@ export default async function InventoryItemPage({
   const plans = await loadPlansForItem(item);
   // the scan shortcuts have their own check button
   const scanned = firstParam(search.scanned) === "1";
+  const showStock =
+    item.itemType === ItemType.SUPPLY && canManage && item.status !== ItemStatus.RETIRED;
 
   return (
     <div className="page item-detail-page">
@@ -70,17 +73,16 @@ export default async function InventoryItemPage({
               </OptimisticText>
             </h1>
             <p className="muted mt-2 text-sm">
-              {item.assetTag ? `Asset tag: ${item.assetTag}` : `QR code: ${item.qrCode}`}
+              {item.assetTag ? "Asset tag " : "QR code "}
+              <span className="asset-code item-tag">{item.assetTag ?? item.qrCode}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {canManage ? (
-              <Link
+              <EditRecordLink
                 href={`/dashboard/inventory/${item.id}?edit=1#edit-record`}
                 className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Edit record
-              </Link>
+              />
             ) : null}
             {canManage && !scanned ? (
               <MarkCheckedButton
@@ -102,14 +104,6 @@ export default async function InventoryItemPage({
             >
               Print QR code
             </Link>
-            {item.isComputer ? (
-              <Link
-                href={`/dashboard/inventory/labels?type=pc&ids=${item.id}`}
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Print PC label
-              </Link>
-            ) : null}
           </div>
         </header>
 
@@ -122,12 +116,8 @@ export default async function InventoryItemPage({
 
         <div className="item-record-layout grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="space-y-6">
-            <ItemSummary item={item} customFields={customFields} />
-            {item.itemType === ItemType.SUPPLY &&
-            canManage &&
-            item.status !== ItemStatus.RETIRED ? (
-              <StockCard item={item} />
-            ) : null}
+            <ItemSummary item={item} customFields={customFields} stockShown={showStock} />
+            {showStock ? <StockCard item={item} /> : null}
             <ComputerSection item={item} canManage={canManage} suggestions={hardware} />
             <ItemHistory item={item} plans={plans} today={today} />
           </div>

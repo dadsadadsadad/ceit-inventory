@@ -90,7 +90,8 @@ test("inventory handles repeated filters and keeps bulk selection across sorting
     .getByRole("checkbox", { name: "Select Lab equipment 2", exact: true })
     .filter({ visible: true });
   await selection.check();
-  await page.getByRole("link", { name: /^Sort by Item/ }).click();
+  await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "Name, A to Z" });
+  await expect(page).toHaveURL(/sort=item/);
   await expect(page).toHaveURL(/bulk=1/);
   await expect(selection).toBeChecked();
   await page.getByRole("link", { name: "Done selecting", exact: true }).click();
@@ -383,7 +384,7 @@ test("a reservation checks out only on the pickup day and the public return acce
     await query('SELECT id FROM "InventoryItem" WHERE "qrCode"=$1', ["ceit-launch-item-4"])
   ).rows[0];
   await page.goto(`/dashboard/inventory/${item.id}`);
-  await page.locator("#edit-record > summary").click();
+  await page.getByRole("link", { name: "Edit record", exact: true }).click();
   await page
     .locator("#edit-record")
     .getByRole("combobox", { name: "Status", exact: true })
@@ -454,7 +455,7 @@ test("item creation, stale edits, and import preview keep records and inputs con
   ).rows[0];
   expect(created.assetTag).toMatch(/^TST-01-\d{4}$/);
   await expect(page.locator('#edit-record input[name="updatedAt"]')).toBeAttached();
-  await page.locator("#edit-record > summary").click();
+  await page.getByRole("link", { name: "Edit record", exact: true }).click();
   await query('UPDATE "InventoryItem" SET "updatedAt"=NOW(), name=$1 WHERE id=$2', [
     "Camera updated by another staff member",
     created.id,

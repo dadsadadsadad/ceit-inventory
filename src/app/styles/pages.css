@@ -1,9 +1,15 @@
 /* overview */
 .dashboard-overview-page .dashboard-header {
-  align-items: end;
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  justify-content: space-between;
+}
+
+.dashboard-overview-page .dashboard-header > .overview-intro {
+  flex: 1 1 22rem;
+  min-width: 0;
 }
 
 .dashboard-overview-page .dashboard-header .title {
@@ -415,7 +421,6 @@
 @media (max-width: 639px) {
   .dashboard-overview-page .dashboard-header {
     gap: 1rem;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-overview-page .dashboard-header .title {
@@ -448,28 +453,69 @@
 }
 
 /* item page */
+.item-detail-page dl.grid,
+.scan-item-page dl.grid {
+  column-gap: 1.5rem;
+  row-gap: 0;
+}
+
 .item-detail-page dl > div,
 .scan-item-page dl > div {
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 0.85rem;
+  border-top: 1px solid var(--border);
+  padding-block: 0.8rem 0.9rem;
+}
+
+.scan-item-page dl > div:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .detail-wide {
   grid-column: 1 / -1;
 }
 
+/* rooms and categories */
+.setup-row {
+  border-top: 1px solid var(--border);
+  margin-block: 0 !important;
+}
+
+.setup-row:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-row[open] {
+  padding-bottom: 1rem;
+}
+
+/* one click selects the whole tag for copying */
+.item-tag {
+  color: var(--foreground);
+  user-select: all;
+}
+
+.software-row + .software-row {
+  border-top: 1px solid var(--border);
+}
+
+div.software-row {
+  padding: 0.75rem 0.4rem;
+}
+
+details.software-row[open] {
+  padding-bottom: 1rem;
+}
+
+/* the edit panel only shows once opened from the header */
+.item-detail-page #edit-record:not([open]) {
+  display: none;
+}
+
 @media (min-width: 360px) and (max-width: 639px) {
   .item-detail-page dl.grid,
   .scan-item-page dl.grid {
-    gap: 0.6rem;
+    column-gap: 1rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .item-detail-page dl > div,
-  .scan-item-page dl > div {
-    padding: 0.7rem 0.75rem;
   }
 
   .detail-wide-phone {
@@ -2040,8 +2086,7 @@
     grid-column: span 1;
   }
 
-  .dashboard-cards
-    > .dashboard-widget:is([data-size="half"], [data-size="wide"], [data-size="full"]) {
+  .dashboard-cards > .dashboard-widget:is([data-size="wide"], [data-size="full"]) {
     grid-column: 1 / -1;
   }
 

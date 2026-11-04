@@ -369,10 +369,8 @@ test("account changes and deactivation end sessions", async ({ page, browser }) 
   try {
     await signIn(page);
     await page.goto("/dashboard/users");
-    const create = page
-      .locator("details")
-      .filter({ has: page.locator("summary", { hasText: "Add account" }) });
-    await create.locator("summary").click();
+    await page.getByRole("link", { name: "Add account", exact: true }).click();
+    const create = page.locator("#add-account");
     await create.getByLabel("Email address").fill(email);
     await create.getByLabel("Username").fill("invalid!username");
     expect(

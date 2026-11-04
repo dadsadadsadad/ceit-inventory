@@ -17,6 +17,18 @@
   border: 1px solid var(--border);
 }
 
+.priority-chip[data-priority="URGENT"] {
+  background: var(--status-critical-bg);
+  border-color: color-mix(in srgb, var(--status-critical) 35%, transparent);
+  color: var(--status-critical);
+}
+
+.priority-chip[data-priority="HIGH"] {
+  background: var(--status-pending-bg);
+  border-color: color-mix(in srgb, var(--status-pending) 35%, transparent);
+  color: var(--status-pending);
+}
+
 .card-link {
   transition:
     border-color var(--interaction-duration) ease,
@@ -447,7 +459,8 @@ label:has(> .field) {
   border-radius: var(--radius-chip);
   color: var(--accent);
   display: inline-flex;
-  flex-wrap: wrap;
+  /* keep the dot beside the text */
+  flex-wrap: nowrap;
   font-size: 0.875rem;
   font-weight: 650;
   gap: 0.15rem 0.4rem;
@@ -503,6 +516,50 @@ label:has(> .field) {
   gap: 0.4rem;
   margin: 0;
   padding: 0;
+}
+
+/* chips scroll sideways on phones */
+@media (max-width: 639px) {
+  .filter-chips:not(.filter-chips-wrap) {
+    flex-wrap: nowrap;
+    margin-inline: -0.25rem;
+    overflow-x: auto;
+    /* the last chip can scroll clear of the fade */
+    padding: 0.2rem 2.5rem 0.2rem 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .filter-chips[data-overflow]:not(.filter-chips-wrap) {
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+
+  .filter-chips:not(.filter-chips-wrap)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chips:not(.filter-chips-wrap) > * {
+    flex: none;
+  }
+}
+
+.filter-footer {
+  align-items: start;
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-column: 1 / -1;
+}
+
+.filter-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .filter-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 label.filter-chip,
@@ -630,7 +687,7 @@ a.pc-chip:hover {
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 700;
-  padding: 0.7rem 1rem;
+  padding: 0.7rem clamp(0.6rem, 2.5vw, 1rem);
   white-space: nowrap;
   transition:
     color var(--interaction-duration) ease,
@@ -842,6 +899,82 @@ a.pc-chip:hover {
 
 .record-table {
   scrollbar-gutter: stable;
+}
+
+.inventory-wide {
+  display: none;
+}
+
+.pc-table :is(th, td) {
+  padding-inline: 0.75rem;
+}
+
+.pc-table :is(th, td):first-child {
+  padding-left: 1.25rem;
+}
+
+/* phones get one block per pc, labels from data-label */
+@container workspace (max-width: 40rem) {
+  .pc-table thead {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
+  .pc-table,
+  .pc-table tbody,
+  .pc-table tr {
+    display: block;
+  }
+
+  .pc-table tr {
+    display: grid;
+    gap: 0.35rem 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.9rem 1.25rem;
+  }
+
+  .pc-table td,
+  .pc-table :is(th, td):first-child {
+    min-width: 0;
+    padding: 0;
+    white-space: normal;
+  }
+
+  .pc-table td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pc-table td[data-label]::before {
+    color: var(--muted);
+    content: attr(data-label);
+    display: block;
+    font-size: 0.875rem;
+  }
+
+  .pc-table tr[data-inventory-row-url][data-status] {
+    background: color-mix(in srgb, var(--row-tone) var(--row-wash), transparent);
+    box-shadow: inset 3px 0 0 var(--row-tone);
+  }
+
+  .pc-table.pc-table tr[data-inventory-row-url][data-status] > td {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* rem in a container query follows the text size setting */
+@container workspace (min-width: 68rem) {
+  .inventory-narrow,
+  label.inventory-narrow:has(> .field) {
+    display: none;
+  }
+
+  .inventory-wide {
+    display: block;
+  }
 }
 
 .record-table td {
@@ -1139,11 +1272,11 @@ label.view-switch-option {
 
 @media (min-width: 768px) {
   .record-compact-row {
-    grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr) minmax(8rem, 1fr) 7rem 7.5rem;
+    grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr) minmax(8rem, 1fr) 8.5rem 7.5rem;
   }
 
   .record-compact-row:has(input) {
-    grid-template-columns: auto minmax(0, 2fr) minmax(9rem, 1fr) minmax(8rem, 1fr) 7rem 7.5rem;
+    grid-template-columns: auto minmax(0, 2fr) minmax(9rem, 1fr) minmax(8rem, 1fr) 8.5rem 7.5rem;
   }
 
   .record-compact-tag,
@@ -1603,32 +1736,34 @@ label.view-switch-option {
   font-weight: 500;
 }
 
-/* borrowing request cards */
+/* borrowing requests */
 .request-list {
-  background: var(--surface-soft);
   display: grid;
-  gap: 1rem;
-  padding: 1rem;
 }
 
 .request-card {
-  background: var(--surface);
-  border: 1px solid var(--border-input);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  border-top: 1px solid var(--border);
+  box-shadow: inset 3px 0 0 var(--accent);
   display: grid;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: 1.25rem 1.25rem 1.25rem 1.5rem;
 }
 
-/* left border color by status */
+.request-card:first-child {
+  border-top: 0;
+}
+
 .request-card:is([data-status="BORROWED"], [data-status="RESERVED"]) {
-  border-left-color: var(--status-deployed);
+  box-shadow: inset 3px 0 0 var(--status-deployed);
+}
+
+.request-card[data-overdue] {
+  background: color-mix(in srgb, var(--mix-defective) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--status-critical);
 }
 
 .request-card:is([data-status="RETURNED"], [data-status="DECLINED"], [data-status="CANCELLED"]) {
-  border-left-color: var(--border-input);
+  box-shadow: inset 3px 0 0 var(--border-input);
 }
 
 .request-card-head {
@@ -1939,26 +2074,28 @@ label.view-switch-option {
   gap: 0.25rem;
 }
 
-/* status color on inventory rows: a solid edge and a tint that fades across */
+/* status color on inventory rows, tinted only when something is off */
 [data-inventory-row-url][data-status] {
   --row-tone: transparent;
   --row-strength: 16%;
+  --row-wash: 6%;
   background-image: linear-gradient(
     90deg,
     color-mix(in srgb, var(--row-tone) var(--row-strength), transparent) 0%,
-    color-mix(in srgb, var(--row-tone) 5%, transparent) 55%,
+    color-mix(in srgb, var(--row-tone) var(--row-wash), transparent) 55%,
     transparent 100%
   );
 }
 
 [data-inventory-row-url][data-status]:not(tr),
 tr[data-inventory-row-url][data-status] > :first-child {
-  box-shadow: inset 4px 0 0 var(--row-tone);
+  box-shadow: inset 3px 0 0 var(--row-tone);
 }
 
-[data-inventory-row-url]:is([data-status="OK"], [data-status="WORKING"]) {
+[data-inventory-row-url]:is([data-status="OK"], [data-status="WORKING"], [data-status="DEPLOYED"]) {
   --row-tone: var(--mix-ok);
-  --row-strength: 9%;
+  --row-strength: 0%;
+  --row-wash: 0%;
 }
 
 [data-inventory-row-url][data-status="WORKING"] {
@@ -1971,12 +2108,12 @@ tr[data-inventory-row-url][data-status] > :first-child {
 
 [data-inventory-row-url][data-status="NOT_TESTED"] {
   --row-tone: var(--mix-not_tested);
-  --row-strength: 20%;
+  --row-strength: 18%;
 }
 
 [data-inventory-row-url]:is([data-status="DEFECTIVE"], [data-status="LOST"]) {
   --row-tone: var(--mix-defective);
-  --row-strength: 22%;
+  --row-strength: 20%;
 }
 
 [data-inventory-row-url][data-status="LOST"] {
@@ -1985,6 +2122,8 @@ tr[data-inventory-row-url][data-status] > :first-child {
 
 [data-inventory-row-url][data-status="RETIRED"] {
   --row-tone: var(--mix-retired);
+  --row-strength: 10%;
+  --row-wash: 4%;
 }
 
 /* table rows: the cells carry the tint so it spans the whole row */
@@ -1993,17 +2132,17 @@ tr[data-inventory-row-url][data-status] {
 }
 
 tr[data-inventory-row-url][data-status] > td {
-  background: color-mix(in srgb, var(--row-tone) 6%, transparent);
+  background: color-mix(in srgb, var(--row-tone) var(--row-wash), transparent);
 }
 
 tr[data-inventory-row-url][data-status] > td:first-child {
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--row-tone) var(--row-strength), transparent),
-    color-mix(in srgb, var(--row-tone) 6%, transparent)
+    color-mix(in srgb, var(--row-tone) var(--row-wash), transparent)
   );
 }
 
 tr[data-inventory-row-url][data-status]:hover > td {
-  background-color: color-mix(in srgb, var(--row-tone) 12%, var(--surface-soft));
+  background: color-mix(in srgb, var(--row-tone) calc(var(--row-wash) + 6%), var(--surface-soft));
 }
