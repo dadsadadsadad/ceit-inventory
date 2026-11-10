@@ -44,7 +44,7 @@ export function auditViewLabel(view: AuditView) {
     inventory: "Inventory",
     borrowing: "Borrowing",
     maintenance: "Maintenance",
-    setup: "Accounts & setup",
+    setup: "Accounts and setup",
     routine: "Routine",
     all: "Everything",
   }[view];

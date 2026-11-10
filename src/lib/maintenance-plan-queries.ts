@@ -58,8 +58,6 @@ export async function loadMaintenancePlans() {
   }));
 }
 
-export type MaintenancePlanRow = Awaited<ReturnType<typeof loadMaintenancePlans>>[number];
-
 // active schedules due today, overdue, or due within the week
 export async function loadUpcomingPlans(today = manilaCalendarDate(), take = 6) {
   const plans = await prisma.maintenancePlan.findMany({

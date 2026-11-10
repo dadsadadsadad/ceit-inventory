@@ -1,5 +1,3 @@
-export const metadata = { title: "Audit trail · CEIT Inventory" };
-
 import { Pager } from "@/app/components/pager";
 import {
   auditTrailSearchParams,
@@ -17,6 +15,7 @@ import { ScrollText } from "lucide-react";
 import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Audit trail · CEIT Inventory" };
 
 type SearchParams = Record<string, RawParam>;
 

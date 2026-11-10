@@ -1,5 +1,3 @@
-export const metadata = { title: "Settings · CEIT Inventory" };
-
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { mailConfigured } from "@/lib/notifications";
 import { prisma } from "@/prisma";
@@ -8,6 +6,7 @@ import { AccountSettings } from "./_components/account-settings";
 import { NotificationSettings } from "./_components/notification-settings";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Settings · CEIT Inventory" };
 
 export default async function SettingsPage() {
   const user = await requireInventoryAccess();

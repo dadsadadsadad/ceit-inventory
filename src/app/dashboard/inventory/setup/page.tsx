@@ -1,5 +1,3 @@
-export const metadata = { title: "Rooms and categories · CEIT Inventory" };
-
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
@@ -12,6 +10,7 @@ import { LocationEditor } from "./_components/location-editor";
 import { TagCodeInput } from "./_components/tag-code-input";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Rooms and categories · CEIT Inventory" };
 
 export default async function InventorySetupPage() {
   await requireInventoryAccess();
@@ -143,7 +142,7 @@ export default async function InventorySetupPage() {
                         name="name"
                         maxLength={255}
                         className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-                        placeholder="Desktop Computers"
+                        placeholder="Desktop computers"
                       />
                     </label>
                     <TagCodeInput

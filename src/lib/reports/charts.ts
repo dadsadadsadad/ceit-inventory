@@ -113,7 +113,7 @@ export function chartValue(chart: Pick<ReportChart, "format" | "kind">, value: n
   if (chart.format !== "peso") {
     return value.toLocaleString();
   }
-  // columns are narrow so shorten, e.g. ₱124K
+  // columns are narrow, so amounts are shortened to ₱124K and so on
   return chart.kind === "columns" ? compactPeso.format(value) : formatPesoShort(value);
 }
 

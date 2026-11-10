@@ -1,6 +1,6 @@
 # CEIT Inventory
 
-QR code based inventory and asset tracking for the CEIT department's labs and equipment. Next.js + Prisma + PostgreSQL. Uses Supabase during development and can be moved to the school's own PostgreSQL server.
+QR code based inventory and asset tracking for the CEIT department's labs and equipment. Next.js + Prisma + PostgreSQL. Runs on Vercel with a Supabase database for now and can be moved to the school's own PostgreSQL server.
 
 Folder layout and commands are in [docs/code-guide.md](docs/code-guide.md).
 

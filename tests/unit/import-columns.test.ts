@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { matchHeaders, normalizeHeader } from "@/lib/import/columns";
@@ -51,6 +52,13 @@ describe("matching spreadsheet headings", () => {
     expect(match.columns.location).toBe(2);
     expect(match.columns.roomNumber).toBe(2);
     expect(match.matched).toHaveLength(2);
+  });
+
+  it("knows every column in the downloadable template", () => {
+    const [header] = readFileSync("public/inventory-import-template.csv", "utf8").split(/\r?\n/);
+    const match = matchHeaders(cells(...header.split(",")));
+    expect(match.extra).toEqual([]);
+    expect(match.columns).toMatchObject({ location: 3, roomNumber: 4, lastCheckedAt: 25 });
   });
 
   it("scores a heading row higher than a row of data", () => {

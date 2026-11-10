@@ -46,14 +46,12 @@ export function stockLevelLabel(level: StockLevel) {
   return { ok: "In stock", low: "Running low", out: "Out of stock" }[level];
 }
 
-export function stockLevelSummary(item: StockItem) {
-  const level = stockLevel(item);
-  if (level === null) {
-    return null;
-  }
+export function stockAlertSummary(item: Pick<StockItem, "lowStockThreshold">) {
   const alertAt = lowStockLevelFor(item);
-  if (level === "out") {
-    return `None left. Alert at ${alertAt} or fewer.`;
+  if (alertAt === 0) {
+    return "Only alerts when none are left.";
   }
-  return `${item.quantity} left. Alert at ${alertAt} or fewer.`;
+  return item.lowStockThreshold === null
+    ? `Alerts at ${alertAt} or fewer, the default.`
+    : `Alerts at ${alertAt} or fewer, set for this item.`;
 }

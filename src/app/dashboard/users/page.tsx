@@ -1,5 +1,3 @@
-export const metadata = { title: "Users · CEIT Inventory" };
-
 import { UserRole, type Prisma } from "@prisma/client";
 import Link from "next/link";
 
@@ -16,6 +14,7 @@ import { prisma } from "@/prisma";
 import { PasswordInput } from "@/app/components/password-input";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Users · CEIT Inventory" };
 
 type SearchParams = { add?: RawParam; q?: RawParam; role?: RawParam; status?: RawParam };
 

@@ -31,7 +31,18 @@ import { LiveUpdates } from "@/app/components/live-updates";
 import { humanizeEnum } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Equipment details · CEIT Inventory" };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ qrCode: string }>;
+}): Promise<Metadata> {
+  const { qrCode } = await params;
+  const item = isInventoryQrCode(qrCode)
+    ? await prisma.inventoryItem.findUnique({ where: { qrCode }, select: { name: true } })
+    : null;
+  return { title: `${item?.name ?? "Equipment details"} · CEIT Inventory` };
+}
 
 const halfHourMs = 30 * 60 * 1000;
 const requestModes: RequestMode[] = ["borrow", "return", "issue"];

@@ -1,5 +1,3 @@
-export const metadata = { title: "Maintenance · CEIT Inventory" };
-
 import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
 import { Pager } from "@/app/components/pager";
 import Link from "next/link";
@@ -26,6 +24,7 @@ import { Wrench } from "lucide-react";
 import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Maintenance · CEIT Inventory" };
 
 type SearchParams = {
   item?: string | string[];

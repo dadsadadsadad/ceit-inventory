@@ -67,7 +67,6 @@ function accountWriteError(error: unknown) {
   return error;
 }
 
-// account
 export async function updateOwnAccount(formData: FormData) {
   return formAction(async () => {
     const actor = await requireInventoryAccess();

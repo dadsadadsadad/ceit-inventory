@@ -2,10 +2,6 @@ import { formatManilaDate } from "@/lib/manila-date";
 import { humanizeEnum } from "@/lib/labels";
 import type { ExportDateRange } from "@/lib/report-export-filters";
 
-export function formatReportDate(value: Date) {
-  return formatManilaDate(value, { day: "numeric", month: "long", year: "numeric" });
-}
-
 export function formatReportDateTime(value: Date | null | undefined) {
   return value
     ? formatManilaDate(value, { dateStyle: "medium", timeStyle: "short" })

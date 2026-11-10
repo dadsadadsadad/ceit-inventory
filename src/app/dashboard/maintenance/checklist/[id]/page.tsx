@@ -1,5 +1,3 @@
-export const metadata = { title: "Maintenance checklist · CEIT Inventory" };
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -13,6 +11,7 @@ import { formatManilaDate } from "@/lib/manila-date";
 import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Maintenance checklist · CEIT Inventory" };
 
 // longest list that still prints in a few pages
 const maxRows = 500;

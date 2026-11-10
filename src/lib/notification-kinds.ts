@@ -48,14 +48,6 @@ export type EventKind = (typeof eventKinds)[number]["id"];
 export type SummaryKind = (typeof summaryKinds)[number]["id"];
 export type NotificationKind = EventKind | SummaryKind;
 
-export function isNotificationKind(value: string): value is NotificationKind {
-  return notificationKinds.some((kind) => kind.id === value);
-}
-
-export function isEventKind(value: string): value is EventKind {
-  return eventKinds.some((kind) => kind.id === value);
-}
-
 export const deliveryChoices = [
   { value: "now", label: "Right away" },
   { value: "summary", label: "In my summary" },

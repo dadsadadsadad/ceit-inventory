@@ -1,5 +1,3 @@
-export const metadata = { title: "Print QR labels · CEIT Inventory" };
-
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -32,6 +30,7 @@ import { LabelItemGrid } from "./label-item-grid";
 import { PrintSheet } from "./print-sheet";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Print QR labels · CEIT Inventory" };
 
 type Search = {
   category?: string | string[];

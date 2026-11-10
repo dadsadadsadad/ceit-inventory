@@ -256,7 +256,7 @@ export async function returnBorrowRequest(formData: FormData) {
 
       let restoredIndividualStatus = false;
       if (request.checkedOutItemStatus) {
-        // don't overwrite a status staff changed after checkout (e.g. marked defective)
+        // don't overwrite a status staff changed after checkout, like marking it defective
         const statusRestore = await tx.inventoryItem.updateMany({
           where: { id: request.inventoryItemId, status: ItemStatus.DEPLOYED },
           data: { status: request.checkedOutItemStatus },

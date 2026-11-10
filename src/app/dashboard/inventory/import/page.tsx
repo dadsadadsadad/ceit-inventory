@@ -1,10 +1,10 @@
-export const metadata = { title: "Import inventory · CEIT Inventory" };
-
 import Link from "next/link";
 
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 
 import { ImportForm } from "./import-form";
+
+export const metadata = { title: "Import inventory · CEIT Inventory" };
 
 // big files take a while
 export const maxDuration = 60;

@@ -1,5 +1,3 @@
-export const metadata = { title: "Inventory · CEIT Inventory" };
-
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { ItemCondition, ItemStatus } from "@prisma/client";
@@ -36,6 +34,7 @@ import { PackageSearch } from "lucide-react";
 import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Inventory · CEIT Inventory" };
 
 function InventoryFormContainer({
   canManage,

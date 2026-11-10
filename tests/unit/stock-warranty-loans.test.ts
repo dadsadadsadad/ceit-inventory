@@ -8,7 +8,7 @@ import {
   lowStockLevelFor,
   needsRestock,
   stockLevel,
-  stockLevelSummary,
+  stockAlertSummary,
 } from "@/lib/stock-level";
 import { warrantyState, warrantyWhere } from "@/lib/warranty";
 
@@ -46,8 +46,9 @@ describe("stock levels", () => {
   });
 
   it("explains the level in a sentence", () => {
-    expect(stockLevelSummary(stock(3))).toBe("3 left. Alert at 5 or fewer.");
-    expect(stockLevelSummary(stock(0, 2))).toBe("None left. Alert at 2 or fewer.");
+    expect(stockAlertSummary(stock(3))).toBe("Alerts at 5 or fewer, the default.");
+    expect(stockAlertSummary(stock(0, 2))).toBe("Alerts at 2 or fewer, set for this item.");
+    expect(stockAlertSummary(stock(4, 0))).toBe("Only alerts when none are left.");
   });
 });
 

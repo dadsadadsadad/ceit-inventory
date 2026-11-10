@@ -1,13 +1,16 @@
-export const metadata = { title: "Item record · CEIT Inventory" };
-
 import { ItemStatus, ItemType } from "@prisma/client";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OptimisticText } from "@/app/components/optimistic-state";
 import { loadCustomFields } from "@/lib/custom-field-queries";
 import { isUuid } from "@/lib/ids";
-import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
+import {
+  canManageInventory,
+  getCurrentInventoryUser,
+  requireInventoryAccess,
+} from "@/lib/inventory-auth";
 import { firstParam, type RawParam } from "@/lib/search-params";
 import { loadHardwareSuggestions } from "@/lib/computer-queries";
 import { loadPlansForItem } from "@/lib/maintenance-plan-queries";
@@ -25,6 +28,19 @@ import { ScanStrip } from "./_components/scan-strip";
 import { StockCard } from "./_components/stock-card";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const item =
+    isUuid(id) && (await getCurrentInventoryUser())
+      ? await prisma.inventoryItem.findUnique({ where: { id }, select: { name: true } })
+      : null;
+  return { title: `${item?.name ?? "Item record"} · CEIT Inventory` };
+}
 
 export default async function InventoryItemPage({
   params,

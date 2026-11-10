@@ -142,7 +142,7 @@ export function ReportBuilder({ initial, options }: Props) {
                 name="q"
                 defaultValue={initial.q ?? ""}
                 maxLength={120}
-                placeholder="Search"
+                placeholder={reportKindInfo[kind].search ?? "Search"}
                 className={field}
               />
             </label>

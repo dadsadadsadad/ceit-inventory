@@ -39,7 +39,7 @@ export const borrowingReportStates = [
   "cancelled",
 ] as const;
 
-// days
+// in days
 export const reportWindows = [30, 60, 90, 180, 365] as const;
 export type ReportWindow = (typeof reportWindows)[number];
 

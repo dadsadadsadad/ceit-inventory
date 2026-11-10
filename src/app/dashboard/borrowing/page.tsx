@@ -1,5 +1,3 @@
-export const metadata = { title: "Borrowing · CEIT Inventory" };
-
 import Link from "next/link";
 
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
@@ -41,6 +39,7 @@ import { HandHelping } from "lucide-react";
 import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Borrowing · CEIT Inventory" };
 
 export default async function BorrowingPage({
   searchParams,

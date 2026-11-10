@@ -148,12 +148,14 @@ export default async function HardwarePage({
             >
               Print PC labels
             </Link>
-            <Link
-              href={`/dashboard/reports?${reportQuery.toString()}`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Open as report
-            </Link>
+            {canManage && mode === "components" ? (
+              <Link
+                href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
+                className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+              >
+                Update many PCs
+              </Link>
+            ) : null}
           </div>
         </header>
 
@@ -268,9 +270,17 @@ export default async function HardwarePage({
               />
               Include retired and lost PCs
             </label>
-            <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold sm:ml-auto">
-              Clear all filters
-            </ClearFiltersButton>
+            <div className="flex flex-wrap gap-3 sm:ml-auto">
+              <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+                Clear all filters
+              </ClearFiltersButton>
+              <Link
+                href={`/dashboard/reports?${reportQuery.toString()}`}
+                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+              >
+                Open as report
+              </Link>
+            </div>
           </div>
         </FilterForm>
 

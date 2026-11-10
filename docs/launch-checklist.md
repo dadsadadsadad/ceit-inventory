@@ -101,7 +101,7 @@ Live updates poll the database every 5 seconds per open page and share results f
 - A browser that signed in before can still sign in while the account is locked, so nobody can lock the owner out on purpose.
 - Public forms are rate limited and every request still needs staff approval. Borrowing rules run in a serializable transaction.
 - All queries go through prisma. CSV exports escape formulas. Photos are checked by type and file signature and only served to staff.
-- Row level security is on for every table.
+- Row level security is on for every table, and Supabase's `anon` and `authenticated` roles have no access to them.
 - Security headers (CSP, frame options, nosniff, HSTS, referrer policy) are set in `next.config.ts`. The session cookie is HttpOnly, SameSite=Lax and Secure in production.
 - The CSP still allows inline scripts because next needs them. Rate limits trust the ip from Vercel, so behind another proxy make sure it sets `X-Forwarded-For`.
 

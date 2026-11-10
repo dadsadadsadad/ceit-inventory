@@ -5,7 +5,7 @@
 - `src/app/dashboard/` - staff pages. Form actions are in `actions.ts` (inventory has an `actions/` folder). Bigger pages have a `*-query.ts` for filters and small components in `_components/`.
 - `src/app/scan/` - public qr pages (borrow, return, report a problem).
 - `src/app/components/` - shared components.
-- `src/app/styles/` - css, loaded in this order: `tokens.css`, `base.css`, `shell.css`, `components.css`, `pages.css`, `views.css`, `preferences.css`.
+- `src/app/styles/` - css, loaded in this order: `tokens.css`, `preferences.css`, `base.css`, `shell.css`, `components.css`, `pages.css`, `views.css`.
 - `src/lib/` - shared logic (auth, dates, borrowing rules, validation, search).
 - `src/lib/reports/` - reports. `kinds.ts` lists them, `builders/` has one file per report, and the page, pdf (`pdf/render.ts`) and csv all render the same `ReportModel`.
 - `src/proxy.ts` - redirects signed out users away from staff pages. Pages and actions still check the session.

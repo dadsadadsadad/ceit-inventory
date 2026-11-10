@@ -9,7 +9,6 @@ import { sessionCookieName } from "@/lib/session-cookie";
 import { prisma } from "@/prisma";
 
 const writableRoles = ["administrator", "staff"] as const;
-// 1 week
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const maxSessionsPerUser = 5;
 const sessionTokenPattern = /^[a-f0-9]{64}$/;

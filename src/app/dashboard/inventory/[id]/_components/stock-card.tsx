@@ -2,7 +2,7 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { OptimisticText } from "@/app/components/optimistic-state";
 import { StockBadge } from "@/app/components/stock-badge";
 import { SubmitButton } from "@/app/components/submit-button";
-import { lowStockLevelFor, stockLevelSummary } from "@/lib/stock-level";
+import { stockAlertSummary } from "@/lib/stock-level";
 
 import { adjustStockQuantity } from "../../actions/item";
 import type { ItemRecord } from "./item-record";
@@ -23,12 +23,7 @@ export function StockCard({ item }: { item: ItemRecord }) {
           </OptimisticText>
           <span className="muted"> in stock</span>
         </p>
-        <p className="muted text-sm leading-6">
-          {stockLevelSummary(item)}{" "}
-          {item.lowStockThreshold === null
-            ? "Using the default alert level."
-            : `Set to ${lowStockLevelFor(item)} for this item.`}
-        </p>
+        <p className="muted text-sm leading-6">{stockAlertSummary(item)}</p>
       </div>
       <FeedbackForm
         action={adjustStockQuantity}

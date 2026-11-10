@@ -5,8 +5,6 @@ export type DirectoryPc = {
   room: string;
 };
 
-// software
-
 export const licenseWarningDays = 30;
 
 export const licenseFilters = [
@@ -133,8 +131,6 @@ export function sortSoftwareGroups(groups: SoftwareGroup[], sort: SoftwareSort) 
     return byName(a, b);
   });
 }
-
-// hardware
 
 export type HardwareComponent = "processor" | "memory" | "storage" | "graphics" | "os";
 

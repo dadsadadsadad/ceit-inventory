@@ -1,5 +1,3 @@
-export const metadata = { title: "Add item · CEIT Inventory" };
-
 import Link from "next/link";
 
 import { NewInventoryForm } from "./new-inventory-form";
@@ -9,6 +7,7 @@ import { loadCustomFields } from "@/lib/custom-field-queries";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Add item · CEIT Inventory" };
 
 export default async function NewInventoryItemPage() {
   await requireInventoryManagementPageAccess();

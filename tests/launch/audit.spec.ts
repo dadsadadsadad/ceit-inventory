@@ -89,7 +89,7 @@ test("public request choices keep keyboard focus and failed return details", asy
     await query('SELECT id FROM "InventoryItem" WHERE "qrCode"=$1', ["ceit-launch-item-24"])
   ).rows[0];
   await page.goto("/scan/ceit-launch-item-24");
-  await expect(page).toHaveTitle("Equipment details · CEIT Inventory");
+  await expect(page).toHaveTitle("Lab equipment 24 · CEIT Inventory");
   // nothing is out, so there is nothing to return
   await expect(page.locator('[data-request-mode="return"]')).toHaveCount(0);
   await query(

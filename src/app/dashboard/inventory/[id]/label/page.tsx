@@ -1,5 +1,3 @@
-export const metadata = { title: "Item QR label · CEIT Inventory" };
-
 import Image from "next/image";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -15,6 +13,7 @@ import { qrWithLogo } from "@/lib/qr-image";
 import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Item QR label · CEIT Inventory" };
 
 // medium is the original size
 const labelSizes = {

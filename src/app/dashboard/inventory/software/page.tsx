@@ -1,5 +1,3 @@
-export const metadata = { title: "Software · CEIT Inventory" };
-
 import Link from "next/link";
 
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
@@ -27,6 +25,7 @@ import { AppWindow } from "lucide-react";
 import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Software · CEIT Inventory" };
 
 const pageSize = 20;
 const sorts: { label: string; value: SoftwareSort }[] = [
@@ -164,6 +163,12 @@ export default async function SoftwarePage({
             <p className="muted mt-2 max-w-2xl text-sm leading-6">Software across all PCs.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
+              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+            >
+              Print PC labels
+            </Link>
             {canManage ? (
               <Link
                 href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
@@ -172,12 +177,6 @@ export default async function SoftwarePage({
                 Update many PCs
               </Link>
             ) : null}
-            <Link
-              href={`/dashboard/reports?${reportQuery.toString()}`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Open as report
-            </Link>
           </div>
         </header>
 
@@ -286,9 +285,17 @@ export default async function SoftwarePage({
               />
               Include retired and lost PCs
             </label>
-            <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold sm:ml-auto">
-              Clear all filters
-            </ClearFiltersButton>
+            <div className="flex flex-wrap gap-3 sm:ml-auto">
+              <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+                Clear all filters
+              </ClearFiltersButton>
+              <Link
+                href={`/dashboard/reports?${reportQuery.toString()}`}
+                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+              >
+                Open as report
+              </Link>
+            </div>
           </div>
         </FilterForm>
 

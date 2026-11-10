@@ -54,6 +54,7 @@ export type ReportKindInfo = {
   description: string;
   id: ReportKind;
   label: string;
+  search?: string;
   stem: string;
 };
 
@@ -68,6 +69,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   inventory: {
     id: "inventory",
     label: "Inventory",
+    search: "Name, tag, serial or room",
     description: "Equipment and stock with status, condition and room.",
     stem: "ceit-inventory",
     controls: [
@@ -104,6 +106,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   stock: {
     id: "stock",
     label: "Stock",
+    search: "Name, tag, serial or room",
     description: "Stock levels.",
     stem: "ceit-stock",
     controls: ["search", "stockLevel", "category", "location"],
@@ -111,6 +114,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   warranty: {
     id: "warranty",
     label: "Warranty",
+    search: "Name, tag, serial or room",
     description: "Warranty dates and what's ending.",
     stem: "ceit-warranty",
     controls: [
@@ -128,6 +132,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   value: {
     id: "value",
     label: "Asset value",
+    search: "Name, tag, serial or room",
     description: "Equipment value by category, room and age.",
     stem: "ceit-asset-value",
     controls: [
@@ -145,6 +150,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   health: {
     id: "health",
     label: "Record health",
+    search: "Name, tag, serial or room",
     description: "Items missing a price, serial, date, warranty, photo or recent check.",
     stem: "ceit-record-health",
     controls: ["search", "category", "location", "itemType", "missing"],
@@ -152,6 +158,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   checks: {
     id: "checks",
     label: "Room checks",
+    search: "Name, tag, serial or room",
     description: "What was checked lately in each room. PCs need a check every round.",
     stem: "ceit-room-checks",
     controls: ["search", "location", "within", "pcOnly"],
@@ -159,6 +166,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   pcs: {
     id: "pcs",
     label: "PC register",
+    search: "PC, tag or room",
     description: "All PCs with hardware, OS and software.",
     stem: "ceit-pc-register",
     controls: ["search", "inventoryStatus", "location", "incomplete", "dates"],
@@ -166,6 +174,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   hardware: {
     id: "hardware",
     label: "Hardware",
+    search: "Hardware, PC or room",
     description: "CPU, memory, storage and graphics across PCs.",
     stem: "ceit-hardware",
     controls: ["search", "location", "component", "incomplete", "retired"],
@@ -173,6 +182,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   software: {
     id: "software",
     label: "Software",
+    search: "Software, PC or room",
     description: "Installed software and license dates.",
     stem: "ceit-software",
     controls: ["search", "location", "license", "within", "retired"],
@@ -180,6 +190,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   borrowing: {
     id: "borrowing",
     label: "Borrowing",
+    search: "Name, student no., item or tag",
     description: "Requests, reservations, loans and returns.",
     stem: "ceit-borrowing",
     controls: ["search", "borrowingState", "dates"],
@@ -187,6 +198,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   maintenance: {
     id: "maintenance",
     label: "Maintenance",
+    search: "Issue, item or tag",
     description: "Repairs and how long they took.",
     stem: "ceit-maintenance",
     controls: ["search", "maintenanceStatus", "maintenancePriority", "maintenanceSource", "dates"],
@@ -194,6 +206,7 @@ export const reportKindInfo: Record<ReportKind, ReportKindInfo> = {
   activity: {
     id: "activity",
     label: "Audit trail",
+    search: "Item, person or change",
     description: "Who changed what, and when.",
     stem: "ceit-audit-trail",
     controls: ["search", "auditView", "action", "actor", "dates"],

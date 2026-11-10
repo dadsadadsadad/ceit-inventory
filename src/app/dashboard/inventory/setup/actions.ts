@@ -75,7 +75,6 @@ function setupWriteError(error: unknown, label: string) {
   return error;
 }
 
-// categories and rooms
 export async function createCategory(formData: FormData) {
   return formAction(async () => {
     const actor = await requireWriteAccess();

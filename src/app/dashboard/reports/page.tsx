@@ -1,5 +1,3 @@
-export const metadata = { title: "Reports · CEIT Inventory" };
-
 import Link from "next/link";
 
 import { AuditAction, ItemCondition, ItemStatus, ItemType } from "@prisma/client";
@@ -30,6 +28,7 @@ import { ReportBuilder, type ReportBuilderOptions } from "./report-builder";
 import { ReportSheet } from "./report-sheet";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Reports · CEIT Inventory" };
 
 type SearchParams = Record<string, RawParam>;
 

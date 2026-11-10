@@ -64,10 +64,6 @@ export const accentProperties = [
   "--sidebar-deep",
 ] as const;
 
-export function isTheme(value: string | null): value is Theme {
-  return value === "dark" || value === "light";
-}
-
 export function normalizeHex(value: string | null | undefined): string | null {
   const match = value?.trim().match(/^#([\da-f]{6})$/i);
   return match ? `#${match[1].toLowerCase()}` : null;
@@ -189,7 +185,6 @@ export function hexToHsv(color: string): HsvColor {
   };
 }
 
-// and back
 export function hsvToHex({ hue, saturation, value }: HsvColor) {
   const normalizedHue = ((hue % 360) + 360) % 360;
   const chroma = (value / 100) * (saturation / 100);
@@ -241,8 +236,7 @@ export function getAccentColors(theme: Theme, color: string): AppearanceTokens {
   };
 }
 
-// display preferences
-// saved per device and applied as attributes on <html> (see preferences.css)
+// display preferences are saved per device and applied as attributes on <html> (see preferences.css)
 
 export const modeChoices = ["light", "dark", "auto"] as const;
 export type ModeChoice = (typeof modeChoices)[number];

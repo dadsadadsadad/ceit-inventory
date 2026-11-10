@@ -26,7 +26,7 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
   return (
     <FilterForm label="Audit trail filters" className="card space-y-4 rounded-lg p-4 sm:p-5">
       <label className="block">
-        <span className="sr-only">Search the audit trail</span>
+        <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
         <input
           type="search"
           enterKeyHint="search"
@@ -34,8 +34,8 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
           name="q"
           defaultValue={filters.query ?? ""}
           maxLength={120}
-          className="field w-full rounded-lg px-3 py-2.5 text-sm"
-          placeholder="Search"
+          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          placeholder="Item, person or change"
         />
       </label>
 
