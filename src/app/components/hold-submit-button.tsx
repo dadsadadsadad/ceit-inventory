@@ -1,8 +1,9 @@
 "use client";
 
+import { Check, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { Check, Trash2 } from "lucide-react";
+
 import { SubmitButton } from "./submit-button";
 
 const holdDuration = 1100;

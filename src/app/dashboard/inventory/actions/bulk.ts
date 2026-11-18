@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { auditActorName, auditEventData } from "@/lib/audit-event";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
+import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { humanizeEnum } from "@/lib/labels";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
 
@@ -111,16 +113,22 @@ export async function bulkUpdateInventory(formData: FormData) {
       data = { locationId };
       summary = "Moved (bulk).";
     } else if (action === "status") {
-      const status = enumValue(formData, "bulkStatus", statuses, ItemStatus.OK);
+      const status = enumValue(formData, "bulkStatus", statuses, ItemStatus.OK, "Status");
       if (status === ItemStatus.RETIRED) {
         throw new FormError("Use Retire instead.");
       }
       data = { status };
-      summary = `Status changed to ${status}.`;
+      summary = `Status changed to ${inventoryStatusLabel(status).toLowerCase()}.`;
     } else if (action === "condition") {
-      const condition = enumValue(formData, "bulkCondition", conditions, ItemCondition.GOOD);
+      const condition = enumValue(
+        formData,
+        "bulkCondition",
+        conditions,
+        ItemCondition.GOOD,
+        "Condition",
+      );
       data = { condition };
-      summary = `Condition changed to ${condition}.`;
+      summary = `Condition changed to ${humanizeEnum(condition).toLowerCase()}.`;
     } else if (action === "inspect") {
       inspectedAt = new Date();
       data = { lastCheckedAt: inspectedAt };
@@ -149,7 +157,7 @@ export async function bulkUpdateInventory(formData: FormData) {
             select: { name: true },
           });
           if (!location) {
-            throw new FormError("Choose an active location.");
+            throw new FormError("Choose an active room.");
           }
           summary = `Moved to ${location.name} (bulk).`;
         }

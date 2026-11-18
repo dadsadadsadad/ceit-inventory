@@ -1,8 +1,10 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
+import { createHash } from "node:crypto";
+
 import { prisma } from "@/prisma";
+
 import { liveScopeTables, type LiveUpdateScope } from "./live-update-scope";
 
 // db based so it works across workers, cached briefly so viewers share one query

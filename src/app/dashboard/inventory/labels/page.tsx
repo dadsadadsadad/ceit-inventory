@@ -1,13 +1,15 @@
-import Image from "next/image";
-import Link from "next/link";
-import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { Monitor, QrCode, Search } from "lucide-react";
+import { headers } from "next/headers";
+import Image from "next/image";
+import Link from "next/link";
 
 import { EmptyState } from "@/app/components/empty-state";
-import { PcLabel } from "@/app/components/pc-label";
 import { FilterForm } from "@/app/components/filter-form";
+import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
+import { PcLabel } from "@/app/components/pc-label";
+
 import { isUuid } from "@/lib/ids";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryLabelAppUrl } from "@/lib/inventory-label-url";
@@ -20,10 +22,11 @@ import {
   maxLabelCount,
   selectedLabelIds,
 } from "@/lib/label-sheet";
+import { labelScanHint } from "@/lib/labels";
 import { defaultPcLabelSize, pcLabelSizeOf, pcLabelSizes } from "@/lib/pc-label";
+import { qrWithLogo } from "@/lib/qr-image";
 import { firstParam, pageParam, textParam } from "@/lib/search-params";
 import { everyTermMatches, searchTerms } from "@/lib/search-terms";
-import { qrWithLogo } from "@/lib/qr-image";
 import { prisma } from "@/prisma";
 
 import { LabelItemGrid } from "./label-item-grid";
@@ -205,38 +208,36 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   return (
     <div className={`page label-sheet-page ${pcMode ? "pc-label-page" : `label-layout-${layout}`}`}>
       <div className="page-inner space-y-6">
-        <header className="no-print flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Link href="/dashboard/inventory" className="accent-link text-sm font-semibold">
-              ← Inventory
+        <PageHeader
+          className="no-print"
+          back={{ href: "/dashboard/inventory", label: "Inventory" }}
+          title={pcMode ? "PC labels" : "QR labels"}
+          description={
+            pcMode
+              ? "Spec labels for PC cases with hardware, software and a QR code."
+              : "Pick items, choose a size and print."
+          }
+          actions={labels.length ? <PrintSheet ids={labels.map((item) => item.id)} /> : null}
+        >
+          <nav className="view-switch mt-4" aria-label="Label type">
+            <Link
+              href={typeLink(false)}
+              className="view-switch-option"
+              aria-current={pcMode ? undefined : "true"}
+            >
+              <QrCode size={16} aria-hidden="true" />
+              QR labels
             </Link>
-            <h1 className="title mt-4 text-3xl">{pcMode ? "PC labels" : "QR labels"}</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              {pcMode
-                ? "Spec labels for PC cases with hardware, software and a QR code."
-                : "Pick items, choose a size and print."}
-            </p>
-            <nav className="view-switch mt-4" aria-label="Label type">
-              <Link
-                href={typeLink(false)}
-                className="view-switch-option"
-                aria-current={pcMode ? undefined : "true"}
-              >
-                <QrCode size={16} aria-hidden="true" />
-                QR labels
-              </Link>
-              <Link
-                href={typeLink(true)}
-                className="view-switch-option"
-                aria-current={pcMode ? "true" : undefined}
-              >
-                <Monitor size={16} aria-hidden="true" />
-                PC labels
-              </Link>
-            </nav>
-          </div>
-          {labels.length ? <PrintSheet ids={labels.map((item) => item.id)} /> : null}
-        </header>
+            <Link
+              href={typeLink(true)}
+              className="view-switch-option"
+              aria-current={pcMode ? "true" : undefined}
+            >
+              <Monitor size={16} aria-hidden="true" />
+              PC labels
+            </Link>
+          </nav>
+        </PageHeader>
 
         {Number.isInteger(created) && created > 0 ? (
           <div
@@ -255,7 +256,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
             ) : null}
             {pcMode ? <input type="hidden" name="type" value="pc" /> : null}
             <label className="label-picker-search">
-              <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+              <span className="field-label">Search</span>
               <input
                 type="search"
                 enterKeyHint="search"
@@ -263,17 +264,13 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
                 name="q"
                 defaultValue={query}
                 maxLength={120}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
                 placeholder="Name, tag or serial"
               />
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Room</span>
-              <select
-                name="location"
-                defaultValue={location}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
+              <span className="field-label">Room</span>
+              <select name="location" defaultValue={location} className="field mt-2 w-full">
                 <option value="">All rooms</option>
                 {locations.map((room) => (
                   <option key={room.id} value={room.id}>
@@ -283,12 +280,8 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
               </select>
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Category</span>
-              <select
-                name="category"
-                defaultValue={category}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
+              <span className="field-label">Category</span>
+              <select name="category" defaultValue={category} className="field mt-2 w-full">
                 <option value="">All categories</option>
                 {categories.map((entry) => (
                   <option key={entry.id} value={entry.id}>
@@ -299,11 +292,11 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
             </label>
             {pcMode ? (
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Label size</span>
+                <span className="field-label">Label size</span>
                 <select
                   name="size"
                   defaultValue={pcSize === defaultPcLabelSize ? "" : pcSize}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 >
                   {Object.entries(pcLabelSizes).map(([key, value]) => (
                     <option key={key} value={key === defaultPcLabelSize ? "" : key}>
@@ -314,11 +307,11 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
               </label>
             ) : (
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Label size</span>
+                <span className="field-label">Label size</span>
                 <select
                   name="layout"
                   defaultValue={layout === defaultLabelLayout ? "" : layout}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 >
                   {Object.entries(labelLayouts).map(([key, value]) => (
                     <option key={key} value={key === defaultLabelLayout ? "" : key}>
@@ -356,7 +349,9 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
               totalMatching={totalMatching}
             />
             {!tiles.length ? (
-              <EmptyState icon={Search} title={pcMode ? "No PCs found." : "No items found."}>
+              <EmptyState
+                title={pcMode ? "No PCs match these filters." : "No items match these filters."}
+              >
                 <Link className="accent-link font-semibold" href={showAll}>
                   Show all items
                 </Link>
@@ -435,11 +430,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
                           <h2>{item.name}</h2>
                           <p className="sheet-label-tag">{item.assetTag ?? item.qrCode}</p>
                           <p>{item.location.name}</p>
-                          <p className="sheet-label-hint">
-                            {item.itemType === "ASSET"
-                              ? "Scan to borrow or report"
-                              : "Scan to view or report"}
-                          </p>
+                          <p className="sheet-label-hint">{labelScanHint(item.itemType)}</p>
                         </div>
                       </article>
                     ))}
@@ -450,10 +441,10 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
           </section>
         ) : appUrl ? (
           <div className="no-print">
-            <EmptyState icon={QrCode} title="No labels selected yet.">
+            <EmptyState title="No labels picked yet.">
               {pcMode
-                ? "Click PCs above to add their labels."
-                : "Click items above to add their labels."}
+                ? "Pick PCs above to add their labels."
+                : "Pick items above to add their labels."}
             </EmptyState>
           </div>
         ) : null}

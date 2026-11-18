@@ -1,12 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BrandMark } from "@/app/components/brand-mark";
+import { PageHeader } from "@/app/components/page-header";
 import { PrintButton } from "@/app/components/print-button";
+
 import { isUuid } from "@/lib/ids";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
-import { intervalLabel, planScopeLabel, shortDay } from "@/lib/maintenance-plans";
 import { dayValue, planItemsWhere } from "@/lib/maintenance-plan-queries";
+import { intervalLabel, planScopeLabel, shortDay } from "@/lib/maintenance-plans";
 import { formatManilaDate } from "@/lib/manila-date";
 import { prisma } from "@/prisma";
 
@@ -56,34 +57,26 @@ export default async function MaintenanceChecklistPage({
   return (
     <div className="page checklist-page">
       <div className="page-inner space-y-6">
-        <header className="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Link
-              href={`/dashboard/maintenance?view=preventive#plan-${plan.id}`}
-              className="accent-link text-sm font-semibold"
-            >
-              ← Preventive maintenance
-            </Link>
-            <h1 className="title mt-4 text-3xl">Checklist</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              Print it, tick each item on the rounds, then mark the schedule done.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <PrintButton className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold" />
-          </div>
-        </header>
+        <PageHeader
+          className="no-print"
+          back={{
+            href: `/dashboard/maintenance?view=preventive#plan-${plan.id}`,
+            label: "Preventive maintenance",
+          }}
+          title="Checklist"
+          description="Print it, tick each item on the rounds, then mark the schedule done."
+          actions={<PrintButton className="primary-button" />}
+        />
 
         <article className="report-sheet" aria-label={`${plan.title} checklist`}>
           <header className="report-sheet-head">
             <BrandMark size={64} />
             <div className="min-w-0 flex-1">
-              <p className="eyebrow">Preventive maintenance checklist</p>
               <h2 className="report-title">{plan.title}</h2>
               <p className="muted text-sm">
-                {planScopeLabel(plan)} · {intervalLabel(plan.intervalDays)} · Due{" "}
-                {shortDay(dayValue(plan.nextDueOn))}. Printed{" "}
-                {formatManilaDate(new Date(), { dateStyle: "medium" })}.
+                Preventive maintenance checklist · {planScopeLabel(plan)} ·{" "}
+                {intervalLabel(plan.intervalDays)} · Due {shortDay(dayValue(plan.nextDueOn))}.
+                Printed {formatManilaDate(new Date(), { dateStyle: "medium" })}.
               </p>
             </div>
           </header>

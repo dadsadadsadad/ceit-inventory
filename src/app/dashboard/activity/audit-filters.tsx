@@ -1,4 +1,5 @@
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+
 import {
   auditActionLabel,
   auditActions,
@@ -26,7 +27,7 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
   return (
     <FilterForm label="Audit trail filters" className="card space-y-4 rounded-lg p-4 sm:p-5">
       <label className="block">
-        <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+        <span className="field-label">Search</span>
         <input
           type="search"
           enterKeyHint="search"
@@ -34,7 +35,7 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
           name="q"
           defaultValue={filters.query ?? ""}
           maxLength={120}
-          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 w-full"
           placeholder="Item, person or change"
         />
       </label>
@@ -55,21 +56,21 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
           <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Person</span>
+              <span className="field-label">Person</span>
               <input
                 name="actor"
                 defaultValue={filters.actor ?? ""}
                 maxLength={120}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
                 placeholder="Name or email"
               />
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Type of event</span>
+              <span className="field-label">Type of event</span>
               <select
                 name="action"
                 defaultValue={filters.action ?? ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
               >
                 <option value="">Any type</option>
                 {auditActions.map((action) => (
@@ -80,12 +81,8 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
               </select>
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">Timeframe</span>
-              <select
-                name="period"
-                defaultValue={filters.period}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
+              <span className="field-label">Timeframe</span>
+              <select name="period" defaultValue={filters.period} className="field mt-2 w-full">
                 {exportPeriods.map((period) => (
                   <option key={period} value={period}>
                     {periodLabels[period]}
@@ -94,29 +91,27 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
               </select>
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">From</span>
+              <span className="field-label">From</span>
               <input
                 type="date"
                 name="from"
                 defaultValue={filters.from ?? ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
               />
             </label>
             <label>
-              <span className="muted text-xs font-bold uppercase tracking-wide">To</span>
+              <span className="field-label">To</span>
               <input
                 type="date"
                 name="to"
                 defaultValue={filters.to ?? ""}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
               />
             </label>
           </div>
         </details>
         <div className="filter-actions">
-          <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-            Clear all filters
-          </ClearFiltersButton>
+          <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
         </div>
       </div>
     </FilterForm>

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { EmptyState } from "@/app/components/empty-state";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
+
 import {
   componentValue,
   groupHardware,
@@ -21,8 +24,6 @@ import { InventoryRowNavigation } from "../inventory-row-navigation";
 import { InventoryTabs } from "../inventory-tabs";
 import { PcBulkForm } from "../pc-bulk-form";
 import { PcChips } from "../pc-chips";
-import { Cpu } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -134,52 +135,52 @@ export default async function HardwarePage({
     <div className="page directory-page">
       {mode === "pcs" ? <InventoryRowNavigation /> : null}
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">{mode === "pcs" ? "PCs" : "Hardware"}</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              {mode === "pcs" ? "Every PC and its hardware." : "Hardware across all PCs."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Print PC labels
-            </Link>
-            {canManage && mode === "components" ? (
+        <PageHeader
+          title={mode === "pcs" ? "PCs" : "Hardware"}
+          description={mode === "pcs" ? "Every PC and its hardware." : "Hardware across all PCs."}
+          actions={
+            <>
               <Link
-                href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
-                className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+                href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
+                className="secondary-button"
               >
-                Update many PCs
+                Print PC labels
               </Link>
-            ) : null}
-          </div>
-        </header>
+              {canManage && mode === "components" ? (
+                <Link
+                  href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
+                  className="primary-button"
+                >
+                  Update many PCs
+                </Link>
+              ) : null}
+            </>
+          }
+        />
 
         <InventoryTabs current={mode === "pcs" ? "pcs" : "hardware"} />
 
         {bulk ? (
-          <details id="update-pcs" className="card update-pcs rounded-lg" open={openBulk}>
-            <summary>
-              <strong>Update many PCs</strong>
-              <span className="muted text-sm">
+          <details id="update-pcs" className="card form-section update-pcs" open={openBulk}>
+            <summary className="form-section-summary">
+              <span className="form-section-title">Update many PCs</span>
+              <span className="form-section-hint">
                 Add, update or remove software, or change hardware, on a room or picked PCs.
               </span>
             </summary>
-            {bulk.rooms.length ? (
-              <PcBulkForm
-                rooms={bulk.rooms}
-                softwareNames={bulk.softwareNames}
-                suggestions={bulk.suggestions}
-              />
-            ) : (
-              <p className="muted text-sm">
-                No PCs have PC details yet. Open a PC in the inventory and add its details first.
-              </p>
-            )}
+            <div className="form-section-body">
+              {bulk.rooms.length ? (
+                <PcBulkForm
+                  rooms={bulk.rooms}
+                  softwareNames={bulk.softwareNames}
+                  suggestions={bulk.suggestions}
+                />
+              ) : (
+                <p className="muted text-sm">
+                  No PCs have PC details yet. Open a PC in the inventory and add its details first.
+                </p>
+              )}
+            </div>
           </details>
         ) : null}
 
@@ -203,7 +204,7 @@ export default async function HardwarePage({
           className="card grid gap-3 rounded-lg p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-end"
         >
           <label className="sm:col-span-2 xl:col-span-1">
-            <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+            <span className="field-label">Search</span>
             <input
               type="search"
               enterKeyHint="search"
@@ -211,17 +212,13 @@ export default async function HardwarePage({
               name="q"
               defaultValue={q}
               maxLength={120}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               placeholder="Hardware, PC or room"
             />
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Room</span>
-            <select
-              name="location"
-              defaultValue={location}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">Room</span>
+            <select name="location" defaultValue={location} className="field mt-2 w-full">
               <option value="">All rooms</option>
               {locations.map((entry) => (
                 <option key={entry.id} value={entry.id}>
@@ -271,12 +268,12 @@ export default async function HardwarePage({
               Include retired and lost PCs
             </label>
             <div className="flex flex-wrap gap-3 sm:ml-auto">
-              <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+              <ClearFiltersButton className="secondary-button">
                 Clear all filters
               </ClearFiltersButton>
               <Link
                 href={`/dashboard/reports?${reportQuery.toString()}`}
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+                className="secondary-button"
               >
                 Open as report
               </Link>
@@ -292,8 +289,12 @@ export default async function HardwarePage({
         ) : null}
 
         {computers.length === 0 ? (
-          <EmptyState icon={Cpu} title="No PCs found.">
-            Mark an item as a PC and add its hardware to see it here.
+          <EmptyState
+            title={q || location || onlyIncomplete ? "No PCs match these filters." : "No PCs yet."}
+          >
+            {q || location || onlyIncomplete
+              ? null
+              : "Mark items as a PC when you add them, then add their hardware."}
           </EmptyState>
         ) : mode === "components" ? (
           <section

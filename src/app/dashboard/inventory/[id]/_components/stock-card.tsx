@@ -2,6 +2,7 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { OptimisticText } from "@/app/components/optimistic-state";
 import { StockBadge } from "@/app/components/stock-badge";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { stockAlertSummary } from "@/lib/stock-level";
 
 import { adjustStockQuantity } from "../../actions/item";
@@ -52,7 +53,7 @@ export function StockCard({ item }: { item: ItemRecord }) {
               min="1"
               max="1000000"
               inputMode="numeric"
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
           <label>
@@ -61,13 +62,10 @@ export function StockCard({ item }: { item: ItemRecord }) {
               name="note"
               maxLength={200}
               placeholder="e.g. delivery, used in class"
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
-          <SubmitButton
-            pendingLabel="Saving..."
-            className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Saving..." className="primary-button">
             Update stock
           </SubmitButton>
         </div>

@@ -8,8 +8,8 @@ import {
 import { loadSoftware } from "@/lib/computer-queries";
 import { manilaDateText } from "@/lib/manila-date";
 
-import { chips, formatReportDay } from "../format";
 import { countChart, monthChart, monthSpan, upcomingMonths } from "../charts";
+import { chips, formatReportDay } from "../format";
 import { capRows, type ReportModel } from "../model";
 import { pcNames } from "./hardware";
 import { filterNames, type BuilderContext } from "./shared";

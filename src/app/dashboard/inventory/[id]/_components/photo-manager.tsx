@@ -1,10 +1,11 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
-import { ItemPhotoGallery } from "@/app/components/item-photo-gallery";
 import { HoldSubmitButton } from "@/app/components/hold-submit-button";
+import { ItemPhotoGallery } from "@/app/components/item-photo-gallery";
 import { SubmitButton } from "@/app/components/submit-button";
 
+import { formatReportDay } from "@/lib/reports/format";
+
 import { deleteInventoryItemPhoto, uploadInventoryItemPhoto } from "../../actions/photos";
-import { displayDate } from "./item-fields";
 import type { ItemRecord } from "./item-record";
 
 export function PhotoManager({ item }: { item: ItemRecord }) {
@@ -30,13 +31,10 @@ export function PhotoManager({ item }: { item: ItemRecord }) {
               name="photo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              className="field w-full rounded-lg px-3 py-2 text-sm"
+              className="field w-full py-2"
             />
           </label>
-          <SubmitButton
-            pendingLabel="Uploading..."
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Uploading..." className="secondary-button px-3 py-2">
             Add photo
           </SubmitButton>
         </FeedbackForm>
@@ -60,7 +58,7 @@ export function PhotoManager({ item }: { item: ItemRecord }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold">{photo.fileName}</p>
                   <p className="muted mt-0.5 text-xs">
-                    {Math.ceil(photo.byteSize / 1024)} KB · {displayDate(photo.createdAt)}
+                    {Math.ceil(photo.byteSize / 1024)} KB · {formatReportDay(photo.createdAt)}
                   </p>
                 </div>
                 <FeedbackForm action={deleteInventoryItemPhoto}>

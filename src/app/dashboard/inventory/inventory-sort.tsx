@@ -24,7 +24,7 @@ export function InventorySort({
             router.push(option.href, { scroll: false });
           }
         }}
-        className="field rounded-lg px-3 py-2 text-sm"
+        className="field py-2"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

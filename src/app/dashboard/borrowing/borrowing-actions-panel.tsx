@@ -1,5 +1,6 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, manilaDateTimeInput } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
@@ -59,10 +60,7 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             >
               <input type="hidden" name="requestId" value={request.id} />
               <IdCheck id={`id-check-${request.id}`} />
-              <SubmitButton
-                pendingLabel="Checking out..."
-                className="primary-button rounded-lg px-3 py-2 text-sm font-semibold"
-              >
+              <SubmitButton pendingLabel="Checking out..." className="primary-button px-3 py-2">
                 Check out equipment
               </SubmitButton>
             </FeedbackForm>
@@ -81,12 +79,9 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             maxLength={2_000}
             aria-label="Cancellation reason"
             placeholder="Reason for cancellation"
-            className="field min-w-0 flex-1 rounded-lg px-3 py-2 text-sm"
+            className="field min-w-0 flex-1 py-2"
           />
-          <SubmitButton
-            pendingLabel="Cancelling..."
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Cancelling..." className="secondary-button px-3 py-2">
             Cancel reservation
           </SubmitButton>
         </FeedbackForm>
@@ -115,14 +110,14 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             id={`approve-note-${request.id}`}
             name="staffNotes"
             maxLength={2_000}
-            className="field min-w-0 flex-1 rounded-lg px-3 py-2 text-sm"
+            className="field min-w-0 flex-1 py-2"
             placeholder="Optional staff note"
           />
           {request.isReservation ? null : <IdCheck id={`id-check-${request.id}`} />}
           <SubmitButton
             disabled={expired || lapsed}
             pendingLabel={request.isReservation ? "Approving..." : "Checking out..."}
-            className="primary-button rounded-lg px-3 py-2 text-sm font-semibold"
+            className="primary-button px-3 py-2"
           >
             {expired
               ? "Request expired"
@@ -146,13 +141,10 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             id={`decline-note-${request.id}`}
             name="staffNotes"
             maxLength={2_000}
-            className="field min-w-0 flex-1 rounded-lg px-3 py-2 text-sm"
+            className="field min-w-0 flex-1 py-2"
             placeholder="Reason or staff note"
           />
-          <SubmitButton
-            pendingLabel="Declining..."
-            className="danger-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Declining..." className="danger-button px-3 py-2">
             Decline
           </SubmitButton>
         </FeedbackForm>
@@ -184,13 +176,10 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             id={`return-note-${request.id}`}
             name="staffNotes"
             maxLength={2_000}
-            className="field min-w-0 flex-1 rounded-lg px-3 py-2 text-sm"
+            className="field min-w-0 flex-1 py-2"
             placeholder="Optional return note"
           />
-          <SubmitButton
-            pendingLabel="Recording..."
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Recording..." className="secondary-button px-3 py-2">
             {request.status === borrowStatus.RETURN_REQUESTED
               ? "Confirm returned"
               : "Mark returned"}
@@ -234,7 +223,7 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
                 name="expectedReturnDate"
                 min={manilaDateTimeInput(now)}
                 defaultValue={manilaDateTimeInput(suggestedReturn)}
-                className="field mt-1 w-full rounded-lg px-3 py-2 text-sm"
+                className="field mt-1 w-full py-2"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -242,14 +231,11 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
               <input
                 name="staffNotes"
                 maxLength={2_000}
-                className="field mt-1 w-full rounded-lg px-3 py-2 text-sm"
+                className="field mt-1 w-full py-2"
                 placeholder="e.g. Approved by the instructor"
               />
             </label>
-            <SubmitButton
-              pendingLabel="Saving..."
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-            >
+            <SubmitButton pendingLabel="Saving..." className="secondary-button px-3 py-2">
               Save return time
             </SubmitButton>
           </FeedbackForm>

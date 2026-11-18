@@ -1,7 +1,9 @@
+import { CustomFieldType, ItemType } from "@prisma/client";
+
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { customFieldLabels } from "@/lib/custom-fields";
-import { CustomFieldType, ItemType } from "@prisma/client";
 
 import {
   createCustomField,
@@ -36,7 +38,7 @@ function ScopeFields({
         <select
           name="appliesTo"
           defaultValue={field?.appliesTo ?? ""}
-          className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+          className="field mt-2 w-full py-2"
         >
           <option value="">Equipment and stock</option>
           <option value="ASSET">Equipment only</option>
@@ -48,7 +50,7 @@ function ScopeFields({
         <select
           name="categoryId"
           defaultValue={field?.categoryId ?? ""}
-          className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+          className="field mt-2 w-full py-2"
         >
           <option value="">Every category</option>
           {categories.map((category) => (
@@ -79,17 +81,13 @@ export function NewCustomField({ categories }: { categories: Category[] }) {
             required
             name="label"
             maxLength={60}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
             placeholder="e.g. Funding source"
           />
         </label>
         <label>
           <span className="text-sm font-semibold">Kind of answer</span>
-          <select
-            name="fieldType"
-            defaultValue="TEXT"
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-          >
+          <select name="fieldType" defaultValue="TEXT" className="field mt-2 w-full">
             {Object.values(CustomFieldType).map((type) => (
               <option key={type} value={type}>
                 {customFieldLabels[type]}
@@ -103,15 +101,12 @@ export function NewCustomField({ categories }: { categories: Category[] }) {
           <textarea
             name="choices"
             rows={3}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
             placeholder={'For "Choose from a list" only. One per line.'}
           />
         </label>
         <div className="sm:col-span-2">
-          <SubmitButton
-            pendingLabel="Adding field..."
-            className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Adding field..." className="primary-button">
             Add field
           </SubmitButton>
         </div>
@@ -163,7 +158,7 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
             name="label"
             defaultValue={field.label}
             maxLength={60}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
         <div />
@@ -175,15 +170,12 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
               name="choices"
               rows={3}
               defaultValue={field.choices.join("\n")}
-              className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+              className="field mt-2 w-full py-2"
             />
           </label>
         ) : null}
         <div className="sm:col-span-2">
-          <SubmitButton
-            pendingLabel="Saving..."
-            className="secondary-button rounded-lg px-4 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Saving..." className="secondary-button py-2">
             Save
           </SubmitButton>
         </div>
@@ -205,15 +197,12 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
               required
               name="confirmation"
               maxLength={16}
-              className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+              className="field mt-2 w-full py-2"
               placeholder="DELETE"
               aria-label={`Type DELETE to remove ${field.label}`}
             />
           </label>
-          <SubmitButton
-            pendingLabel="Deleting..."
-            className="danger-button rounded-lg px-4 py-2 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Deleting..." className="danger-button py-2">
             Delete field
           </SubmitButton>
         </div>

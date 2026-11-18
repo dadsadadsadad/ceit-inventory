@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 
-import { ClipboardList, QrCode, Wrench } from "lucide-react";
-
 import { BrandMark } from "@/app/components/brand-mark";
 import { PasswordInput } from "@/app/components/password-input";
 import { SubmitButton } from "@/app/components/submit-button";
@@ -45,19 +43,14 @@ export default async function LoginPage({
           </div>
         </div>
         <div className="max-w-xl">
-          <h2 className="text-4xl font-bold tracking-tight">CEIT equipment inventory</h2>
-          <p className="login-caption">Track equipment, borrowing and repairs.</p>
-          <ul className="login-points">
-            <li>
-              <QrCode size={18} aria-hidden="true" /> Scan a label to open an item
-            </li>
-            <li>
-              <ClipboardList size={18} aria-hidden="true" /> Lend and reserve equipment
-            </li>
-            <li>
-              <Wrench size={18} aria-hidden="true" /> Track repairs
-            </li>
-          </ul>
+          <p className="login-title">CEIT equipment inventory</p>
+          <p className="login-caption">
+            Records, loans, repairs and room checks for the department&apos;s labs.
+          </p>
+          <p className="login-note">
+            Borrowing something? Students don&apos;t need an account. Scan the QR label on the item
+            with your phone camera.
+          </p>
         </div>
       </section>
 
@@ -77,7 +70,9 @@ export default async function LoginPage({
         <div className="card w-full max-w-md rounded-lg p-6 sm:p-8">
           <div className="mb-7">
             <h1 className="title text-3xl">Sign in</h1>
-            <p className="muted mt-2 text-sm leading-6">Sign in to continue.</p>
+            <p className="muted mt-2 text-sm leading-6">
+              For CEIT staff. Ask an admin if you need an account.
+            </p>
           </div>
           {error && messages[error] ? (
             <div className="notice mb-5 rounded-lg px-4 py-3 text-sm" role="alert">
@@ -103,13 +98,10 @@ export default async function LoginPage({
               name="password"
               autoComplete="current-password"
               maxLength={256}
-              className="field block w-full rounded-lg px-3 py-2.5 text-sm outline-none transition"
+              className="field block w-full"
               placeholder="Enter password"
             />
-            <SubmitButton
-              pendingLabel="Signing in..."
-              className="primary-button w-full rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
-            >
+            <SubmitButton pendingLabel="Signing in..." className="primary-button w-full">
               Sign in
             </SubmitButton>
           </form>

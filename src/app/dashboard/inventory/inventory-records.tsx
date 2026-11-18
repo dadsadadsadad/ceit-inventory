@@ -4,6 +4,7 @@ import { ItemSymbol } from "@/app/components/item-symbol";
 import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
 import { Pager } from "@/app/components/pager";
 import { StockBadge } from "@/app/components/stock-badge";
+
 import { formatManilaDate } from "@/lib/manila-date";
 
 import { BulkSelectionToggle } from "./bulk-selection-toggle";
@@ -72,7 +73,7 @@ function SortableHeader({
     <th
       scope="col"
       aria-sort={isActive ? direction : "none"}
-      className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
+      className="px-4 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
     >
       <Link
         href={sortLink(search, field)}
@@ -145,7 +146,7 @@ export function InventoryRecords({
             {canManage ? (
               <Link
                 href={pageLink({ ...search, bulk: bulkMode ? undefined : "1" }, currentPage)}
-                className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+                className="secondary-button px-3 py-2"
               >
                 {bulkMode ? "Done selecting" : "Select items"}
               </Link>
@@ -331,7 +332,7 @@ export function InventoryRecords({
                 <thead>
                   <tr className="table-heading divider border-b">
                     {bulkMode ? (
-                      <th scope="col" className="w-12 px-3 py-4">
+                      <th scope="col" className="select-cell px-3 py-4">
                         <span className="sr-only">Select</span>
                       </th>
                     ) : null}
@@ -355,7 +356,7 @@ export function InventoryRecords({
                         className="table-row cursor-pointer border-b last:border-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
                       >
                         {bulkMode ? (
-                          <td className="px-3 py-4">
+                          <td className="select-cell px-3 py-4">
                             <input
                               value={item.id}
                               type="checkbox"
@@ -365,10 +366,10 @@ export function InventoryRecords({
                             />
                           </td>
                         ) : null}
-                        <td className="record-tag muted asset-code px-5 py-4 text-sm">
+                        <td className="record-tag muted asset-code px-4 py-4 text-sm">
                           {item.assetTag ?? "-"}
                         </td>
-                        <td className="record-item px-5 py-4 text-sm">
+                        <td className="record-item px-4 py-4 text-sm">
                           <div className="record-identity">
                             <ItemSymbol
                               itemId={item.id}
@@ -391,21 +392,21 @@ export function InventoryRecords({
                             </div>
                           </div>
                         </td>
-                        <td className="record-location muted px-5 py-4 text-sm">
+                        <td className="record-location muted px-4 py-4 text-sm">
                           <OptimisticText entity={`item:${item.id}`} field="location">
                             {item.location.name}
                           </OptimisticText>
                         </td>
-                        <td className="px-5 py-4 text-sm">
+                        <td className="px-4 py-4 text-sm">
                           <span className="stock-cell">
                             <span className="muted">{item.quantity.toLocaleString()}</span>
                             <StockBadge item={item} />
                           </span>
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="px-4 py-4">
                           <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
                         </td>
-                        <td className="record-checked muted px-5 py-4 text-sm">
+                        <td className="record-checked muted px-4 py-4 text-sm">
                           {lastCheckedLabel(item.lastCheckedAt)}
                         </td>
                       </tr>

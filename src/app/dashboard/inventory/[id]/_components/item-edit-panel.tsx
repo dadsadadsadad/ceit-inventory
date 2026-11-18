@@ -1,5 +1,4 @@
 import type { Category, Location } from "@prisma/client";
-import { humanizeEnum } from "@/lib/labels";
 import { ItemCondition, ItemStatus, ItemType } from "@prisma/client";
 
 import { CustomFieldInputs } from "@/app/components/custom-field-inputs";
@@ -7,9 +6,11 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { FormSection } from "@/app/components/form-section";
 import { NewExtraField } from "@/app/components/new-extra-field";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { customFieldsFor, readCustomValues, type CustomFieldDefinition } from "@/lib/custom-fields";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { maxNotesLength } from "@/lib/item-notes";
+import { humanizeEnum } from "@/lib/labels";
 import { defaultLowStockThreshold } from "@/lib/stock-level";
 
 import { splitGroupedAsset, updateInventoryItem } from "../../actions/item";
@@ -75,11 +76,7 @@ export function ItemEditPanel({
         <TextField name="name" label="Name" value={item.name} required maxLength={255} />
         <label>
           <span className="text-sm font-semibold">Category</span>
-          <select
-            name="categoryId"
-            defaultValue={item.categoryId}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-          >
+          <select name="categoryId" defaultValue={item.categoryId} className="field mt-2 w-full">
             {selectableCategories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -90,11 +87,7 @@ export function ItemEditPanel({
         </label>
         <label>
           <span className="text-sm font-semibold">Room</span>
-          <select
-            name="locationId"
-            defaultValue={item.locationId}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-          >
+          <select name="locationId" defaultValue={item.locationId} className="field mt-2 w-full">
             {selectableLocations.map((location) => (
               <option key={location.id} value={location.id}>
                 {location.name}
@@ -106,11 +99,7 @@ export function ItemEditPanel({
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <label>
             <span className="text-sm font-semibold">Status</span>
-            <select
-              name="status"
-              defaultValue={item.status}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <select name="status" defaultValue={item.status} className="field mt-2 w-full">
               {Object.values(ItemStatus)
                 .filter(
                   (value) => value !== ItemStatus.RETIRED || item.status === ItemStatus.RETIRED,
@@ -124,11 +113,7 @@ export function ItemEditPanel({
           </label>
           <label>
             <span className="text-sm font-semibold">Condition</span>
-            <select
-              name="condition"
-              defaultValue={item.condition}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <select name="condition" defaultValue={item.condition} className="field mt-2 w-full">
               {Object.values(ItemCondition).map((value) => (
                 <option key={value} value={value}>
                   {humanizeEnum(value)}
@@ -182,7 +167,7 @@ export function ItemEditPanel({
                     <select
                       name="itemType"
                       defaultValue={item.itemType}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                     >
                       {Object.values(ItemType).map((value) => (
                         <option key={value} value={value}>
@@ -238,7 +223,7 @@ export function ItemEditPanel({
                   defaultValue={item.notes ?? ""}
                   maxLength={maxNotesLength}
                   placeholder="Anything worth knowing, like parts, accessories or history."
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 />
               </label>
             </div>
@@ -288,10 +273,7 @@ export function ItemEditPanel({
             <NewExtraField />
           </FormSection>
         </div>
-        <SubmitButton
-          pendingLabel="Saving update..."
-          className="primary-button w-full rounded-lg px-4 py-2.5 text-sm font-semibold"
-        >
+        <SubmitButton pendingLabel="Saving update..." className="primary-button w-full">
           Save update
         </SubmitButton>
       </FeedbackForm>
@@ -314,13 +296,13 @@ export function ItemEditPanel({
               required
               name="confirmation"
               maxLength={16}
-              className="field w-full rounded-lg px-3 py-2 text-sm"
+              className="field w-full py-2"
               placeholder="Type SPLIT"
               aria-label="Type SPLIT to confirm"
             />
             <SubmitButton
               pendingLabel="Creating unit records..."
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+              className="secondary-button px-3 py-2"
             >
               Split into {item.quantity} units
             </SubmitButton>

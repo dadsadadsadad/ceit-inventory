@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 
 import { auditEventData } from "@/lib/audit-event";
+import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
-import { FormError, formAction } from "@/lib/form-action";
 
 const sharedDashboardNoteScope = "shared-dashboard";
 const maxDashboardNoteLength = 5_000;

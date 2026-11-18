@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
 
 import { getCurrentInventoryUser } from "@/lib/inventory-auth";
 import { everyTermMatches, searchTerms } from "@/lib/search-terms";

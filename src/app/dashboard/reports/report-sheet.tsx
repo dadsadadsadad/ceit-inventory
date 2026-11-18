@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { BrandMark } from "@/app/components/brand-mark";
+
 import { formatManilaDate } from "@/lib/manila-date";
 import { chartValue, hasChartData } from "@/lib/reports/charts";
 import type { ReportChart, ReportModel, ReportTable } from "@/lib/reports/model";
@@ -161,7 +162,7 @@ export function ReportSheet({ actions, report }: { actions: ReactNode; report: R
       </header>
 
       <div className="report-filters" aria-label="Filters used">
-        <span className="muted text-xs font-bold uppercase tracking-wide">Filters</span>
+        <span className="field-label">Filters</span>
         {report.filters.length ? (
           report.filters.map((filter) => (
             <span key={filter} className="report-chip">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BorrowStatus, ItemStatus, MaintenanceStatus } from "@prisma/client";
 import {
   BarChart3,
   FileUp,
@@ -8,7 +8,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { BorrowStatus, ItemStatus, MaintenanceStatus } from "@prisma/client";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { outLoanStatuses } from "@/lib/loan-due";

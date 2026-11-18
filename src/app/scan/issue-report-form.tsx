@@ -1,6 +1,8 @@
 "use client";
+
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { submitIssueReport } from "./issue-actions";
 
 export function IssueReportForm({
@@ -37,7 +39,7 @@ export function IssueReportForm({
           minLength={2}
           maxLength={120}
           autoComplete="name"
-          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 w-full"
           placeholder="In case staff need to ask"
         />
       </label>
@@ -48,7 +50,7 @@ export function IssueReportForm({
           required
           minLength={3}
           maxLength={120}
-          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 w-full"
           placeholder="e.g. Monitor won't turn on"
         />
       </label>
@@ -60,15 +62,12 @@ export function IssueReportForm({
           minLength={10}
           maxLength={2_000}
           rows={4}
-          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 w-full"
           placeholder="What happened and when?"
         />
       </label>
       <p className="muted text-xs leading-5">Don&apos;t include passwords or student numbers.</p>
-      <SubmitButton
-        pendingLabel="Sending..."
-        className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-      >
+      <SubmitButton pendingLabel="Sending..." className="primary-button">
         Send issue report
       </SubmitButton>
     </FeedbackForm>

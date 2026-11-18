@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadEnvFile } from "node:process";
 import { randomUUID } from "node:crypto";
+import { loadEnvFile } from "node:process";
 import pg from "pg";
 
 loadEnvFile(".env.e2e.local");

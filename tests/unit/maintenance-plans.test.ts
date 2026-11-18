@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  addDays,
-  daysBetween,
-  intervalLabel,
-  planDue,
-  planScopeLabel,
-} from "@/lib/maintenance-plans";
+import { addDays, daysBetween } from "@/lib/calendar";
+import { intervalLabel, planDue, planScopeLabel } from "@/lib/maintenance-plans";
 
 describe("preventive maintenance", () => {
   it("adds days across months and leap years", () => {

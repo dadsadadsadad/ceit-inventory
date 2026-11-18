@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import type { Prisma } from "@prisma/client";
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
 
 import {
   auditActionLabel,

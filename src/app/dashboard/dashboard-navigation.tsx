@@ -1,7 +1,5 @@
 "use client";
 
-import Link, { useLinkStatus } from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   ChevronDown,
@@ -17,12 +15,16 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+
 import { signOut } from "@/app/auth/actions";
-import { roleLabel } from "@/lib/roles";
+import { BrandMark } from "@/app/components/brand-mark";
 import { LiveUpdates } from "@/app/components/live-updates";
 import { ThemeToggle } from "@/app/components/theme-toggle";
-import { BrandMark } from "@/app/components/brand-mark";
+
+import { roleLabel } from "@/lib/roles";
 
 type DashboardNavigationProps = {
   canManageUsers: boolean;

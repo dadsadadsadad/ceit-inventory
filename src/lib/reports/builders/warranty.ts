@@ -1,8 +1,8 @@
 import { ItemType, type Prisma } from "@prisma/client";
 
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { manilaDateText } from "@/lib/manila-date";
 import { itemTypeLabel } from "@/lib/labels";
+import { manilaDateText } from "@/lib/manila-date";
 import { inventoryWhere } from "@/lib/record-search";
 import {
   warrantyDaysLeft,

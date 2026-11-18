@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+
 import { Printer } from "lucide-react";
+import { useState } from "react";
+
 import { recordLabelSheetPrinted } from "./actions";
 
 export function PrintSheet({ ids }: { ids: string[] }) {
@@ -25,7 +27,7 @@ export function PrintSheet({ ids }: { ids: string[] }) {
         disabled={pending}
         aria-busy={pending}
         onClick={print}
-        className="primary-button gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
+        className="primary-button"
       >
         <Printer size={16} aria-hidden="true" />
         {pending ? "Preparing..." : "Print labels"}

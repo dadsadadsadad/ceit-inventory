@@ -6,56 +6,38 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { auditEventData } from "@/lib/audit-event";
-import { stripControlCharacters } from "@/lib/clean-text";
-import { borrowStatus } from "@/lib/borrow-status";
-import { checkLoanAvailability } from "@/lib/loan-availability";
-import { normalizeContactNumber } from "@/lib/contact-number";
 import { borrowPolicyFromEnvironment, type BorrowPolicy } from "@/lib/borrow-policy";
 import { isHoldLapsed, parseManilaDateTime, validateBorrowSchedule } from "@/lib/borrow-schedule";
-import { FormError, formAction } from "@/lib/form-action";
-import { assertFormToken } from "@/lib/form-token";
-import { refreshInventoryViews } from "@/lib/refresh-inventory";
+import { borrowStatus } from "@/lib/borrow-status";
 import { borrowerDataExpiresAt } from "@/lib/borrower-data-retention";
-import { enforcePublicRequestRateLimit } from "@/lib/public-request-protection";
+import { normalizeContactNumber } from "@/lib/contact-number";
+import { FormError, formAction } from "@/lib/form-action";
+import { optionalText, requiredText, textOfLength } from "@/lib/form-fields";
+import { assertFormToken } from "@/lib/form-token";
+import { checkLoanAvailability } from "@/lib/loan-availability";
 import { notifyBorrowRequest, notifyReturnRequest } from "@/lib/notify-events";
+import { enforcePublicRequestRateLimit } from "@/lib/public-request-protection";
+import { isInventoryQrCode } from "@/lib/qr-code";
+import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
 
-const qrCodePattern = /^[a-z0-9_-]{8,128}$/i;
 const studentNumberPattern = /^[a-z0-9][a-z0-9./-]*$/i;
 const maxBorrowQuantity = 1_000;
 
 function readText(formData: FormData, key: string, maxLength: number) {
-  const value = stripControlCharacters(String(formData.get(key) ?? "")).trim();
-  if (value.length > maxLength) {
-    throw new FormError("One of the fields is too long.");
-  }
-  return value;
-}
-
-function requiredText(
-  formData: FormData,
-  key: string,
-  label: string,
-  maxLength: number,
-  minLength = 1,
-) {
-  const value = readText(formData, key, maxLength);
-  if (value.length < minLength) {
-    throw new FormError(`${label} is required.`);
-  }
-  return value;
+  return optionalText(formData, key, maxLength) ?? "";
 }
 
 function readQrCode(formData: FormData) {
   const qrCode = readText(formData, "qrCode", 128);
-  if (!qrCodePattern.test(qrCode)) {
+  if (!isInventoryQrCode(qrCode)) {
     throw new FormError("Invalid QR code.");
   }
   return qrCode;
 }
 
 function readStudentNumber(formData: FormData) {
-  const studentNumber = requiredText(formData, "studentNumber", "Student number", 64, 3);
+  const studentNumber = textOfLength(formData, "studentNumber", "Student number", 3, 64);
   if (!studentNumberPattern.test(studentNumber)) {
     throw new FormError("Enter a valid student number.");
   }
@@ -63,7 +45,7 @@ function readStudentNumber(formData: FormData) {
 }
 
 function readContact(formData: FormData) {
-  const contact = requiredText(formData, "contact", "Contact number", 32, 7);
+  const contact = requiredText(formData, "contact", 32, "Contact number");
   if (!normalizeContactNumber(contact)) {
     throw new FormError("Enter a valid contact number (7-15 digits).");
   }
@@ -71,7 +53,7 @@ function readContact(formData: FormData) {
 }
 
 function readQuantity(formData: FormData) {
-  const value = requiredText(formData, "requestedQuantity", "Quantity", 12);
+  const value = requiredText(formData, "requestedQuantity", 12, "Quantity");
   if (!/^\d+$/.test(value)) {
     throw new FormError("Quantity must be a whole number.");
   }
@@ -285,10 +267,10 @@ export async function submitBorrowRequest(formData: FormData) {
     const input: BorrowRequestInput = {
       policy,
       qrCode,
-      borrowerName: requiredText(formData, "borrowerName", "Full name", 120, 2),
+      borrowerName: textOfLength(formData, "borrowerName", "Full name", 2, 120),
       studentNumber: readStudentNumber(formData),
       contact: readContact(formData),
-      purpose: requiredText(formData, "purpose", "Borrowing purpose", 1_000, 5),
+      purpose: textOfLength(formData, "purpose", "Borrowing purpose", 5, 1_000),
       requestedQuantity: readQuantity(formData),
       startsAt,
       expectedReturnDate,

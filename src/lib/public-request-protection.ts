@@ -1,10 +1,11 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
-import { headers } from "next/headers";
 import { Prisma, PublicRequestKind } from "@prisma/client";
+import { headers } from "next/headers";
+import { createHmac } from "node:crypto";
 
 import { prisma } from "@/prisma";
+
 import { clientAddress, rateLimitSecret } from "./client-address";
 import { FormError } from "./form-action";
 
@@ -85,5 +86,5 @@ export async function enforcePublicRequestRateLimit(kind: PublicRequestKind) {
     }
   }
 
-  throw new Error("Something went wrong. Try again.");
+  throw new Error("Couldn't send. Try again.");
 }

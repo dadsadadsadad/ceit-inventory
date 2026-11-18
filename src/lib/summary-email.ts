@@ -2,15 +2,17 @@ import "server-only";
 
 import { BorrowStatus, ItemStatus, MaintenanceStatus } from "@prisma/client";
 
+import { prisma } from "@/prisma";
+
+import { addDays } from "./calendar";
 import { replacementDueWhere } from "./inventory-attention";
-import { addDays, planDue, planScopeLabel } from "./maintenance-plans";
 import { dueTodayWhere, outLoanStatuses } from "./loan-due";
+import { planDue, planScopeLabel } from "./maintenance-plans";
 import { formatManilaDate, manilaCalendarDate } from "./manila-date";
 import { manilaWeekday, summaryDueOn, type SummaryTime } from "./notification-kinds";
 import { appLink, sendMail } from "./notifications";
 import { lowStockWhere } from "./stock-queries";
 import { warrantyWhere } from "./warranty";
-import { prisma } from "@/prisma";
 
 const listed = 15;
 const dayMs = 24 * 60 * 60 * 1000;

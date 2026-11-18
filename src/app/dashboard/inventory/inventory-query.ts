@@ -2,8 +2,8 @@ import type { Prisma } from "@prisma/client";
 
 import { isUuid } from "@/lib/ids";
 import { isItemCondition, isItemStatus, isItemType } from "@/lib/record-search";
-import { isWarrantyFilter } from "@/lib/warranty";
 import { firstParam } from "@/lib/search-params";
+import { isWarrantyFilter } from "@/lib/warranty";
 
 import { inventoryViewOf } from "./inventory-view";
 

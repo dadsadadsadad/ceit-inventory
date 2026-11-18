@@ -1,5 +1,6 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+
+import { PageHeader } from "@/app/components/page-header";
 
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryLabelAppOrigin } from "@/lib/inventory-label-url";
@@ -7,7 +8,7 @@ import { inventoryLabelAppOrigin } from "@/lib/inventory-label-url";
 import { QrScanner } from "./qr-scanner";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Scan an item · CEIT Inventory" };
+export const metadata: Metadata = { title: "Scan a QR code · CEIT Inventory" };
 
 export default async function ScanPage() {
   await requireInventoryAccess();
@@ -19,13 +20,11 @@ export default async function ScanPage() {
   return (
     <main className="page scan-page">
       <div className="page-narrow space-y-6">
-        <header>
-          <Link href="/dashboard" className="accent-link text-sm font-semibold">
-            ← Dashboard
-          </Link>
-          <h1 className="title mt-4 text-3xl">Scan a QR code</h1>
-          <p className="muted mt-2 text-sm leading-6">Scan a label to open the item.</p>
-        </header>
+        <PageHeader
+          back={{ href: "/dashboard", label: "Dashboard" }}
+          title="Scan a QR code"
+          description="Point the camera at an item's QR label to open its record."
+        />
         <QrScanner trustedQrOrigin={trustedQrOrigin} />
       </div>
     </main>

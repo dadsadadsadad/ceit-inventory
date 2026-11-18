@@ -1,10 +1,9 @@
-import { OptimisticText } from "@/app/components/optimistic-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
+import { OptimisticText } from "@/app/components/optimistic-state";
 import { SubmitButton } from "@/app/components/submit-button";
 
-import { TagCodeInput } from "./tag-code-input";
-
 import { deleteLocation, setLocationActive, updateLocation } from "../actions";
+import { TagCodeInput } from "./tag-code-input";
 
 export function LocationEditor({
   location,
@@ -67,7 +66,7 @@ export function LocationEditor({
             name="name"
             defaultValue={location.name}
             maxLength={255}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
         <label>
@@ -76,7 +75,7 @@ export function LocationEditor({
             name="roomNumber"
             defaultValue={location.roomNumber ?? ""}
             maxLength={100}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
         <TagCodeInput
@@ -93,13 +92,10 @@ export function LocationEditor({
             name="description"
             defaultValue={location.description ?? ""}
             maxLength={2_000}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
-        <SubmitButton
-          pendingLabel="Saving..."
-          className="secondary-button justify-self-start rounded-lg px-4 py-2 text-sm font-semibold"
-        >
+        <SubmitButton pendingLabel="Saving..." className="secondary-button justify-self-start py-2">
           Save room
         </SubmitButton>
       </FeedbackForm>
@@ -123,7 +119,7 @@ export function LocationEditor({
               disabled={hasAssignedItems}
               name="confirmation"
               maxLength={16}
-              className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+              className="field mt-2 w-full py-2"
               placeholder="DELETE"
               aria-label={`Type DELETE to remove ${location.name}`}
             />
@@ -131,7 +127,7 @@ export function LocationEditor({
           <SubmitButton
             disabled={hasAssignedItems}
             pendingLabel="Deleting..."
-            className="danger-button rounded-lg px-4 py-2 text-sm font-semibold"
+            className="danger-button py-2"
           >
             Delete room
           </SubmitButton>

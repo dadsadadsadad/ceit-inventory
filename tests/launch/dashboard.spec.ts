@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadEnvFile } from "node:process";
 import { randomUUID } from "node:crypto";
+import { loadEnvFile } from "node:process";
 import pg from "pg";
 
 import { manilaDateTimeInput } from "../../src/lib/borrow-schedule";
@@ -163,7 +163,7 @@ test.describe("borrowing", () => {
       .getByLabel("New return date and time")
       .fill(manilaDateTimeInput(new Date(Date.now() + 30 * 3_600_000)));
     await card.getByRole("button", { name: "Save return time" }).click();
-    await expect(page.getByText("No requests found.")).toBeVisible();
+    await expect(page.getByText("No requests match these filters.")).toBeVisible();
     const saved = (
       await query(
         `SELECT status, "returnRequestedAt" IS NULL AS cleared FROM "BorrowRequest" WHERE id=$1`,
@@ -185,12 +185,17 @@ test.describe("public pages and missing records", () => {
 
   test("a missing record keeps the workspace navigation", async ({ page }) => {
     await signIn(page);
-    await page.goto("/dashboard/inventory/00000000-0000-4000-8000-000000000000");
-    await expect(page.getByRole("heading", { name: "Item not found" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Search the inventory" })).toBeVisible();
-    await expect(
-      page.getByRole("navigation").getByRole("link", { name: "Inventory" }),
-    ).toBeVisible();
+    for (const path of [
+      "/dashboard/inventory/00000000-0000-4000-8000-000000000000",
+      "/dashboard/nope",
+    ]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Search the inventory" })).toBeVisible();
+      await expect(
+        page.getByRole("navigation").getByRole("link", { name: "Inventory" }),
+      ).toBeVisible();
+    }
   });
 });
 
@@ -206,7 +211,7 @@ test.describe("QR labels", () => {
 
     // 24 per page, nothing selected
     await expect(tiles).toHaveCount(24);
-    await expect(page.getByText("No labels selected yet.")).toBeVisible();
+    await expect(page.getByText("No labels picked yet.")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Items pages" })).toBeVisible();
 
     // toggle

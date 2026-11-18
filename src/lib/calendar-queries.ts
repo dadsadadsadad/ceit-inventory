@@ -5,8 +5,8 @@ import { BorrowStatus, ItemStatus } from "@prisma/client";
 import { prisma } from "@/prisma";
 
 import { monthBounds, type CalendarEntry } from "./calendar";
-import { planScopeLabel } from "./maintenance-plans";
 import { loadPlansDueBetween } from "./maintenance-plan-queries";
+import { planScopeLabel } from "./maintenance-plans";
 import { manilaCalendarDate } from "./manila-date";
 
 // just a safety cap

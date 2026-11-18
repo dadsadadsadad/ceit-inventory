@@ -1,4 +1,5 @@
 import Image from "next/image";
+
 import { ceitLogoDataUrl } from "@/lib/ceit-logo";
 
 export function BrandMark({ size = 46 }: { size?: number }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 export default function ApplicationError({
@@ -16,24 +17,18 @@ export default function ApplicationError({
   return (
     <main className="page system-page grid min-h-screen place-items-center">
       <section className="card w-full max-w-lg rounded-lg p-7 text-center">
-        <h1 className="title text-3xl">Something went wrong</h1>
+        <h1 className="title text-3xl">This page didn&apos;t load</h1>
         <p className="muted mt-3 text-sm leading-6">
-          Reload the page. If it keeps happening, go back to the dashboard and check if your change
+          Try again. If it keeps happening, go back to the dashboard and check whether your change
           was saved.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <button
-            onClick={retry}
-            className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
+          <button type="button" onClick={retry} className="primary-button">
             Try again
           </button>
-          <a
-            href="/dashboard"
-            className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
-            Dashboard
-          </a>
+          <Link href="/dashboard" className="secondary-button">
+            Go to dashboard
+          </Link>
         </div>
       </section>
     </main>

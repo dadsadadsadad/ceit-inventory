@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { getCurrentInventoryUser, canManageInventory } from "@/lib/inventory-auth";
+import { LiveUpdates } from "@/app/components/live-updates";
+
 import { canBorrowInventoryStatus } from "@/lib/borrow-availability";
 import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import {
@@ -15,7 +16,9 @@ import {
 } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
 import { issueFormToken } from "@/lib/form-token";
+import { getCurrentInventoryUser, canManageInventory } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { humanizeEnum } from "@/lib/labels";
 import { formatManilaDate } from "@/lib/manila-date";
 import { isInventoryQrCode } from "@/lib/qr-code";
 import { firstParam, type RawParam } from "@/lib/search-params";
@@ -27,8 +30,6 @@ import {
   type RequestMode,
 } from "../borrow-return-chooser";
 import { ScanAuditLogger } from "../scan-audit-logger";
-import { LiveUpdates } from "@/app/components/live-updates";
-import { humanizeEnum } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
 
@@ -249,7 +250,7 @@ export default async function ScannedItemPage({
         ) : null}
         {issueSent ? (
           <div className="notice notice-success rounded-lg px-5 py-4 text-sm" role="status">
-            Report sent. Thanks!
+            Report sent. CEIT staff will take a look.
           </div>
         ) : null}
 
@@ -288,21 +289,21 @@ export default async function ScannedItemPage({
         <article className="card rounded-lg p-5 sm:p-7">
           <dl className="grid gap-5 sm:grid-cols-2">
             <div className="detail-wide-phone">
-              <dt className="muted text-xs font-bold uppercase tracking-wide">Asset tag</dt>
+              <dt className="detail-label">Asset tag</dt>
               <dd className="mt-1 font-mono text-sm font-semibold">
                 {item.assetTag ?? "Not assigned"}
               </dd>
             </div>
             <div>
-              <dt className="muted text-xs font-bold uppercase tracking-wide">Status</dt>
+              <dt className="detail-label">Status</dt>
               <dd className="mt-1 text-sm font-semibold">{inventoryStatusLabel(item.status)}</dd>
             </div>
             <div>
-              <dt className="muted text-xs font-bold uppercase tracking-wide">Condition</dt>
+              <dt className="detail-label">Condition</dt>
               <dd className="mt-1 text-sm font-semibold">{humanizeEnum(item.condition)}</dd>
             </div>
             <div>
-              <dt className="muted text-xs font-bold uppercase tracking-wide">Room</dt>
+              <dt className="detail-label">Room</dt>
               <dd className="mt-1 text-sm font-semibold">{item.location.name}</dd>
             </div>
           </dl>

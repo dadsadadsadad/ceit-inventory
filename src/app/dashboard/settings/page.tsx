@@ -1,3 +1,5 @@
+import { PageHeader } from "@/app/components/page-header";
+
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { mailConfigured } from "@/lib/notifications";
 import { prisma } from "@/prisma";
@@ -24,12 +26,10 @@ export default async function SettingsPage() {
   return (
     <div className="page settings-page">
       <div className="page-inner space-y-6">
-        <header>
-          <h1 className="title text-3xl sm:text-4xl">Settings</h1>
-          <p className="muted mt-2 max-w-2xl text-sm leading-6">
-            Your account, password and email notifications.
-          </p>
-        </header>
+        <PageHeader
+          title="Settings"
+          description="Your account, password and email notifications."
+        />
 
         <AccountSettings email={user.email} username={user.username} />
         <NotificationSettings

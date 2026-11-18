@@ -1,15 +1,14 @@
 "use server";
 
-import { FormError, formAction } from "@/lib/form-action";
-import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
-
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-import { prisma } from "@/prisma";
-import { auditEventData } from "@/lib/audit-event";
 import { normalizeTagCode, suggestTagCode, tagCodeLength } from "@/lib/asset-tag-code";
+import { auditEventData } from "@/lib/audit-event";
+import { FormError, formAction } from "@/lib/form-action";
+import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
+import { prisma } from "@/prisma";
 
 function requiredId(formData: FormData) {
   return requiredUuid(formData, "id", "Invalid setup record.");

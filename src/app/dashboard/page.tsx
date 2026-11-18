@@ -1,6 +1,3 @@
-import Link from "next/link";
-import type { Metadata } from "next";
-import { after } from "next/server";
 import {
   BorrowStatus,
   ItemCondition,
@@ -9,10 +6,42 @@ import {
   MaintenanceStatus,
 } from "@prisma/client";
 import { ArrowRight, CircleCheck, LayoutGrid } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { after } from "next/server";
 import type { ReactNode } from "react";
+
 import { BrandMark } from "@/app/components/brand-mark";
+
+import { auditSubjectLabel, auditViewWhere } from "@/lib/audit-trail";
+import { readyToLendWhere } from "@/lib/borrow-availability";
+import { purgeExpiredBorrowerDataIfDue } from "@/lib/borrower-data-retention";
+import { loadCalendarMonth } from "@/lib/calendar-queries";
+import { layoutFor, type WidgetId } from "@/lib/dashboard-layout";
+import {
+  inspectionIntervalDays,
+  inventoryAttentionWhere,
+  overdueInspectionWhere,
+  pcReplacementYears,
+  replacementDueWhere,
+} from "@/lib/inventory-attention";
+import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
+import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { dueTodayWhere } from "@/lib/loan-due";
+import { countDuePlans, loadUpcomingPlans } from "@/lib/maintenance-plan-queries";
+import { planDue, planDueClass, planScopeLabel } from "@/lib/maintenance-plans";
+import { formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
+import { personName } from "@/lib/person";
+import { namedItemCounts } from "@/lib/reports/builders/shared";
+import { recentMonths } from "@/lib/reports/charts";
+import { formatPesoShort } from "@/lib/reports/format";
+import { lowStockWhere, outOfStockWhere } from "@/lib/stock-queries";
+import { warrantyWhere } from "@/lib/warranty";
+import { prisma } from "@/prisma";
+
 import { DashboardCalendar } from "./dashboard-calendar";
 import { Bars, Columns, Donut } from "./dashboard-charts";
+import { DashboardClock } from "./dashboard-clock";
 import {
   AssetValueCard,
   DueSoonCard,
@@ -26,33 +55,7 @@ import {
   WarrantyListCard,
 } from "./dashboard-extra-cards";
 import { DashboardGrid } from "./dashboard-grid";
-import { DashboardClock } from "./dashboard-clock";
 import { DashboardNoteForm } from "./dashboard-note-form";
-import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
-import { auditSubjectLabel, auditViewWhere } from "@/lib/audit-trail";
-import { layoutFor, type WidgetId } from "@/lib/dashboard-layout";
-import { readyToLendWhere } from "@/lib/borrow-availability";
-import { purgeExpiredBorrowerDataIfDue } from "@/lib/borrower-data-retention";
-import {
-  inspectionIntervalDays,
-  inventoryAttentionWhere,
-  overdueInspectionWhere,
-  pcReplacementYears,
-  replacementDueWhere,
-} from "@/lib/inventory-attention";
-import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { dueTodayWhere } from "@/lib/loan-due";
-import { loadCalendarMonth } from "@/lib/calendar-queries";
-import { planDue, planDueClass, planScopeLabel } from "@/lib/maintenance-plans";
-import { countDuePlans, loadUpcomingPlans } from "@/lib/maintenance-plan-queries";
-import { formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
-import { personName } from "@/lib/person";
-import { recentMonths } from "@/lib/reports/charts";
-import { namedItemCounts } from "@/lib/reports/builders/shared";
-import { formatPesoShort } from "@/lib/reports/format";
-import { lowStockWhere, outOfStockWhere } from "@/lib/stock-queries";
-import { warrantyWhere } from "@/lib/warranty";
-import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard · CEIT Inventory" };
@@ -127,10 +130,7 @@ async function getDashboardData(extras: Set<WidgetId>, today: string) {
     prisma.category.findMany({ select: { id: true, name: true } }),
     prisma.inventoryItem.groupBy({ by: ["locationId"], _count: { _all: true } }),
     prisma.inventoryItem.groupBy({ by: ["categoryId"], _count: { _all: true } }),
-    prisma.inventoryItem.aggregate({
-      where: { ...inService, purchasePrice: { not: null } },
-      _sum: { purchasePrice: true },
-    }),
+    prisma.inventoryItem.aggregate({ _sum: { purchasePrice: true } }),
     prisma.inventoryItem.count({ where: readyToLendWhere }),
     prisma.dashboardNote.findUnique({ where: { scope: "shared-dashboard" } }),
     prisma.maintenanceTicket.groupBy({
@@ -751,7 +751,7 @@ export default async function DashboardPage({
         ) : (
           <p className="todo-clear">
             <CircleCheck size={20} aria-hidden="true" />
-            All caught up. Nothing needs a look right now.
+            Nothing needs a look right now.
           </p>
         )}
       </article>
@@ -987,7 +987,7 @@ export default async function DashboardPage({
     ? `${waiting.toLocaleString()} ${waiting === 1 ? "thing needs" : "things need"} a look.`
     : upkeep.length
       ? `Nothing urgent. ${upkeep.join(", ")}.`
-      : "Everything looks good.";
+      : "Nothing needs a look.";
 
   return (
     <div className="page dashboard-overview-page">
@@ -1015,17 +1015,11 @@ export default async function DashboardPage({
               </time>
             </div>
             {editing ? null : (
-              <Link
-                href="/dashboard?edit=1"
-                className="secondary-button overview-browse inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
-              >
+              <Link href="/dashboard?edit=1" className="secondary-button overview-browse">
                 <LayoutGrid size={16} aria-hidden="true" /> Customize
               </Link>
             )}
-            <Link
-              href="/dashboard/inventory"
-              className="primary-button overview-browse inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
-            >
+            <Link href="/dashboard/inventory" className="primary-button overview-browse">
               Browse inventory <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

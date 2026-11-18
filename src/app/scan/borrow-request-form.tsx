@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { dayCount } from "@/lib/borrow-policy";
 import { borrowInputLimits } from "@/lib/borrow-schedule";
+
 import { submitBorrowRequest } from "./borrow-actions";
 import type { ItemAvailability } from "./borrow-return-chooser";
 
@@ -16,7 +19,7 @@ type BorrowRequestFormProps = {
   policy: { maxAdvanceDays: number; maxLoanDays: number };
   qrCode: string;
 };
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+const field = "field mt-2 w-full";
 
 export function BorrowRequestForm({
   availability,
@@ -46,7 +49,7 @@ export function BorrowRequestForm({
       </div>
       <h2 className="text-xl font-semibold">Borrow {itemName}</h2>
       <p className="muted mt-2 text-sm leading-6">
-        Borrow now or reserve it. Wait for staff to confirm before picking it up.
+        Wait for CEIT staff to confirm before you pick it up.
       </p>
       <p className="notice mt-3 rounded-lg px-4 py-3 text-sm leading-6">
         You can reserve up to {dayCount(policy.maxAdvanceDays)} ahead and keep it for up to{" "}
@@ -152,11 +155,7 @@ export function BorrowRequestForm({
           />
         </label>
         {max === 1 ? (
-          <div>
-            <input type="hidden" name="requestedQuantity" value="1" />
-            <span className="text-sm font-semibold">Quantity</span>
-            <p className="muted mt-2 text-sm">1 item</p>
-          </div>
+          <input type="hidden" name="requestedQuantity" value="1" />
         ) : (
           <label>
             <span className="text-sm font-semibold">Quantity *</span>
@@ -187,10 +186,7 @@ export function BorrowRequestForm({
       </label>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="muted text-xs leading-5">Staff will contact you here if needed.</p>
-        <SubmitButton
-          pendingLabel="Sending..."
-          className="primary-button w-full rounded-lg px-4 py-2.5 text-sm font-semibold sm:w-auto"
-        >
+        <SubmitButton pendingLabel="Sending..." className="primary-button w-full sm:w-auto">
           {when === "later" ? "Request reservation" : "Send borrowing request"}
         </SubmitButton>
       </div>

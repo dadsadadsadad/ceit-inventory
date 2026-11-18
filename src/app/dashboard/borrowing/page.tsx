@@ -1,8 +1,11 @@
 import Link from "next/link";
 
+import { EmptyState } from "@/app/components/empty-state";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
 import { OptimisticStatus } from "@/app/components/optimistic-state";
+import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
+
 import { borrowStatusLabel } from "@/lib/borrow-status";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 import { personName } from "@/lib/person";
@@ -35,8 +38,6 @@ import {
   type BorrowingRecord,
   type SearchParams,
 } from "./borrowing-query";
-import { HandHelping } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Borrowing · CEIT Inventory" };
@@ -49,6 +50,9 @@ export default async function BorrowingPage({
   await requireInventoryManagementPageAccess();
   const search = await searchParams;
   const where = borrowRequestWhere(search);
+  const filtered = (["q", "status", "type", "from", "to"] as const).some((key) =>
+    firstParam(search[key])?.trim(),
+  );
   const requestedPage = pageParam(search.page);
   let databaseError = false;
   let requests: BorrowingRecord[] = [];
@@ -105,26 +109,14 @@ export default async function BorrowingPage({
   return (
     <div className="page borrowing-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Borrowing</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              Requests, reservations, checkouts and returns.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/dashboard/reports?kind=borrowing"
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Borrowing reports
-            </Link>
-          </div>
-        </header>
+        <PageHeader
+          title="Borrowing"
+          description="Requests, reservations, checkouts and returns."
+        />
 
         <FilterForm className="filter-spread card rounded-lg p-4" label="Borrowing request filters">
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+            <span className="field-label">Search</span>
             <input
               type="search"
               enterKeyHint="search"
@@ -132,12 +124,12 @@ export default async function BorrowingPage({
               name="q"
               defaultValue={textParam(search.q)}
               maxLength={120}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               placeholder="Name, student no., item or tag"
             />
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Request status</span>
+            <span className="field-label">Request status</span>
             <select
               name="status"
               defaultValue={
@@ -148,7 +140,7 @@ export default async function BorrowingPage({
                   ? firstParam(search.status)
                   : ""
               }
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             >
               <option value="">All statuses</option>
               <option value={onLoanFilter}>On loan (out now)</option>
@@ -162,7 +154,7 @@ export default async function BorrowingPage({
             </select>
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Kind</span>
+            <span className="field-label">Kind</span>
             <select
               name="type"
               defaultValue={
@@ -170,7 +162,7 @@ export default async function BorrowingPage({
                   ? firstParam(search.type)
                   : ""
               }
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             >
               <option value="">Any kind</option>
               <option value="reservation">Reservations</option>
@@ -178,31 +170,26 @@ export default async function BorrowingPage({
             </select>
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Requested from</span>
+            <span className="field-label">Requested from</span>
             <input
               type="date"
               name="from"
               defaultValue={textParam(search.from)}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Requested to</span>
+            <span className="field-label">Requested to</span>
             <input
               type="date"
               name="to"
               defaultValue={textParam(search.to)}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
           <div className="flex flex-wrap items-center gap-4 sm:col-span-2 xl:col-span-5">
-            <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-              Clear all filters
-            </ClearFiltersButton>
-            <Link
-              href={reportHref(search)}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
+            <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
+            <Link href={reportHref(search)} className="secondary-button">
               Open as report
             </Link>
           </div>
@@ -213,9 +200,20 @@ export default async function BorrowingPage({
             Couldn&apos;t load borrowing requests.
           </div>
         ) : requests.length === 0 ? (
-          <EmptyState icon={HandHelping} title="No requests found.">
-            Students can send requests by scanning an item&apos;s QR code.
-          </EmptyState>
+          filtered ? (
+            <EmptyState
+              title="No requests match these filters."
+              action={
+                <Link href="/dashboard/borrowing" className="accent-link font-semibold">
+                  Clear all filters
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState title="No borrowing requests yet.">
+              Students send them by scanning the QR label on an item.
+            </EmptyState>
+          )
         ) : (
           <section className="card overflow-hidden rounded-lg" aria-label="Borrowing requests">
             <div className="divider border-b px-5 py-3">

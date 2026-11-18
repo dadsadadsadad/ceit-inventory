@@ -1,17 +1,20 @@
-import { humanizeEnum } from "@/lib/labels";
-import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
+import { ItemType } from "@prisma/client";
+
 import { ItemPhotoGallery } from "@/app/components/item-photo-gallery";
+import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
 import { StockBadge, WarrantyBadge } from "@/app/components/stock-badge";
+
 import {
   customFieldsFor,
   formatCustomValue,
   readCustomValues,
   type CustomFieldDefinition,
 } from "@/lib/custom-fields";
+import { humanizeEnum } from "@/lib/labels";
+import { formatReportDay } from "@/lib/reports/format";
 import { warrantyState, warrantyStateLabel } from "@/lib/warranty";
-import { ItemType } from "@prisma/client";
 
-import { Detail, displayDate, displayPurchasePrice } from "./item-fields";
+import { Detail, displayPurchasePrice } from "./item-fields";
 import type { ItemRecord } from "./item-record";
 
 export function ItemSummary({
@@ -76,19 +79,19 @@ export function ItemSummary({
             {!isSupply || item.serialNumber ? (
               <Detail label="Serial number">{item.serialNumber ?? "Not recorded"}</Detail>
             ) : null}
-            <Detail label="Purchased">{displayDate(item.purchaseDate)}</Detail>
+            <Detail label="Purchased">{formatReportDay(item.purchaseDate)}</Detail>
             {!isSupply || item.warrantyEndsAt ? (
               <Detail label="Warranty">
                 {item.warrantyEndsAt
-                  ? `${displayDate(item.warrantyEndsAt)} · ${warrantyStateLabel(warranty).toLowerCase()}`
+                  ? `${formatReportDay(item.warrantyEndsAt)} · ${warrantyStateLabel(warranty).toLowerCase()}`
                   : "Not recorded"}
               </Detail>
             ) : null}
             <Detail label="Last checked">
-              {item.lastCheckedAt ? displayDate(item.lastCheckedAt) : "Not checked"}
+              {item.lastCheckedAt ? formatReportDay(item.lastCheckedAt) : "Not checked"}
             </Detail>
             {item.purchasePrice !== null ? (
-              <Detail label="Acquisition value">{displayPurchasePrice(item.purchasePrice)}</Detail>
+              <Detail label="Purchase price">{displayPurchasePrice(item.purchasePrice)}</Detail>
             ) : null}
             <Detail label="Record type">
               {item.itemType === ItemType.ASSET ? "Equipment (one unit)" : "Stock (by quantity)"}
@@ -102,7 +105,7 @@ export function ItemSummary({
         </div>
         {item.notes ? (
           <div className="divider mt-5 border-t pt-5">
-            <h3 className="muted text-xs font-bold uppercase tracking-wide">Notes</h3>
+            <h3 className="detail-label">Notes</h3>
             <p className="mt-2 whitespace-pre-line text-sm leading-6">{item.notes}</p>
           </div>
         ) : null}

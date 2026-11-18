@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Undo2, Wrench } from "lucide-react";
-import { IssueReportForm } from "./issue-report-form";
+import { useEffect, useRef, useState } from "react";
 
 import { BorrowRequestForm } from "./borrow-request-form";
+import { IssueReportForm } from "./issue-report-form";
 import { ReturnRequestForm } from "./return-request-form";
 
 export type RequestMode = "borrow" | "return" | "issue";
@@ -100,11 +100,11 @@ export function BorrowReturnChooser({
       aria-labelledby="equipment-request-heading"
     >
       <h2 id="equipment-request-heading" className="text-xl font-semibold">
-        Use this equipment
+        What do you need?
       </h2>
       <p className="muted mt-2 text-sm leading-6">
         {isAsset || canReport
-          ? "CEIT staff will confirm your request."
+          ? "CEIT staff confirm every request before anything changes hands."
           : "This item can't be requested. Ask CEIT staff."}
       </p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -118,7 +118,7 @@ export function BorrowReturnChooser({
                 setMode("borrow");
               }}
               disabled={!borrowOpen}
-              className={`${borrowOpen ? "primary-button" : "secondary-button"} ${canReturn ? "" : "sm:col-span-2"} request-choice min-h-24 flex-col items-start justify-center rounded-lg px-5 py-4 text-left disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`${borrowOpen ? "primary-button" : "secondary-button"} ${canReturn ? "" : "sm:col-span-2"} request-choice min-h-24 flex-col items-start justify-center px-5 py-4 text-left disabled:cursor-not-allowed`}
             >
               <CalendarDays className="mb-2" size={20} aria-hidden="true" />
               <span className="block text-base font-semibold">
@@ -128,8 +128,8 @@ export function BorrowReturnChooser({
                 {availability.state === "closed"
                   ? "Not available to borrow."
                   : availability.state === "later"
-                    ? "In use. Reserve it for later."
-                    : "Borrow now or reserve."}
+                    ? "Book a time after it comes back."
+                    : "Take it now or book a later time."}
               </span>
             </button>
             {canReturn ? (
@@ -140,12 +140,12 @@ export function BorrowReturnChooser({
                   previousModeRef.current = "return";
                   setMode("return");
                 }}
-                className="secondary-button request-choice min-h-24 flex-col items-start justify-center rounded-lg px-5 py-4 text-left"
+                className="secondary-button request-choice min-h-24 flex-col items-start justify-center px-5 py-4 text-left"
               >
                 <Undo2 className="mb-2" size={20} aria-hidden="true" />
                 <span className="block text-base font-semibold">Return equipment</span>
                 <span className="mt-1 block text-sm font-normal opacity-90">
-                  Return it to staff.
+                  Let staff know you&apos;re bringing it back.
                 </span>
               </button>
             ) : null}
@@ -159,7 +159,7 @@ export function BorrowReturnChooser({
               previousModeRef.current = "issue";
               setMode("issue");
             }}
-            className="secondary-button request-choice request-choice-row gap-3 rounded-lg px-5 py-4 text-left sm:col-span-2"
+            className="secondary-button request-choice request-choice-row gap-3 px-5 py-4 text-left sm:col-span-2"
           >
             <Wrench size={20} aria-hidden="true" />
             <span className="flex-1">

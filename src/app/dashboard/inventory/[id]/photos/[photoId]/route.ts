@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import sharp from "sharp";
 
-import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { isUuid } from "@/lib/ids";
+import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";

@@ -1,15 +1,17 @@
-import Image from "next/image";
 import { headers } from "next/headers";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { FilterForm } from "@/app/components/filter-form";
 import { PrintLabel } from "@/app/components/print-label";
+
+import { isUuid } from "@/lib/ids";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryLabelAppUrl } from "@/lib/inventory-label-url";
-import { isUuid } from "@/lib/ids";
-import { firstParam } from "@/lib/search-params";
+import { labelScanHint } from "@/lib/labels";
 import { qrWithLogo } from "@/lib/qr-image";
+import { firstParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +19,10 @@ export const metadata = { title: "Item QR label · CEIT Inventory" };
 
 // medium is the original size
 const labelSizes = {
-  small: "Small: 4 cm code",
-  medium: "Medium: 7 cm code",
-  large: "Large: 10 cm code",
-  poster: "Extra large: 14 cm code",
+  small: "Small 4 cm",
+  medium: "Medium 7 cm",
+  large: "Large 10 cm",
+  poster: "Extra large 14 cm",
 } as const;
 type LabelSize = keyof typeof labelSizes;
 
@@ -79,7 +81,7 @@ export default async function ItemLabelPage({
               <select
                 name="size"
                 defaultValue={size === "medium" ? "" : size}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
               >
                 {Object.entries(labelSizes).map(([key, name]) => (
                   <option key={key} value={key === "medium" ? "" : key}>
@@ -108,7 +110,7 @@ export default async function ItemLabelPage({
           <article className={`print-label print-label-${size} mx-auto rounded-lg p-7 text-center`}>
             <p className="eyebrow">CEIT inventory</p>
             <h1 className="mt-3 text-2xl font-bold">{item.name}</h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="print-label-meta mt-2 text-sm">
               {item.assetTag ?? "No asset tag"} · {item.location.name}
             </p>
             <Image
@@ -120,8 +122,8 @@ export default async function ItemLabelPage({
               width={280}
               height={280}
             />
-            <p className="mt-5 break-all font-mono text-xs text-slate-600">{item.qrCode}</p>
-            <p className="mt-2 text-xs text-slate-600">Scan to borrow or report a problem.</p>
+            <p className="print-label-meta mt-5 break-all font-mono text-xs">{item.qrCode}</p>
+            <p className="print-label-meta mt-2 text-xs">{labelScanHint(item.itemType)}</p>
           </article>
         ) : (
           <section className="notice rounded-lg px-5 py-4 text-sm leading-6" role="alert">

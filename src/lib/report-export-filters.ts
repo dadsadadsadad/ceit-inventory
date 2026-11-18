@@ -8,16 +8,17 @@ import {
   type Prisma,
 } from "@prisma/client";
 
+import { addDays } from "@/lib/calendar";
+import { stripControlCharacters } from "@/lib/clean-text";
 import {
   isHardwareComponent,
   isLicenseFilter,
   type HardwareComponent,
   type LicenseFilter,
 } from "@/lib/computer-directory";
-import { stripControlCharacters } from "@/lib/clean-text";
 import { isUuid } from "@/lib/ids";
-import { isWarrantyFilter, type WarrantyFilter } from "@/lib/warranty";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { isWarrantyFilter, type WarrantyFilter } from "@/lib/warranty";
 
 export const exportPeriods = [
   "all",
@@ -117,12 +118,6 @@ function calendarDate(value: string | null, label: string) {
     throw new Error(`${label} is not a valid date.`);
   }
   return value;
-}
-
-function addDays(value: string, days: number) {
-  const result = new Date(`${value}T12:00:00.000Z`);
-  result.setUTCDate(result.getUTCDate() + days);
-  return result.toISOString().slice(0, 10);
 }
 
 function startOfDate(value: string) {

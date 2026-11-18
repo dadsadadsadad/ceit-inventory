@@ -15,7 +15,7 @@ type HardwareValues = {
   storageType: string | null;
 };
 
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+const field = "field mt-2 w-full";
 
 // bulk edits start blank, blank means leave it as it is
 export function PcHardwareFields({

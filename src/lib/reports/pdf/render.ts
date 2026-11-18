@@ -3,8 +3,8 @@ import sharp from "sharp";
 
 import { ceitLogoSvg } from "@/lib/ceit-logo";
 
-import { formatReportDateTime } from "../format";
 import { chartValue, hasChartData } from "../charts";
+import { formatReportDateTime } from "../format";
 import type { ReportChart, ReportColumn, ReportMetric, ReportModel, ReportTable } from "../model";
 import { capLines, pdfText, wrapLine } from "./text";
 import { contentWidth, pageLayout, pdfChartTones, pdfTheme } from "./theme";
@@ -68,23 +68,16 @@ class Sheet {
       font: fonts.regular,
       color: pdfTheme.bandMuted,
     });
-    page.drawText("INVENTORY REPORT", {
-      x: margin,
-      y: top - 86,
-      size: 8,
-      font: fonts.bold,
-      color: pdfTheme.accentBright,
-    });
     page.drawText(pdfText(report.title, 60), {
       x: margin,
-      y: top - 116,
+      y: top - 108,
       size: 28,
       font: fonts.serif,
       color: pdfTheme.bandText,
     });
     page.drawText(pdfText(report.description, 92), {
       x: margin,
-      y: top - 136,
+      y: top - 130,
       size: 9.5,
       font: fonts.regular,
       color: pdfTheme.bandMuted,
@@ -590,7 +583,7 @@ class Sheet {
         thickness: 0.6,
         color: pdfTheme.hairline,
       });
-      page.drawText(pdfText(`CEIT Inventory  |  ${report.title}`, 80), {
+      page.drawText(pdfText(`CEIT Inventory · ${report.title}`, 80), {
         x: margin,
         y: 24,
         size: 7.8,

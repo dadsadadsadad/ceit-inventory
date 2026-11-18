@@ -62,6 +62,18 @@ export function shiftMonth(month: string, delta: number) {
   return keyOf(year, index + delta);
 }
 
+export function addDays(day: string, count: number) {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string) {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / 86_400_000,
+  );
+}
+
 export function monthOfDay(day: string) {
   return day.slice(0, 7);
 }

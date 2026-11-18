@@ -38,8 +38,8 @@ type Props = {
   options: ReportBuilderOptions;
 };
 
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
-const label = "muted text-xs font-bold uppercase tracking-wide";
+const field = "field mt-2 w-full";
+const label = "field-label";
 
 // form fields each control fills in
 const controlParams: Partial<Record<ReportControl, string[]>> = {
@@ -397,15 +397,12 @@ export function ReportBuilder({ initial, options }: Props) {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          className="primary-button rounded-lg px-5 py-2.5 text-sm font-semibold"
-        >
+        <button type="submit" className="primary-button px-5">
           Generate report
         </button>
         <button
           type="button"
-          className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+          className="secondary-button"
           onClick={() => router.push(`/dashboard/reports?kind=${kind}`)}
         >
           Clear all filters

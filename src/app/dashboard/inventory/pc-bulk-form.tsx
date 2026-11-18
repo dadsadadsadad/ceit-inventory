@@ -17,7 +17,7 @@ const choices = [
   { value: "hardware", label: "Change hardware" },
 ] as const;
 
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+const field = "field mt-2 w-full";
 
 export function PcBulkForm({
   rooms,
@@ -57,7 +57,7 @@ export function PcBulkForm({
       resetOnSuccess={false}
       className="space-y-6"
     >
-      <section className="card rounded-lg p-5" aria-labelledby="pick-heading">
+      <section aria-labelledby="pick-heading">
         <div className="section-heading">
           <h2 id="pick-heading" className="text-lg font-semibold">
             1. Pick PCs
@@ -110,7 +110,7 @@ export function PcBulkForm({
         </div>
       </section>
 
-      <section className="card rounded-lg p-5" aria-labelledby="change-heading">
+      <section className="divider border-t pt-6" aria-labelledby="change-heading">
         <h2 id="change-heading" className="text-lg font-semibold">
           2. Choose the change
         </h2>
@@ -199,10 +199,7 @@ export function PcBulkForm({
         </div>
       </section>
 
-      <SubmitButton
-        pendingLabel="Updating PCs..."
-        className="primary-button rounded-lg px-5 py-2.5 text-sm font-semibold"
-      >
+      <SubmitButton pendingLabel="Updating PCs..." className="primary-button px-5">
         {picked.size ? `Update ${picked.size} ${picked.size === 1 ? "PC" : "PCs"}` : "Update PCs"}
       </SubmitButton>
     </FeedbackForm>

@@ -2,6 +2,8 @@ import "server-only";
 
 import { ItemStatus, type Prisma } from "@prisma/client";
 
+import { prisma } from "@/prisma";
+
 import {
   licenseWarningDays,
   type DirectoryComputer,
@@ -11,7 +13,6 @@ import {
 import { isUuid } from "./ids";
 import { commonGraphics, commonProcessors, commonSystems, withCommon } from "./pc-hardware";
 import { everyTermMatches, searchTerms } from "./search-terms";
-import { prisma } from "@/prisma";
 
 export const directoryRowLimit = 20_000;
 

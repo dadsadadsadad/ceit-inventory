@@ -1,20 +1,17 @@
 "use server";
 
+import { AuditAction, ItemCondition, ItemStatus, ItemType, Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
+import { revalidatePath } from "next/cache";
 import { Readable } from "node:stream";
 import * as yauzl from "yauzl";
-import { AuditAction, ItemCondition, ItemStatus, ItemType, Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 
-import { auditActorName, auditEventData } from "@/lib/audit-event";
-import { stripControlCharacters } from "@/lib/clean-text";
-import { requireWriteAccess, type InventoryUser } from "@/lib/inventory-auth";
-import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { isInventoryAssetTag, nextInventoryAssetTag } from "@/lib/asset-tag";
 import { suggestTagCode } from "@/lib/asset-tag-code";
-import { customFieldsFor, type CustomFieldDefinition } from "@/lib/custom-fields";
+import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { stripControlCharacters } from "@/lib/clean-text";
 import { loadCustomFields } from "@/lib/custom-field-queries";
-import { maxNotesLength } from "@/lib/item-notes";
+import { customFieldsFor, type CustomFieldDefinition } from "@/lib/custom-fields";
 import {
   fieldLabels,
   matchHeaders,
@@ -37,8 +34,12 @@ import {
   optionalDate,
   type Warn,
 } from "@/lib/import/values";
-import { maxNewUnits } from "../actions/shared";
+import { requireWriteAccess, type InventoryUser } from "@/lib/inventory-auth";
+import { maxNotesLength } from "@/lib/item-notes";
+import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
+
+import { maxNewUnits } from "../actions/shared";
 
 export type ImportResult = {
   errors: string[];
@@ -535,7 +536,7 @@ async function resolveLocation(
         actor,
         entity: { id: location.id, label: name, type: "location" },
         metadata: { activityKind: "configuration", source: "import" },
-        summary: "Location created (import).",
+        summary: "Room created (import).",
       }),
     });
   }

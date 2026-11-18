@@ -123,7 +123,7 @@ describe("report PDF", () => {
   });
 
   it("makes text safe for the built-in fonts", () => {
-    expect(pdfText("a\u2014b \u201Cq\u201D ₱ 5 · x")).toBe('a-b "q" PHP 5 | x');
+    expect(pdfText("a\u2014b \u201Cq\u201D ₱ 5 · x")).toBe('a-b "q" PHP 5 · x');
     expect(pdfText("日本")).toBe("??");
     expect(pdfText("x".repeat(20), 10)).toBe("xxxxxxx...");
   });

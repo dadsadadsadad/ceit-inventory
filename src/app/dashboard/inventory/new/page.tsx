@@ -1,10 +1,13 @@
 import Link from "next/link";
 
-import { NewInventoryForm } from "./new-inventory-form";
-import { prisma } from "@/prisma";
+import { PageHeader } from "@/app/components/page-header";
+
 import { loadHardwareSuggestions } from "@/lib/computer-queries";
 import { loadCustomFields } from "@/lib/custom-field-queries";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
+import { prisma } from "@/prisma";
+
+import { NewInventoryForm } from "./new-inventory-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Add item · CEIT Inventory" };
@@ -38,13 +41,11 @@ export default async function NewInventoryItemPage() {
   return (
     <div className="page new-item-page">
       <div className="page-narrow space-y-6">
-        <header>
-          <Link href="/dashboard/inventory" className="accent-link text-sm font-semibold">
-            ← Inventory
-          </Link>
-          <h1 className="title mt-4 text-3xl">Add item</h1>
-          <p className="muted mt-2 text-sm leading-6">Add equipment or stock.</p>
-        </header>
+        <PageHeader
+          back={{ href: "/dashboard/inventory", label: "Inventory" }}
+          title="Add item"
+          description="Add equipment or stock."
+        />
         {!ready ? (
           <div className="notice rounded-lg px-5 py-4 text-sm">
             Add a room and a category in{" "}

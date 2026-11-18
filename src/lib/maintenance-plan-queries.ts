@@ -4,7 +4,8 @@ import { ItemStatus, type Prisma } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
-import { addDays, dueSoonDays } from "./maintenance-plans";
+import { addDays } from "./calendar";
+import { dueSoonDays } from "./maintenance-plans";
 import { manilaCalendarDate } from "./manila-date";
 
 const inService = { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } };

@@ -195,7 +195,7 @@ export function ItemPhotoGallery({
                     ref={closeButtonRef}
                     type="button"
                     onClick={closeViewer}
-                    className="secondary-button grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+                    className="secondary-button h-9 w-9 shrink-0 p-0"
                     aria-label="Close photo viewer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
@@ -212,7 +212,7 @@ export function ItemPhotoGallery({
                       <button
                         type="button"
                         onClick={previousPhoto}
-                        className="secondary-button absolute left-4 grid h-10 w-10 place-items-center rounded-full"
+                        className="secondary-button absolute left-4 h-10 w-10 p-0"
                         aria-label="Previous photo"
                       >
                         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function ItemPhotoGallery({
                       <button
                         type="button"
                         onClick={nextPhoto}
-                        className="secondary-button absolute right-4 grid h-10 w-10 place-items-center rounded-full"
+                        className="secondary-button absolute right-4 h-10 w-10 p-0"
                         aria-label="Next photo"
                       >
                         <ChevronRight className="h-5 w-5" aria-hidden="true" />

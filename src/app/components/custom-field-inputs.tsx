@@ -16,7 +16,7 @@ export function CustomFieldInputs({
       {fields.map((field) => {
         const name = customFieldInputName(field.id);
         const value = values[field.id];
-        const className = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+        const className = "field mt-2 w-full";
         return (
           <label key={field.id}>
             <span className="text-sm font-semibold">{field.label}</span>

@@ -1,7 +1,5 @@
 import { AuditAction, Prisma } from "@prisma/client";
 
-import { stripControlCharacters } from "./clean-text";
-import { personName } from "./person";
 import { manilaDateText, manilaDayLabel } from "@/lib/manila-date";
 import {
   exportPeriods,
@@ -9,6 +7,9 @@ import {
   type ExportPeriod,
 } from "@/lib/report-export-filters";
 import { everyTermMatches, searchTerms } from "@/lib/search-terms";
+
+import { stripControlCharacters } from "./clean-text";
+import { personName } from "./person";
 
 export const auditActions = Object.values(AuditAction);
 

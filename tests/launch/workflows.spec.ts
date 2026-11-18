@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadEnvFile } from "node:process";
 import { writeFileSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { PDFDocument } from "pdf-lib";
 import pg from "pg";
+
 import { manilaDateTimeInput } from "../../src/lib/borrow-schedule";
 
 loadEnvFile(".env.e2e.local");
@@ -570,7 +571,7 @@ test("faculty staff can use every page except account management", async ({ page
   ]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: /Something went wrong/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /didn't load/i })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
   await page.goto("/dashboard/inventory/setup");

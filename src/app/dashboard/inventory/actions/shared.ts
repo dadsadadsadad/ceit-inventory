@@ -9,7 +9,9 @@ import {
   Prisma,
 } from "@prisma/client";
 
+import { isInventoryAssetTag } from "@/lib/asset-tag";
 import { auditEventData } from "@/lib/audit-event";
+import { loadCustomFields } from "@/lib/custom-field-queries";
 import {
   CustomFieldError,
   customFieldInputName,
@@ -20,16 +22,14 @@ import {
   validatedChoices,
   type CustomFieldValues,
 } from "@/lib/custom-fields";
-import type { InventoryUser } from "@/lib/inventory-auth";
-import { loadCustomFields } from "@/lib/custom-field-queries";
-import { isUuid } from "@/lib/ids";
 import { FormError } from "@/lib/form-action";
-import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
-import { isInventoryAssetTag } from "@/lib/asset-tag";
+import { enumValue, optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
+import { isUuid } from "@/lib/ids";
+import type { InventoryUser } from "@/lib/inventory-auth";
 import { manilaCalendarDate } from "@/lib/manila-date";
 import { prisma } from "@/prisma";
 
-export { optionalText, requiredText };
+export { enumValue, optionalText, requiredText };
 
 export const statuses = Object.values(ItemStatus);
 export const conditions = Object.values(ItemCondition);
@@ -121,22 +121,6 @@ export function inventoryWriteError(error: unknown) {
   return error;
 }
 
-export function enumValue<T extends string>(
-  formData: FormData,
-  key: string,
-  values: readonly T[],
-  fallback: T,
-) {
-  const value = optionalText(formData, key, 64);
-  if (!value) {
-    return fallback;
-  }
-  if (!values.includes(value as T)) {
-    throw new FormError(`Invalid ${key}.`);
-  }
-  return value as T;
-}
-
 export function optionalInteger(formData: FormData, key: string, max = 1_000_000) {
   const value = optionalText(formData, key, 32);
   if (!value) {
@@ -159,7 +143,7 @@ export function optionalPurchasePrice(formData: FormData, key = "purchasePrice")
     return null;
   }
   if (!/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(value)) {
-    throw new FormError("Enter a valid price, e.g. 1200 or 1200.50.");
+    throw new FormError("Enter a valid price, like 1200 or 1200.50.");
   }
   const [whole, decimal = ""] = value.split(".");
   return new Prisma.Decimal(`${whole}.${decimal.padEnd(2, "0")}`).toString();

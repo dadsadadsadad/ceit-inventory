@@ -1,4 +1,5 @@
-import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
+import { manilaCalendarDate } from "@/lib/manila-date";
+import { formatPeso } from "@/lib/reports/format";
 
 export function dateValue(value?: Date | null) {
   return value ? value.toISOString().slice(0, 10) : "";
@@ -9,23 +10,8 @@ export function manilaDateValue(value?: Date | null) {
   return value ? manilaCalendarDate(value) : "";
 }
 
-export function displayDate(value?: Date | null) {
-  return value
-    ? formatManilaDate(value, { day: "numeric", month: "short", year: "numeric" })
-    : "Not recorded";
-}
-
-const philippinePeso = new Intl.NumberFormat("en-PH", {
-  currency: "PHP",
-  minimumFractionDigits: 2,
-  style: "currency",
-});
-
 export function displayPurchasePrice(value?: { toString: () => string } | null) {
-  if (value === null || value === undefined) {
-    return "Not recorded";
-  }
-  return philippinePeso.format(Number(value.toString()));
+  return formatPeso(value) || "Not recorded";
 }
 
 export function TextField({
@@ -67,7 +53,7 @@ export function TextField({
         min={min}
         step={step}
         readOnly={readOnly}
-        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+        className="field mt-2 w-full"
       />
     </label>
   );
@@ -84,7 +70,7 @@ export function Detail({
 }) {
   return (
     <div className={wide ? "detail-wide" : undefined}>
-      <dt className="muted text-xs font-bold uppercase tracking-wide">{detailLabel}</dt>
+      <dt className="detail-label">{detailLabel}</dt>
       <dd className="mt-1 break-words text-sm font-semibold">{children}</dd>
     </div>
   );

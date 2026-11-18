@@ -1,5 +1,6 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { deliveryChoices, deliveryOf, eventKinds, summaryKinds } from "@/lib/notification-kinds";
 
 import { saveNotificationSettings, sendTestEmail } from "../notification-actions";
@@ -59,7 +60,7 @@ export function NotificationSettings({
                 <select
                   name={`deliver-${kind.id}`}
                   defaultValue={deliveryOf(kind.id, notifyOn, notifyLater)}
-                  className="field rounded-lg px-3 py-2 text-sm"
+                  className="field py-2"
                   aria-label={`${kind.label}: when to email`}
                 >
                   {deliveryChoices.map((choice) => (
@@ -102,19 +103,13 @@ export function NotificationSettings({
           </p>
         </fieldset>
 
-        <SubmitButton
-          pendingLabel="Saving..."
-          className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-        >
+        <SubmitButton pendingLabel="Saving..." className="primary-button">
           Save email choices
         </SubmitButton>
       </FeedbackForm>
       {mailReady ? (
         <FeedbackForm action={sendTestEmail} successMessage="Test email sent." className="mt-3">
-          <SubmitButton
-            pendingLabel="Sending..."
-            className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
+          <SubmitButton pendingLabel="Sending..." className="secondary-button">
             Send me a test email
           </SubmitButton>
         </FeedbackForm>

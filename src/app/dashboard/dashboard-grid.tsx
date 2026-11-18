@@ -241,23 +241,16 @@ export function DashboardGrid({ layout, defaults, nodes, editing }: Props) {
           </span>
           <button
             type="button"
-            className="secondary-button inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+            className="secondary-button px-3 py-2"
             aria-expanded={adding}
             onClick={() => setAdding(!adding)}
           >
             <Plus size={16} aria-hidden="true" /> Add cards
           </button>
-          <button
-            type="button"
-            className="secondary-button inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-            onClick={reset}
-          >
+          <button type="button" className="secondary-button px-3 py-2" onClick={reset}>
             <RotateCcw size={16} aria-hidden="true" /> Reset
           </button>
-          <Link
-            href="/dashboard"
-            className="primary-button rounded-lg px-4 py-2 text-sm font-semibold"
-          >
+          <Link href="/dashboard" className="primary-button py-2">
             Done
           </Link>
         </div>

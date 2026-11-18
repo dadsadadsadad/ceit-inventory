@@ -5,11 +5,11 @@ import { revalidatePath } from "next/cache";
 
 import { auditEventData } from "@/lib/audit-event";
 import { maxCustomFields, validatedChoices } from "@/lib/custom-fields";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
-import { runTransaction } from "@/lib/database-transaction";
 
 function refreshPages() {
   revalidatePath("/dashboard/inventory/setup");

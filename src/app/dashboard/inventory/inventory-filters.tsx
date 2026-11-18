@@ -1,10 +1,13 @@
-import Link from "next/link";
 import { ItemCondition, ItemStatus, ItemType } from "@prisma/client";
+import Link from "next/link";
 
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+
+import { isUuid } from "@/lib/ids";
 import { inspectionIntervalDays, pcReplacementYears } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum, itemTypeLabel } from "@/lib/labels";
+import { isWarrantyFilter } from "@/lib/warranty";
 
 import {
   currentSort,
@@ -13,8 +16,6 @@ import {
   isItemType,
   type SearchParams,
 } from "./inventory-query";
-import { isUuid } from "@/lib/ids";
-import { isWarrantyFilter } from "@/lib/warranty";
 
 type Option = { id: string; name: string };
 
@@ -67,7 +68,7 @@ export function InventoryFilters({
           </>
         ) : null}
         <label className="min-[360px]:col-span-2">
-          <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+          <span className="field-label">Search</span>
           <input
             type="search"
             enterKeyHint="search"
@@ -75,16 +76,16 @@ export function InventoryFilters({
             name="q"
             defaultValue={search.q?.slice(0, 120) ?? ""}
             maxLength={120}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
             placeholder="Name, tag, serial or room"
           />
         </label>
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Status</span>
+          <span className="field-label">Status</span>
           <select
             name="status"
             defaultValue={isItemStatus(search.status) ? search.status : ""}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
           >
             <option value="">All statuses</option>
             {Object.values(ItemStatus).map((status) => (
@@ -95,11 +96,11 @@ export function InventoryFilters({
           </select>
         </label>
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Room</span>
+          <span className="field-label">Room</span>
           <select
             name="location"
             defaultValue={search.location && isUuid(search.location) ? search.location : ""}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
           >
             <option value="">All rooms</option>
             {locations.map((location) => (
@@ -180,11 +181,11 @@ export function InventoryFilters({
             <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
             <div className="mt-3 grid gap-3 min-[360px]:grid-cols-2 xl:grid-cols-3">
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Category</span>
+                <span className="field-label">Category</span>
                 <select
                   name="category"
                   defaultValue={search.category && isUuid(search.category) ? search.category : ""}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 >
                   <option value="">All categories</option>
                   {categories.map((category) => (
@@ -195,11 +196,11 @@ export function InventoryFilters({
                 </select>
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Item type</span>
+                <span className="field-label">Item type</span>
                 <select
                   name="itemType"
                   defaultValue={isItemType(search.itemType) ? search.itemType : ""}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 >
                   <option value="">All item types</option>
                   {Object.values(ItemType).map((itemType) => (
@@ -210,11 +211,11 @@ export function InventoryFilters({
                 </select>
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Condition</span>
+                <span className="field-label">Condition</span>
                 <select
                   name="condition"
                   defaultValue={isItemCondition(search.condition) ? search.condition : ""}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 >
                   <option value="">All conditions</option>
                   {Object.values(ItemCondition).map((condition) => (
@@ -227,12 +228,10 @@ export function InventoryFilters({
             </div>
           </details>
           <div className="filter-actions">
-            <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-              Clear all filters
-            </ClearFiltersButton>
+            <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
             <Link
               href={`/dashboard/reports?${reportQuery.toString()}`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+              className="secondary-button"
             >
               Open as report
             </Link>

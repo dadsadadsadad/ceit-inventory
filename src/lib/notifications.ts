@@ -1,8 +1,10 @@
 import "server-only";
+
 import nodemailer from "nodemailer";
 
-import type { NotificationKind } from "./notification-kinds";
 import { prisma } from "@/prisma";
+
+import type { NotificationKind } from "./notification-kinds";
 
 // smtp settings come from the environment, nothing is sent until they are set
 function mailSettings() {

@@ -1,9 +1,10 @@
 import "server-only";
 
+import { prisma } from "@/prisma";
+
 import { formatManilaDate } from "./manila-date";
 import { notifyStaff } from "./notifications";
 import { lowStockLevelFor, stockLevel } from "./stock-level";
-import { prisma } from "@/prisma";
 
 const when = (date: Date) => formatManilaDate(date, { dateStyle: "medium", timeStyle: "short" });
 

@@ -9,7 +9,6 @@ export function pdfText(value: unknown, max = 900) {
     .replaceAll(/[\u201C\u201D]/g, '"')
     .replaceAll("\u2026", "...")
     .replaceAll("₱", "PHP ")
-    .replaceAll("·", "|")
     .replaceAll(/[^\x20-\x7E\xA0-\xFF\n]/g, "?")
     .replaceAll(/[\t\r]+/g, " ")
     .replaceAll(/ +/g, " ")

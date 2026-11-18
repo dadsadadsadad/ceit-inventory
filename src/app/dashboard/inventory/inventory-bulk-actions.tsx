@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { maxLabelCount } from "@/lib/label-sheet";
+import { useEffect, useState } from "react";
 
 import { SubmitButton } from "@/app/components/submit-button";
+
+import { maxLabelCount } from "@/lib/label-sheet";
+
 import {
   addSelectionChangeListener,
   isSelectionChangeForKey,
@@ -103,18 +105,14 @@ export function InventoryBulkActions({
           {selectedIds.length <= maxLabelCount ? (
             <Link
               href={`/dashboard/inventory/labels?ids=${selectedIds.join(",")}`}
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+              className="secondary-button px-3 py-2"
             >
               Print QR labels
             </Link>
           ) : (
             <p className="muted text-xs">Select up to {maxLabelCount} items to print labels.</p>
           )}
-          <button
-            type="button"
-            onClick={clearSelection}
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <button type="button" onClick={clearSelection} className="secondary-button px-3 py-2">
             Clear selection
           </button>
         </div>
@@ -122,14 +120,14 @@ export function InventoryBulkActions({
 
       <div className="bulk-action-toolbar-controls mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(13rem,0.9fr)_minmax(15rem,1fr)_auto] xl:items-end">
         <label>
-          <span className="muted text-xs font-bold uppercase tracking-wide">Action</span>
+          <span className="field-label">Action</span>
           <select
             value={action}
             onChange={(event) => {
               setAction(event.target.value as BulkAction);
               setRemovalConfirmation("");
             }}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
           >
             <option value="status">Edit status</option>
             <option value="condition">Edit condition</option>
@@ -141,7 +139,7 @@ export function InventoryBulkActions({
         </label>
 
         <div>
-          <span className="muted text-xs font-bold uppercase tracking-wide">
+          <span className="field-label">
             {action === "remove" || action === "delete" ? "What this does" : "New value"}
           </span>
           {action === "location" ? (
@@ -149,7 +147,7 @@ export function InventoryBulkActions({
               required
               name="bulkLocationId"
               defaultValue=""
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               aria-label="New room"
             >
               <option value="" disabled>
@@ -165,7 +163,7 @@ export function InventoryBulkActions({
             <select
               name="bulkStatus"
               defaultValue={statuses[0]?.value}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               aria-label="New status"
             >
               {statuses.map((status) => (
@@ -178,7 +176,7 @@ export function InventoryBulkActions({
             <select
               name="bulkCondition"
               defaultValue={conditions[0]?.value}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               aria-label="New condition"
             >
               {conditions.map((condition) => (
@@ -197,9 +195,7 @@ export function InventoryBulkActions({
                 {actionDetails}
               </p>
               <label className="block">
-                <span className="muted text-xs font-bold uppercase tracking-wide">
-                  Type {confirmationWord} to confirm
-                </span>
+                <span className="field-label">Type {confirmationWord} to confirm</span>
                 <input
                   name="bulkRemovalConfirmation"
                   required
@@ -207,7 +203,7 @@ export function InventoryBulkActions({
                   onChange={(event) => setRemovalConfirmation(event.target.value)}
                   maxLength={16}
                   autoComplete="off"
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                   placeholder={confirmationWord}
                 />
               </label>
@@ -224,7 +220,7 @@ export function InventoryBulkActions({
               removalConfirmation !== confirmationWord
             }
             pendingLabel={action === "delete" ? "Deleting..." : "Updating..."}
-            className={`${action === "remove" || action === "delete" ? "danger-button" : "primary-button"} w-full rounded-lg px-4 py-2.5 text-sm font-semibold`}
+            className={`${action === "remove" || action === "delete" ? "danger-button" : "primary-button"} w-full`}
           >
             {action === "delete"
               ? `Delete ${selectedIds.length}`

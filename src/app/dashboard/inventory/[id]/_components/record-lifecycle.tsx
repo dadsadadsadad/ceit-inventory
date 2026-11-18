@@ -24,7 +24,7 @@ export function RecordLifecycle({ item }: { item: ItemRecord }) {
           <SubmitButton
             disabled={item.status === ItemStatus.RETIRED}
             pendingLabel="Retiring..."
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+            className="secondary-button px-3 py-2"
           >
             {item.status === ItemStatus.RETIRED ? "Item is retired" : "Retire item"}
           </SubmitButton>

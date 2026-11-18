@@ -1,10 +1,9 @@
-import { OptimisticText } from "@/app/components/optimistic-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
+import { OptimisticText } from "@/app/components/optimistic-state";
 import { SubmitButton } from "@/app/components/submit-button";
 
-import { TagCodeInput } from "./tag-code-input";
-
 import { deleteCategory, setCategoryActive, updateCategory } from "../actions";
+import { TagCodeInput } from "./tag-code-input";
 
 export function CategoryEditor({
   category,
@@ -64,7 +63,7 @@ export function CategoryEditor({
             name="name"
             defaultValue={category.name}
             maxLength={255}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
         <TagCodeInput
@@ -81,13 +80,10 @@ export function CategoryEditor({
             name="description"
             defaultValue={category.description ?? ""}
             maxLength={2_000}
-            className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+            className="field mt-2 w-full py-2"
           />
         </label>
-        <SubmitButton
-          pendingLabel="Saving..."
-          className="secondary-button rounded-lg px-4 py-2 text-sm font-semibold"
-        >
+        <SubmitButton pendingLabel="Saving..." className="secondary-button py-2">
           Save
         </SubmitButton>
       </FeedbackForm>
@@ -111,7 +107,7 @@ export function CategoryEditor({
               disabled={category._count.items > 0}
               name="confirmation"
               maxLength={16}
-              className="field mt-2 w-full rounded-lg px-3 py-2 text-sm"
+              className="field mt-2 w-full py-2"
               placeholder="DELETE"
               aria-label={`Type DELETE to remove ${category.name}`}
             />
@@ -119,7 +115,7 @@ export function CategoryEditor({
           <SubmitButton
             disabled={category._count.items > 0}
             pendingLabel="Deleting..."
-            className="danger-button rounded-lg px-4 py-2 text-sm font-semibold"
+            className="danger-button py-2"
           >
             Delete category
           </SubmitButton>

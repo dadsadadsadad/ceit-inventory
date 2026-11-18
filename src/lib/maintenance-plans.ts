@@ -1,6 +1,8 @@
 // preventive maintenance helpers, no server imports so forms can use them too
 // days are "YYYY-MM-DD" in manila time, like the calendar
 
+import { daysBetween } from "./calendar";
+
 export const intervalChoices = [
   { days: 7, label: "Every week" },
   { days: 14, label: "Every 2 weeks" },
@@ -19,18 +21,6 @@ export function intervalLabel(days: number) {
   return (
     intervalChoices.find((choice) => choice.days === days)?.label ??
     `Every ${days} ${days === 1 ? "day" : "days"}`
-  );
-}
-
-export function addDays(day: string, count: number) {
-  const date = new Date(`${day}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + count);
-  return date.toISOString().slice(0, 10);
-}
-
-export function daysBetween(from: string, to: string) {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / 86_400_000,
   );
 }
 

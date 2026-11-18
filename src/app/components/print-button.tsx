@@ -3,7 +3,7 @@
 import { Printer } from "lucide-react";
 
 export function PrintButton({
-  className = "secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold",
+  className = "secondary-button",
   label = "Print",
 }: {
   className?: string;

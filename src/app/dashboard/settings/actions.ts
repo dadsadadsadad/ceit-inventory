@@ -1,14 +1,13 @@
 "use server";
 
-import { FormError, formAction } from "@/lib/form-action";
-import { requiredText } from "@/lib/form-fields";
-
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { prisma } from "@/prisma";
+import { isAccountLocked, recordFailedPassword } from "@/lib/account-lock";
 import { auditEventData } from "@/lib/audit-event";
+import { FormError, formAction } from "@/lib/form-action";
+import { requiredEmail, requiredUsername } from "@/lib/form-fields";
 import {
   clearSession,
   hashPassword,
@@ -16,26 +15,7 @@ import {
   requireInventoryAccess,
   verifyPassword,
 } from "@/lib/inventory-auth";
-import { isAccountLocked, recordFailedPassword } from "@/lib/account-lock";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const usernamePattern = /^[a-z0-9._-]{3,32}$/;
-
-function accountEmail(formData: FormData) {
-  const email = requiredText(formData, "email", 254).toLowerCase();
-  if (!emailPattern.test(email)) {
-    throw new FormError("Enter a valid email address.");
-  }
-  return email;
-}
-
-function accountUsername(formData: FormData) {
-  const username = requiredText(formData, "username", 32).toLowerCase();
-  if (!usernamePattern.test(username)) {
-    throw new FormError("Usernames are 3-32 letters, numbers, . _ or -");
-  }
-  return username;
-}
+import { prisma } from "@/prisma";
 
 function currentPassword(formData: FormData) {
   const password = String(formData.get("currentPassword") ?? "");
@@ -70,8 +50,8 @@ function accountWriteError(error: unknown) {
 export async function updateOwnAccount(formData: FormData) {
   return formAction(async () => {
     const actor = await requireInventoryAccess();
-    const email = accountEmail(formData);
-    const username = accountUsername(formData);
+    const email = requiredEmail(formData);
+    const username = requiredUsername(formData);
     const password = newPassword(formData);
     const confirmation = String(formData.get("confirmPassword") ?? "");
     const current = currentPassword(formData);

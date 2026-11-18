@@ -97,13 +97,10 @@
 
 .sidebar-section-label {
   color: var(--muted);
-  font-family: var(--font-tag);
-  font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  margin: 0 0 0.6rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  margin: 0 0 0.5rem;
   padding: 0 0.8rem;
-  text-transform: uppercase;
 }
 
 .dashboard-nav-list {
@@ -592,12 +589,42 @@
   font-size: clamp(2rem, 3.6vw, 3rem);
 }
 
-.page-inner > header:not(.card) > .accent-link:first-child,
-.page-narrow > header:not(.card) > .accent-link:first-child {
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .page-header {
+    align-items: flex-end;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
+.back-link {
   align-items: center;
-  display: inline-flex;
+  display: flex;
+  font-size: var(--text-sm);
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  width: fit-content;
+}
+
+.page-description {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5rem;
+  margin-top: 0.5rem;
+  max-width: 42rem;
+}
+
+.page-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 @media (max-width: 639px) {
@@ -607,24 +634,27 @@
   }
 
   /* header actions line up two per row, an odd last one takes the full row */
-  :is(.page-inner, .page-narrow) > header > .flex:last-child {
+  :is(.page-inner, .page-narrow) > header > :is(.flex, .page-actions):last-child {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
 
-  :is(.page-inner, .page-narrow) > header > .flex:last-child > * {
+  :is(.page-inner, .page-narrow) > header > :is(.flex, .page-actions):last-child > * {
     min-width: 0;
     text-align: center;
   }
 
-  :is(.page-inner, .page-narrow) > header > .flex:last-child > :last-child:nth-child(odd) {
+  :is(.page-inner, .page-narrow)
+    > header
+    > :is(.flex, .page-actions):last-child
+    > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 
   :is(.page-inner, .page-narrow)
     > header
-    > .flex:last-child
+    > :is(.flex, .page-actions):last-child
     > :is(form, details)
     > :is(button, summary) {
     width: 100%;
@@ -1090,12 +1120,10 @@ body:has(.login-page) .appearance-control.appearance-public {
 
 .appearance-label {
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--text-xs);
+  font-weight: 600;
   margin-bottom: 0.4rem;
   padding: 0;
-  text-transform: uppercase;
 }
 
 .appearance-segments {

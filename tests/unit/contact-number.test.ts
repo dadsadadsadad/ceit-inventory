@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { normalizeContactNumber } from "@/lib/contact-number";
 
 describe("contact number matching", () => {

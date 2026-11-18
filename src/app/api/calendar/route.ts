@@ -1,5 +1,5 @@
-import { loadCalendarMonth } from "@/lib/calendar-queries";
 import { isMonthKey } from "@/lib/calendar";
+import { loadCalendarMonth } from "@/lib/calendar-queries";
 import { getCurrentInventoryUser } from "@/lib/inventory-auth";
 
 export const dynamic = "force-dynamic";

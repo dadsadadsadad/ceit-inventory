@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/app/components/page-header";
 
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 
@@ -15,15 +15,11 @@ export default async function ImportInventoryPage() {
   return (
     <div className="page import-page">
       <div className="page-narrow space-y-6">
-        <header>
-          <Link href="/dashboard/inventory" className="accent-link text-sm font-semibold">
-            ← Inventory
-          </Link>
-          <h1 className="title mt-4 text-3xl">Import inventory data</h1>
-          <p className="muted mt-2 max-w-2xl text-sm leading-6">
-            Import items from a CSV or Excel file.
-          </p>
-        </header>
+        <PageHeader
+          back={{ href: "/dashboard/inventory", label: "Inventory" }}
+          title="Import inventory"
+          description="Add items from a CSV or Excel file."
+        />
 
         <ImportForm />
       </div>

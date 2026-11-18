@@ -17,25 +17,19 @@ import { lowStockWhere } from "@/lib/stock-queries";
 import { warrantyWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
 
+import { countChart, statusChart } from "../charts";
 import {
   formatLastChecked,
+  formatPesoShort,
   formatReportDateTime,
   formatReportDay,
   humanize,
   plural,
 } from "../format";
-import { countChart, statusChart } from "../charts";
 import type { ReportModel, ReportTable } from "../model";
 import type { BuilderContext } from "./shared";
 
 const outStatuses = [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED];
-const peso = new Intl.NumberFormat("en-PH", {
-  currency: "PHP",
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-  style: "currency",
-});
-
 function counts(heading: string, label: string, entries: [string, number][]): ReportTable {
   return {
     heading,
@@ -201,7 +195,11 @@ export async function buildOverviewReport(context: BuilderContext): Promise<Repo
         value: warrantyEndingCount.toLocaleString(),
         tone: warrantyEndingCount ? "alert" : undefined,
       },
-      { label: "Acquisition value", value: peso.format(acquisition) },
+      {
+        label: "Total value",
+        value: formatPesoShort(acquisition),
+        note: "purchase prices on record",
+      },
     ],
     charts: [
       statusChart(statusMap, "Equipment status"),

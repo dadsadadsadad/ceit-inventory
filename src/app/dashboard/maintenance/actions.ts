@@ -10,42 +10,25 @@ import {
 import { redirect } from "next/navigation";
 
 import { auditEventData } from "@/lib/audit-event";
-import { requireWriteAccess } from "@/lib/inventory-auth";
-import { prisma } from "@/prisma";
 import { FormError, formAction } from "@/lib/form-action";
-import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
+import {
+  enumValue,
+  optionalText,
+  requiredEnum,
+  requiredText,
+  requiredUuid,
+} from "@/lib/form-fields";
+import { requireWriteAccess } from "@/lib/inventory-auth";
+import { maintenanceStatusLabel } from "@/lib/labels";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
-
-function text(formData: FormData, key: string, maxLength: number, required = false) {
-  return required ? requiredText(formData, key, maxLength) : optionalText(formData, key, maxLength);
-}
+import { prisma } from "@/prisma";
 
 function id(formData: FormData, key: string) {
   return requiredUuid(formData, key, "Invalid maintenance record.");
 }
 
-function enumValue<T extends string>(
-  formData: FormData,
-  key: string,
-  values: readonly T[],
-  fallback: T,
-  required = false,
-) {
-  const value = text(formData, key, 64);
-  if (!value) {
-    if (required) {
-      throw new FormError(`${key} is required.`);
-    }
-    return fallback;
-  }
-  if (!values.includes(value as T)) {
-    throw new FormError(`Invalid ${key}.`);
-  }
-  return value as T;
-}
-
 function resolutionItemStatus(formData: FormData) {
-  const value = text(formData, "itemStatus", 64);
+  const value = optionalText(formData, "itemStatus", 64);
   if (!value) {
     return null;
   }
@@ -66,8 +49,8 @@ export async function createMaintenanceTicket(formData: FormData) {
       throw new FormError("Pick the item from the list.");
     }
     const itemId = id(formData, "itemId");
-    const title = text(formData, "title", 255, true);
-    const description = text(formData, "description", 5_000, true);
+    const title = requiredText(formData, "title", 255, "Issue title");
+    const description = requiredText(formData, "description", 5_000, "What happened");
     const priority = enumValue(
       formData,
       "priority",
@@ -88,8 +71,8 @@ export async function createMaintenanceTicket(formData: FormData) {
         const ticket = await tx.maintenanceTicket.create({
           data: {
             inventoryItemId: itemId,
-            title: title ?? "",
-            description: description ?? "",
+            title,
+            description,
             priority,
             reportedByName: actor.username,
           },
@@ -142,22 +125,10 @@ export async function updateMaintenanceTicket(formData: FormData) {
   return formAction(async () => {
     const actor = await requireWriteAccess();
     const ticketId = id(formData, "ticketId");
-    const status = enumValue(
-      formData,
-      "status",
-      Object.values(MaintenanceStatus),
-      MaintenanceStatus.OPEN,
-      true,
-    );
-    const resolutionNotes = text(formData, "resolutionNotes", 5_000);
+    const status = requiredEnum(formData, "status", Object.values(MaintenanceStatus));
+    const resolutionNotes = optionalText(formData, "resolutionNotes", 5_000);
     const itemStatus = resolutionItemStatus(formData);
-    const priority = enumValue(
-      formData,
-      "priority",
-      Object.values(MaintenancePriority),
-      MaintenancePriority.NORMAL,
-      true,
-    );
+    const priority = requiredEnum(formData, "priority", Object.values(MaintenancePriority));
 
     const ticket = await prisma.$transaction(
       async (tx) => {
@@ -263,7 +234,7 @@ export async function updateMaintenanceTicket(formData: FormData) {
               maintenanceTicketId: existing.id,
               source: "maintenance",
             },
-            summary: `Issue updated: ${existing.title} (${status}).`,
+            summary: `Issue updated: ${existing.title} (${maintenanceStatusLabel(status).toLowerCase()}).`,
           }),
         });
         return existing;

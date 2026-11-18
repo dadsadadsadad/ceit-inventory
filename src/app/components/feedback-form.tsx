@@ -1,9 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { createContext, useActionState, useEffect, useOptimistic, useRef } from "react";
+
 import { useOptimisticChanges, type OptimisticChange } from "./optimistic-state";
-import { useRouter } from "next/navigation";
 
 type Action = (formData: FormData) => Promise<unknown>;
 type ActionState = { error: string | null; success: boolean };
@@ -236,8 +237,7 @@ export function FeedbackForm({
       >
         {preview ? (
           <article className="optimistic-preview" data-optimistic="true" aria-live="polite">
-            <span className="eyebrow">Adding record...</span>
-            <h3 className="mt-1 font-semibold">{preview.title}</h3>
+            <h3 className="font-semibold">{preview.title}</h3>
             {preview.details ? <p className="muted mt-1 text-sm">{preview.details}</p> : null}
             <p className="muted mt-2 text-sm">Saving...</p>
           </article>
@@ -261,7 +261,7 @@ export function FeedbackForm({
             {revision !== undefined ? (
               <button
                 type="button"
-                className="secondary-button rounded-lg px-3 py-2 text-sm"
+                className="secondary-button px-3 py-2"
                 onClick={() => {
                   editedVersion.current = null;
                   router.refresh();

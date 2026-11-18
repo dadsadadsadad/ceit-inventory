@@ -8,10 +8,11 @@ import { FormSection } from "@/app/components/form-section";
 import { NewExtraField } from "@/app/components/new-extra-field";
 import { PcHardwareFields, type HardwareSuggestions } from "@/app/components/pc-hardware-fields";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { customFieldsFor, type CustomFieldDefinition } from "@/lib/custom-fields";
 import { maxNotesLength } from "@/lib/item-notes";
-import { defaultLowStockThreshold } from "@/lib/stock-level";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { defaultLowStockThreshold } from "@/lib/stock-level";
 
 import { createInventoryItem } from "../actions/item";
 
@@ -70,7 +71,7 @@ function InputField({
         min={min}
         step={step}
         type={type}
-        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+        className="field mt-2 w-full"
         placeholder={placeholder}
       />
       {hint ? <span className="muted mt-1 block text-xs leading-5">{hint}</span> : null}
@@ -186,7 +187,7 @@ export function NewInventoryForm({
               value={itemName}
               onChange={(event) => setItemName(event.target.value)}
               maxLength={255}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               placeholder={
                 isComputer ? "Pick a room first" : isStock ? "HDMI cable" : "Dell OptiPlex 7010"
               }
@@ -199,7 +200,7 @@ export function NewInventoryForm({
               name="categoryId"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             >
               <option value="">Choose a category</option>
               {categories.map((category) => (
@@ -216,7 +217,7 @@ export function NewInventoryForm({
               name="locationId"
               value={locationId}
               onChange={(event) => updateLocation(event.target.value)}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             >
               <option value="">Choose a room</option>
               {locations.map((location) => (
@@ -238,7 +239,7 @@ export function NewInventoryForm({
                   max="1000000"
                   inputMode="numeric"
                   defaultValue="0"
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 />
               </label>
               <label>
@@ -250,7 +251,7 @@ export function NewInventoryForm({
                   max="1000000"
                   inputMode="numeric"
                   placeholder={String(defaultLowStockThreshold)}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 />
                 <span className="muted mt-1 block text-xs leading-5">
                   Leave blank to use {defaultLowStockThreshold}.
@@ -270,7 +271,7 @@ export function NewInventoryForm({
                   value={units}
                   disabled={isComputer}
                   onChange={(event) => setUnits(event.target.value)}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm disabled:opacity-60"
+                  className="field mt-2 w-full disabled:opacity-60"
                 />
                 <span className="muted mt-1 block text-xs leading-5">
                   {severalUnits
@@ -311,11 +312,7 @@ export function NewInventoryForm({
             ) : null}
             <label>
               <span className="text-sm font-semibold">Status</span>
-              <select
-                name="status"
-                defaultValue="OK"
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
+              <select name="status" defaultValue="OK" className="field mt-2 w-full">
                 {statusOptions.map((value) => (
                   <option key={value} value={value}>
                     {readable(value)}
@@ -325,11 +322,7 @@ export function NewInventoryForm({
             </label>
             <label>
               <span className="text-sm font-semibold">Condition</span>
-              <select
-                name="condition"
-                defaultValue="GOOD"
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-              >
+              <select name="condition" defaultValue="GOOD" className="field mt-2 w-full">
                 {conditionOptions.map((value) => (
                   <option key={value} value={value}>
                     {readable(value)}
@@ -346,7 +339,7 @@ export function NewInventoryForm({
                 name="lastCheckedAt"
                 type="date"
                 defaultValue={manilaCalendarDate()}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
               />
             </label>
             <label className="sm:col-span-2">
@@ -355,7 +348,7 @@ export function NewInventoryForm({
                 name="notes"
                 rows={3}
                 maxLength={maxNotesLength}
-                className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field mt-2 w-full"
                 placeholder="Anything worth knowing, like parts, accessories or history."
               />
             </label>
@@ -402,7 +395,7 @@ export function NewInventoryForm({
 
       <SubmitButton
         pendingLabel={severalUnits ? `Creating ${units} items...` : "Creating item..."}
-        className="primary-button rounded-lg px-5 py-2.5 text-sm font-semibold"
+        className="primary-button px-5"
       >
         {severalUnits ? `Create ${units} items` : isStock ? "Create stock record" : "Create item"}
       </SubmitButton>

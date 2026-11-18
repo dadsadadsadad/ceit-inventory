@@ -1,10 +1,11 @@
 "use client";
 
-import type { FormEvent } from "react";
 import type { IScannerControls } from "@zxing/browser";
 import { ScanLine } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import { inventoryQrCodeFromScan } from "@/lib/qr-code";
 
 export function codeFromScan(value: string, trustedQrOrigin?: string) {
@@ -134,28 +135,13 @@ export function QrScanner({ trustedQrOrigin }: { trustedQrOrigin?: string }) {
         />
         <div className="scanner-corners pointer-events-none absolute" aria-hidden="true" />
         {!isScanning && !isStarting ? (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
-            <div className="scanner-empty-state">
-              <ScanLine className="mx-auto h-7 w-7" aria-hidden="true" />
-              <p className="mt-3 text-sm font-semibold">Camera preview</p>
-              <p className="mt-1 text-xs leading-5">Scan an equipment label.</p>
-            </div>
+          <div className="scanner-idle" aria-hidden="true">
+            <ScanLine size={32} strokeWidth={1.5} />
           </div>
         ) : null}
       </div>
       <div className="scanner-side">
-        <ol className="scanner-steps">
-          <li>
-            <span aria-hidden="true">1</span> Turn on the camera.
-          </li>
-          <li>
-            <span aria-hidden="true">2</span> Hold the label inside the frame.
-          </li>
-          <li>
-            <span aria-hidden="true">3</span> It opens automatically.
-          </li>
-        </ol>
-        <p id="scanner-status" className="scanner-status muted text-sm leading-6" role="status">
+        <p id="scanner-status" className="scanner-status" role="status">
           {message}
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -170,14 +156,14 @@ export function QrScanner({ trustedQrOrigin }: { trustedQrOrigin?: string }) {
                 : startCamera
             }
             disabled={isStarting}
-            className={`${isScanning ? "secondary-button" : "primary-button"} rounded-lg px-4 py-2.5 text-sm font-semibold disabled:cursor-wait disabled:opacity-60`}
+            className={`${isScanning ? "secondary-button" : "primary-button"} `}
           >
             {isStarting ? "Starting camera..." : isScanning ? "Stop camera" : "Use camera"}
           </button>
         </div>
         <div className="divider mt-6 border-t pt-5">
-          <h2 className="text-sm font-semibold">Manual lookup</h2>
-          <p className="muted mt-1 text-sm leading-6">No camera? Type the code under the QR.</p>
+          <h2 className="text-sm font-semibold">No camera?</h2>
+          <p className="muted mt-1 text-sm leading-6">Type the code printed under the QR.</p>
           <form onSubmit={submitManualCode} className="mt-3 flex flex-col gap-3 sm:flex-row">
             <label className="sr-only" htmlFor="manual-qr-code">
               QR code
@@ -192,12 +178,10 @@ export function QrScanner({ trustedQrOrigin }: { trustedQrOrigin?: string }) {
               spellCheck={false}
               aria-describedby="scanner-status"
               maxLength={2048}
-              className="field min-w-0 flex-1 rounded-lg px-3 py-2.5 font-mono text-sm"
+              className="field min-w-0 flex-1 font-mono"
               placeholder="QR code"
             />
-            <button className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-              Open item
-            </button>
+            <button className="secondary-button">Open item</button>
           </form>
         </div>
       </div>

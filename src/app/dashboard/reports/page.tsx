@@ -1,12 +1,15 @@
+import { AuditAction, ItemCondition, ItemStatus, ItemType } from "@prisma/client";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { AuditAction, ItemCondition, ItemStatus, ItemType } from "@prisma/client";
+import { PageHeader } from "@/app/components/page-header";
+import { PrintButton } from "@/app/components/print-button";
 
 import { auditActionLabel, auditViewLabel, auditViews } from "@/lib/audit-trail";
 import { hardwareComponents, licenseFilters } from "@/lib/computer-directory";
+import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { itemTypeLabel } from "@/lib/labels";
-import { requireInventoryAccess } from "@/lib/inventory-auth";
 import {
   borrowingReportStateLabel,
   borrowingReportStates,
@@ -14,15 +17,13 @@ import {
   missingDetails,
   reportWindows,
 } from "@/lib/report-export-filters";
-import { missingDetailLabels } from "@/lib/reports/builders/item-filters";
 import { buildReport } from "@/lib/reports/build";
+import { missingDetailLabels } from "@/lib/reports/builders/item-filters";
 import { humanize } from "@/lib/reports/format";
 import { quickReports } from "@/lib/reports/kinds";
 import { ReportRequestError, type ReportModel } from "@/lib/reports/model";
 import { firstParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
-
-import { PrintButton } from "@/app/components/print-button";
 
 import { ReportBuilder, type ReportBuilderOptions } from "./report-builder";
 import { ReportSheet } from "./report-sheet";
@@ -97,7 +98,7 @@ export default async function ReportsPage({
       { value: "STAFF", label: "Staff reports" },
     ],
     maintenanceStatuses: [
-      { value: "OPEN", label: "Needs attention" },
+      { value: "OPEN", label: "Open" },
       { value: "RESOLVED", label: "Resolved" },
     ],
     periods: options(exportPeriods, (value) => periodLabels[value]),
@@ -143,12 +144,10 @@ export default async function ReportsPage({
   return (
     <div className="page reports-page">
       <div className="page-inner space-y-6">
-        <header>
-          <h1 className="title text-3xl sm:text-4xl">Reports</h1>
-          <p className="muted mt-2 max-w-2xl text-sm leading-6">
-            Pick a report and filters, then print or download it as PDF or CSV.
-          </p>
-        </header>
+        <PageHeader
+          title="Reports"
+          description="Pick a report and filters, then print or download it as PDF or CSV."
+        />
 
         <ReportBuilder key={JSON.stringify(initial)} initial={initial} options={builderOptions} />
 
@@ -163,16 +162,10 @@ export default async function ReportsPage({
             report={report}
             actions={
               <>
-                <a
-                  href={downloads("/dashboard/reports/export/pdf")}
-                  className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                >
+                <a href={downloads("/dashboard/reports/export/pdf")} className="primary-button">
                   Download PDF
                 </a>
-                <a
-                  href={downloads("/dashboard/reports/export")}
-                  className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                >
+                <a href={downloads("/dashboard/reports/export")} className="secondary-button">
                   Download CSV
                 </a>
                 <PrintButton />
@@ -185,21 +178,25 @@ export default async function ReportsPage({
               <h2 id="quick-reports-heading" className="text-lg font-semibold">
                 Quick reports
               </h2>
-              <p className="muted text-sm">Common reports.</p>
             </div>
-            <ul className="quick-reports">
-              {quickReports.map((quick) => (
-                <li key={quick.label}>
-                  <Link
-                    href={`/dashboard/reports?${new URLSearchParams({ ...quick.query, generate: "1" })}`}
-                    className="quick-report card card-link"
-                  >
-                    <strong>{quick.label}</strong>
-                    <span className="muted text-sm">{quick.description}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="card quick-reports-card">
+              <ul className="quick-reports">
+                {quickReports.map((quick) => (
+                  <li key={quick.label}>
+                    <Link
+                      href={`/dashboard/reports?${new URLSearchParams({ ...quick.query, generate: "1" })}`}
+                      className="quick-report"
+                    >
+                      <span>
+                        <strong>{quick.label}</strong>
+                        <span className="muted text-sm">{quick.description}</span>
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         ) : null}
       </div>

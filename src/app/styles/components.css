@@ -47,6 +47,19 @@
 }
 
 /* buttons */
+/* default padding sits in a layer so px-* and py-* utilities can still change it */
+@layer components {
+  .primary-button,
+  .secondary-button,
+  .danger-button {
+    padding: 0.625rem 1rem;
+  }
+
+  .field {
+    padding: 0.625rem 0.75rem;
+  }
+}
+
 .primary-button,
 .secondary-button,
 .danger-button {
@@ -199,6 +212,21 @@
     background-color var(--interaction-duration) ease;
 }
 
+/* labels above filter fields, sentence case like the form labels */
+.field-label {
+  color: var(--muted-strong);
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* labels above record details */
+.detail-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
 .field::placeholder {
   color: color-mix(in srgb, var(--muted) 78%, transparent);
 }
@@ -347,33 +375,17 @@ label:has(> .field) {
 /* feedback */
 .notice {
   background: var(--accent-soft);
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-strong));
   color: var(--muted-strong);
   overflow-wrap: anywhere;
 }
 
 /* empty states */
 .empty-state {
-  align-items: center;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  border: 1px dashed var(--border-input);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  display: flex;
-  flex-direction: column;
-  padding: 2.25rem 1.5rem;
-  text-align: center;
-}
-
-.empty-state-icon {
-  background: var(--accent-soft);
-  border-radius: 999px;
-  color: var(--accent);
-  display: grid;
-  height: 3rem;
-  margin-bottom: 0.9rem;
-  place-items: center;
-  width: 3rem;
+  padding: 1.5rem;
 }
 
 .empty-state-title {
@@ -399,14 +411,12 @@ label:has(> .field) {
 .notice-success {
   background: var(--status-positive-bg);
   border-color: color-mix(in srgb, var(--status-positive) 45%, transparent);
-  border-left-color: var(--status-positive);
   color: var(--status-positive);
 }
 
 .notice-error {
   background: var(--status-critical-bg);
   border-color: color-mix(in srgb, var(--status-critical) 45%, transparent);
-  border-left-color: var(--status-critical);
   color: var(--status-critical);
 }
 
@@ -979,6 +989,11 @@ a.pc-chip:hover {
 
 .record-table td {
   min-width: 5rem;
+}
+
+.record-table .select-cell {
+  min-width: 0;
+  width: 2.75rem;
 }
 
 .inventory-page .record-table table {
@@ -1694,16 +1709,10 @@ label.view-switch-option {
 }
 
 .form-section-tag {
-  background: var(--surface-muted);
-  border-radius: var(--radius-chip);
   color: var(--muted);
-  font-family: var(--font-tag);
-  font-size: 0.875rem;
+  font-size: var(--text-xs);
   grid-column: 3;
   grid-row: 1;
-  letter-spacing: 0.06em;
-  padding: 0.1rem 0.5rem;
-  text-transform: uppercase;
 }
 
 .form-section-hint {
@@ -1786,11 +1795,9 @@ label.view-switch-option {
 
 .request-label {
   color: var(--muted);
-  font-family: var(--font-tag);
-  font-size: 0.875rem;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.4rem;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  margin-bottom: 0.3rem;
 }
 
 .request-history {
@@ -1852,7 +1859,7 @@ label.view-switch-option {
 
 .reminder-message {
   background: var(--surface-soft);
-  border-left: 3px solid var(--accent);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   color: var(--muted-strong);
   font-size: 0.9375rem;
@@ -1870,7 +1877,6 @@ label.view-switch-option {
 .notice-warning {
   background: var(--status-pending-bg);
   border-color: color-mix(in srgb, var(--status-pending) 45%, transparent);
-  border-left-color: var(--status-pending);
   color: var(--status-pending);
 }
 
@@ -1878,7 +1884,6 @@ label.view-switch-option {
   align-items: flex-start;
   animation: feedback-in 180ms ease-out both;
   border: 1px solid transparent;
-  border-left-width: 4px;
   display: flex;
   gap: 0.85rem;
   padding: 1rem 1.2rem;
@@ -1904,21 +1909,18 @@ label.view-switch-option {
 .availability-now {
   background: var(--status-positive-bg);
   border-color: color-mix(in srgb, var(--status-positive) 45%, transparent);
-  border-left-color: var(--status-positive);
   color: var(--status-positive);
 }
 
 .availability-later {
   background: var(--status-pending-bg);
   border-color: color-mix(in srgb, var(--status-pending) 45%, transparent);
-  border-left-color: var(--status-pending);
   color: var(--status-pending);
 }
 
 .availability-closed {
   background: var(--status-critical-bg);
   border-color: color-mix(in srgb, var(--status-critical) 45%, transparent);
-  border-left-color: var(--status-critical);
   color: var(--status-critical);
 }
 

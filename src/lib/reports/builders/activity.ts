@@ -13,8 +13,8 @@ import {
 } from "@/lib/audit-trail";
 import { prisma } from "@/prisma";
 
-import { chips, dateRangeChip, formatReportDateTime } from "../format";
 import { countChart, monthChart } from "../charts";
+import { chips, dateRangeChip, formatReportDateTime } from "../format";
 import { ReportRequestError, type ReportModel } from "../model";
 import { loadCapped, monthlyCounts, type BuilderContext } from "./shared";
 
@@ -64,7 +64,7 @@ export async function buildActivityReport(context: BuilderContext): Promise<Repo
   return {
     kind: "activity",
     title: "Audit trail",
-    description: "Who changed what, and when.",
+    description: "Who changed what and when.",
     filters: chips(
       `Showing: ${auditViewLabel(filters.view)}`,
       filters.action && `Event: ${auditActionLabel(filters.action)}`,

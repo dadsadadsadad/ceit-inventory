@@ -641,27 +641,60 @@
   padding: 0.6rem 0.9rem;
 }
 
+/* ruled rows, the last row's rule is tucked under the card edge */
+.quick-reports-card {
+  overflow: hidden;
+  padding: 0 1.25rem;
+}
+
 .quick-reports {
+  column-gap: 2rem;
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   list-style: none;
-  margin: 0;
+  margin: 0 0 -1px;
   padding: 0;
 }
 
 .quick-report {
-  align-content: start;
+  align-items: center;
+  border-bottom: 1px dashed var(--border-input);
+  color: inherit;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  min-height: 3.75rem;
+  padding: 0.75rem 0;
+  text-decoration: none;
+}
+
+.quick-report > span {
   display: grid;
-  gap: 0.25rem;
-  height: 100%;
-  padding: 1rem 1.1rem;
+  gap: 0.1rem;
 }
 
 .quick-report strong {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 650;
+  transition: color var(--interaction-duration) ease;
+}
+
+.quick-report svg {
+  color: var(--muted);
+  flex: none;
+  transition:
+    color var(--interaction-duration) ease,
+    transform var(--interaction-duration) var(--interaction-ease);
+}
+
+.quick-report:hover :is(strong, svg),
+.quick-report:focus-visible :is(strong, svg) {
+  color: var(--accent);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .quick-report:hover svg {
+    transform: translateX(2px);
+  }
 }
 
 @media (max-width: 40rem) {
@@ -749,7 +782,7 @@
   .checklist-page .page-inner > header,
   .reports-page .page-inner > header,
   .reports-page form[aria-label="Report builder"],
-  .reports-page .quick-reports {
+  .reports-page .quick-reports-card {
     display: none !important;
   }
 

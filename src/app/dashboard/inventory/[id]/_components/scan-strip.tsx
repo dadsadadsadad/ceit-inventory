@@ -25,21 +25,21 @@ export function ScanStrip({
       <div className="scan-strip-actions">
         {item.itemType === ItemType.ASSET ? (
           <>
-            <Link href={`${base}&mode=borrow`} className="secondary-button rounded-lg">
+            <Link href={`${base}&mode=borrow`} className="secondary-button">
               Borrow
             </Link>
             {onLoan ? (
-              <Link href={`${base}&mode=return`} className="secondary-button rounded-lg">
+              <Link href={`${base}&mode=return`} className="secondary-button">
                 Return
               </Link>
             ) : null}
           </>
         ) : null}
-        <Link href={`${base}&mode=issue`} className="secondary-button rounded-lg">
+        <Link href={`${base}&mode=issue`} className="secondary-button">
           Report a problem
         </Link>
-        <MarkCheckedButton itemId={item.id} className="secondary-button w-full rounded-lg" />
-        <Link href="/scan" className="secondary-button rounded-lg">
+        <MarkCheckedButton itemId={item.id} className="secondary-button w-full" />
+        <Link href="/scan" className="secondary-button">
           Scan another
         </Link>
       </div>

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OptimisticText } from "@/app/components/optimistic-state";
+import { PageHeader } from "@/app/components/page-header";
+
+import { loadHardwareSuggestions } from "@/lib/computer-queries";
 import { loadCustomFields } from "@/lib/custom-field-queries";
 import { isUuid } from "@/lib/ids";
 import {
@@ -11,15 +14,14 @@ import {
   getCurrentInventoryUser,
   requireInventoryAccess,
 } from "@/lib/inventory-auth";
-import { firstParam, type RawParam } from "@/lib/search-params";
-import { loadHardwareSuggestions } from "@/lib/computer-queries";
 import { loadPlansForItem } from "@/lib/maintenance-plan-queries";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { firstParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { ComputerSection } from "./_components/computer-profile";
-import { ItemEditPanel } from "./_components/item-edit-panel";
 import { EditRecordLink } from "./_components/edit-record-link";
+import { ItemEditPanel } from "./_components/item-edit-panel";
 import { ItemHistory } from "./_components/item-history";
 import { itemRecordInclude } from "./_components/item-record";
 import { ItemSummary } from "./_components/item-summary";
@@ -78,50 +80,40 @@ export default async function InventoryItemPage({
   return (
     <div className="page item-detail-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Link href="/dashboard/inventory" className="accent-link text-sm font-semibold">
-              ← Inventory
-            </Link>
-            <h1 className="title mt-4 text-3xl sm:text-4xl">
-              <OptimisticText entity={`item:${item.id}`} field="name">
-                {item.name}
-              </OptimisticText>
-            </h1>
-            <p className="muted mt-2 text-sm">
-              {item.assetTag ? "Asset tag " : "QR code "}
-              <span className="asset-code item-tag">{item.assetTag ?? item.qrCode}</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {canManage ? (
-              <EditRecordLink
-                href={`/dashboard/inventory/${item.id}?edit=1#edit-record`}
-                className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              />
-            ) : null}
-            {canManage && !scanned ? (
-              <MarkCheckedButton
-                itemId={item.id}
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              />
-            ) : null}
-            {canManage ? (
-              <Link
-                href={`/dashboard/maintenance?item=${item.id}`}
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Report an issue
+        <PageHeader
+          back={{ href: "/dashboard/inventory", label: "Inventory" }}
+          title={
+            <OptimisticText entity={`item:${item.id}`} field="name">
+              {item.name}
+            </OptimisticText>
+          }
+          actions={
+            <>
+              {canManage ? (
+                <EditRecordLink
+                  href={`/dashboard/inventory/${item.id}?edit=1#edit-record`}
+                  className="primary-button"
+                />
+              ) : null}
+              {canManage && !scanned ? (
+                <MarkCheckedButton itemId={item.id} className="secondary-button" />
+              ) : null}
+              {canManage ? (
+                <Link href={`/dashboard/maintenance?item=${item.id}`} className="secondary-button">
+                  Report an issue
+                </Link>
+              ) : null}
+              <Link href={`/dashboard/inventory/${item.id}/label`} className="secondary-button">
+                Print QR code
               </Link>
-            ) : null}
-            <Link
-              href={`/dashboard/inventory/${item.id}/label`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Print QR code
-            </Link>
-          </div>
-        </header>
+            </>
+          }
+        >
+          <p className="page-description">
+            {item.assetTag ? "Asset tag " : "QR code "}
+            <span className="asset-code item-tag">{item.assetTag ?? item.qrCode}</span>
+          </p>
+        </PageHeader>
 
         {scanned ? (
           <ScanStrip

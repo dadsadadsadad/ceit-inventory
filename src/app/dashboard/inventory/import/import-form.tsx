@@ -85,7 +85,7 @@ export function ImportForm() {
         <a
           href="/inventory-import-template.csv"
           download
-          className="secondary-button shrink-0 rounded-lg px-3 py-2 text-center text-sm font-semibold"
+          className="secondary-button shrink-0 px-3 py-2"
         >
           Download CSV template
         </a>
@@ -98,7 +98,7 @@ export function ImportForm() {
           name="file"
           type="file"
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className="field mt-2 block w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 block w-full"
         />
       </label>
 
@@ -111,7 +111,7 @@ export function ImportForm() {
             <span className="font-medium">Category</span>
             <input
               name="defaultCategory"
-              className="field mt-1 w-full rounded-lg px-3 py-2"
+              className="field mt-1 w-full py-2"
               placeholder="e.g. Computer Equipment"
               maxLength={120}
             />
@@ -120,7 +120,7 @@ export function ImportForm() {
             <span className="font-medium">Room</span>
             <input
               name="defaultLocation"
-              className="field mt-1 w-full rounded-lg px-3 py-2"
+              className="field mt-1 w-full py-2"
               placeholder="e.g. CEIT Property Room"
               maxLength={160}
             />
@@ -129,7 +129,7 @@ export function ImportForm() {
             <span className="font-medium">Room number</span>
             <input
               name="defaultRoomNumber"
-              className="field mt-1 w-full rounded-lg px-3 py-2"
+              className="field mt-1 w-full py-2"
               placeholder="e.g. 405"
               maxLength={80}
             />
@@ -205,7 +205,7 @@ export function ImportForm() {
           value="check"
           disabled={pending}
           onClick={() => setIntent("check")}
-          className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+          className="secondary-button"
         >
           {pending && intent === "check" ? "Checking file..." : "Check file"}
         </button>
@@ -214,7 +214,7 @@ export function ImportForm() {
           value="import"
           disabled={pending}
           onClick={() => setIntent("import")}
-          className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+          className="primary-button"
         >
           {pending && intent === "import" ? "Importing..." : "Import"}
         </button>

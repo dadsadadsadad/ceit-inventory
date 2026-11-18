@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { isUuid } from "@/lib/ids";
 import { paginationEntries } from "@/lib/pagination";
 import { firstParam, pageParam, textParam } from "@/lib/search-params";
-import { isUuid } from "@/lib/ids";
 
 describe("pager entries", () => {
   it("lists every page when there are few", () => {

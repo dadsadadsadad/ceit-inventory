@@ -1,9 +1,11 @@
 "use client";
 
-import { createContext, useContext, useOptimistic, useRef, type ReactNode } from "react";
-import { inventoryStatusClass, inventoryStatusLabel } from "@/lib/inventory-status";
-import { borrowStatusLabel } from "@/lib/borrow-status";
 import type { BorrowStatus } from "@prisma/client";
+import { createContext, useContext, useOptimistic, useRef, type ReactNode } from "react";
+
+import { borrowStatusLabel } from "@/lib/borrow-status";
+import { inventoryStatusClass, inventoryStatusLabel } from "@/lib/inventory-status";
+import { maintenanceStatusLabel } from "@/lib/labels";
 
 type Values = Record<string, string>;
 type Patch = { entity: string; values: Values };
@@ -85,9 +87,7 @@ export function OptimisticStatus({
     kind === "borrowing"
       ? borrowStatusLabel(status as BorrowStatus)
       : kind === "maintenance"
-        ? status === "OPEN"
-          ? "Needs attention"
-          : "Resolved"
+        ? maintenanceStatusLabel(status)
         : inventoryStatusLabel(status);
   const tone =
     kind === "inventory"

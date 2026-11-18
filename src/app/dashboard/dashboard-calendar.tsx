@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import {
   calendarKinds,
   dayHeading,
@@ -250,7 +251,7 @@ export function DashboardCalendar({
                 name="title"
                 required
                 maxLength={120}
-                className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field w-full"
                 placeholder="Add event"
               />
               <label className="sr-only" htmlFor="calendar-event-notes">
@@ -260,13 +261,10 @@ export function DashboardCalendar({
                 id="calendar-event-notes"
                 name="notes"
                 maxLength={500}
-                className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field w-full"
                 placeholder="Note (optional)"
               />
-              <SubmitButton
-                pendingLabel="Adding..."
-                className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-              >
+              <SubmitButton pendingLabel="Adding..." className="secondary-button">
                 Add to {monthTitle(month).split(" ")[0]} {dayNumber(activeDay)}
               </SubmitButton>
             </FeedbackForm>

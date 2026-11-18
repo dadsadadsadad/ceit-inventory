@@ -1,17 +1,20 @@
 import { UserRole, type Prisma } from "@prisma/client";
 import Link from "next/link";
 
-import { createUser, unlockUser, updateUser } from "./actions";
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import { PageHeader } from "@/app/components/page-header";
+import { PasswordInput } from "@/app/components/password-input";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { requireUserManagementPageAccess } from "@/lib/inventory-auth";
 import { formatManilaDate } from "@/lib/manila-date";
 import { accountRoles, roleLabel } from "@/lib/roles";
-import { everyTermMatches, searchTerms } from "@/lib/search-terms";
 import { firstParam, textParam, type RawParam } from "@/lib/search-params";
+import { everyTermMatches, searchTerms } from "@/lib/search-terms";
 import { prisma } from "@/prisma";
-import { PasswordInput } from "@/app/components/password-input";
+
+import { createUser, unlockUser, updateUser } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Users · CEIT Inventory" };
@@ -74,20 +77,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div className="page users-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Users</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              Add accounts, change roles and reset passwords.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/users?add=1#add-account"
-            className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-          >
-            Add account
-          </Link>
-        </header>
+        <PageHeader
+          title="Users"
+          description="Add accounts, change roles and reset passwords."
+          actions={
+            <Link href="/dashboard/users?add=1#add-account" className="primary-button">
+              Add account
+            </Link>
+          }
+        />
 
         {adding ? (
           <section id="add-account" className="card scroll-mt-6 rounded-lg p-5 sm:p-6">
@@ -110,7 +108,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   name="email"
                   autoComplete="email"
                   maxLength={254}
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                   placeholder="staff@school.edu"
                 />
               </label>
@@ -124,7 +122,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   maxLength={32}
                   pattern={"[A-Za-z0-9._\\-]{3,32}"}
                   title="3-32 letters, numbers, . _ or -"
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                   placeholder="ceit.staff"
                 />
               </label>
@@ -135,7 +133,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     name="role"
                     defaultValue={UserRole.STAFF}
                     aria-describedby="role-hint-new"
-                    className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                    className="field mt-2 w-full"
                   >
                     {accountRoles.map((role) => (
                       <option key={role.value} value={role.value}>
@@ -153,13 +151,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 minLength={8}
                 maxLength={256}
                 name="password"
-                className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                className="field w-full"
                 autoComplete="new-password"
               />
-              <SubmitButton
-                pendingLabel="Creating..."
-                className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-              >
+              <SubmitButton pendingLabel="Creating..." className="primary-button">
                 Create account
               </SubmitButton>
             </FeedbackForm>
@@ -171,7 +166,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           label="Account filters"
         >
           <label className="min-[360px]:col-span-2 xl:col-span-1">
-            <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+            <span className="field-label">Search</span>
             <input
               type="search"
               enterKeyHint="search"
@@ -180,16 +175,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               defaultValue={query}
               maxLength={120}
               placeholder="Username or email"
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Account type</span>
-            <select
-              name="role"
-              defaultValue={role ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">Account type</span>
+            <select name="role" defaultValue={role ?? ""} className="field mt-2 w-full">
               <option value="">All types</option>
               {accountRoles.map((entry) => (
                 <option key={entry.value} value={entry.value}>
@@ -199,19 +190,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </select>
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Status</span>
-            <select
-              name="status"
-              defaultValue={status ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">Status</span>
+            <select name="status" defaultValue={status ?? ""} className="field mt-2 w-full">
               <option value="">Any status</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
               <option value="locked">Locked after failed sign-ins</option>
             </select>
           </label>
-          <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold justify-self-start min-[360px]:col-span-2 xl:col-span-1 xl:self-center">
+          <ClearFiltersButton className="secondary-button justify-self-start min-[360px]:col-span-2 xl:col-span-1 xl:self-center">
             Clear all filters
           </ClearFiltersButton>
         </FilterForm>
@@ -280,7 +267,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       defaultValue={user.email}
                       autoComplete="email"
                       maxLength={254}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                     />
                   </label>
                   <label>
@@ -294,7 +281,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       maxLength={32}
                       pattern={"[A-Za-z0-9._\\-]{3,32}"}
                       title="3-32 letters, numbers, . _ or -"
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                     />
                   </label>
                   <div>
@@ -304,7 +291,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                         name="role"
                         defaultValue={user.role}
                         aria-describedby={`role-hint-${user.id}`}
-                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                        className="field mt-2 w-full"
                       >
                         {accountRoles.map((role) => (
                           <option key={role.value} value={role.value}>
@@ -329,14 +316,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     minLength={8}
                     maxLength={256}
                     name="password"
-                    className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                    className="field w-full"
                     autoComplete="new-password"
                     placeholder="Leave blank to keep"
                   />
-                  <SubmitButton
-                    pendingLabel="Saving..."
-                    className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                  >
+                  <SubmitButton pendingLabel="Saving..." className="secondary-button">
                     Save account
                   </SubmitButton>
                 </FeedbackForm>
@@ -351,10 +335,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       Locked after failed sign-ins until{" "}
                       {formatManilaDate(user.lockedUntil, { hour: "numeric", minute: "2-digit" })}.
                     </p>
-                    <SubmitButton
-                      pendingLabel="Unlocking..."
-                      className="secondary-button rounded-lg px-4 py-2 text-sm font-semibold"
-                    >
+                    <SubmitButton pendingLabel="Unlocking..." className="secondary-button py-2">
                       Unlock account
                     </SubmitButton>
                   </FeedbackForm>

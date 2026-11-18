@@ -1,5 +1,5 @@
-import { manilaCalendarDate } from "./manila-date";
 import { dayCount, dayMs, defaultBorrowPolicy, hourMs, type BorrowPolicy } from "./borrow-policy";
+import { manilaCalendarDate } from "./manila-date";
 
 export type ScheduledLoan = {
   startsAt: Date;

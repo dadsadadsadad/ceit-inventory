@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { appearanceBootstrap } from "@/lib/appearance-bootstrap";
+
 import {
   accentPresets,
   accentProperties,
@@ -18,6 +18,7 @@ import {
   type DisplayPreferences,
   type Theme,
 } from "@/lib/appearance";
+import { appearanceBootstrap } from "@/lib/appearance-bootstrap";
 
 // run the bootstrap script against a fake document
 function restoreAppearance(

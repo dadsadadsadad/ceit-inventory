@@ -10,7 +10,7 @@ type Kind = (typeof kinds)[number];
 // create a custom field from the item form and fill it in, saved together with the item
 export function NewExtraField() {
   const [kind, setKind] = useState<Kind>("TEXT");
-  const control = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+  const control = "field mt-2 w-full";
 
   return (
     <details className="section-disclosure mt-4">

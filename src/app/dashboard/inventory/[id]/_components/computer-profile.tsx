@@ -3,7 +3,9 @@ import Link from "next/link";
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { PcHardwareFields, type HardwareSuggestions } from "@/app/components/pc-hardware-fields";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { canHaveComputerDetails } from "@/lib/inventory-pc";
+import { formatReportDay } from "@/lib/reports/format";
 
 import {
   addComputerDetails,
@@ -12,7 +14,7 @@ import {
   updateComputerDetails,
   updateComputerSoftware,
 } from "../../actions/computer";
-import { Detail, TextField, dateValue, displayDate } from "./item-fields";
+import { Detail, TextField, dateValue } from "./item-fields";
 import type { ItemRecord } from "./item-record";
 
 type SoftwareValues = {
@@ -30,9 +32,9 @@ function licenseSummary(software: Pick<SoftwareValues, "isLicensed" | "licenseEx
       : software.isLicensed === false
         ? "Not licensed"
         : null,
-    software.licenseExpiresAt ? `License ends ${displayDate(software.licenseExpiresAt)}` : null,
+    software.licenseExpiresAt ? `License ends ${formatReportDay(software.licenseExpiresAt)}` : null,
     software.isLicensed === false && software.licenseExpiresAt
-      ? "Check this: marked not licensed but has an end date"
+      ? "Marked not licensed but has an end date"
       : null,
   ].filter(Boolean);
   return parts.length ? ` · ${parts.join(" · ")}` : "";
@@ -40,7 +42,7 @@ function licenseSummary(software: Pick<SoftwareValues, "isLicensed" | "licenseEx
 
 // same fields for add and edit
 function SoftwareFields({ software }: { software?: SoftwareValues }) {
-  const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+  const field = "field mt-2 w-full";
   return (
     <>
       <label>
@@ -191,10 +193,7 @@ export function ComputerSection({
                 <input type="hidden" name="itemId" value={item.id} />
                 <input type="hidden" name="computerId" value={computer.id} />
                 <ComputerFields computer={computer} suggestions={suggestions} />
-                <SubmitButton
-                  pendingLabel="Saving PC details..."
-                  className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                >
+                <SubmitButton pendingLabel="Saving PC details..." className="primary-button">
                   Save PC details
                 </SubmitButton>
               </FeedbackForm>
@@ -225,10 +224,7 @@ export function ComputerSection({
                         <input type="hidden" name="computerId" value={computer.id} />
                         <input type="hidden" name="id" value={software.id} />
                         <SoftwareFields software={software} />
-                        <SubmitButton
-                          pendingLabel="Saving..."
-                          className="primary-button rounded-lg px-3 py-2 text-sm font-semibold"
-                        >
+                        <SubmitButton pendingLabel="Saving..." className="primary-button px-3 py-2">
                           Save software
                         </SubmitButton>
                       </FeedbackForm>
@@ -238,7 +234,7 @@ export function ComputerSection({
                         <input type="hidden" name="id" value={software.id} />
                         <SubmitButton
                           pendingLabel="Removing..."
-                          className="danger-button rounded-lg px-3 py-2 text-sm font-semibold"
+                          className="danger-button px-3 py-2"
                         >
                           Remove software
                         </SubmitButton>
@@ -271,10 +267,7 @@ export function ComputerSection({
                   <input type="hidden" name="itemId" value={item.id} />
                   <input type="hidden" name="computerId" value={computer.id} />
                   <SoftwareFields />
-                  <SubmitButton
-                    pendingLabel="Adding..."
-                    className="primary-button rounded-lg px-4 py-2 text-sm font-semibold"
-                  >
+                  <SubmitButton pendingLabel="Adding..." className="primary-button py-2">
                     Add software
                   </SubmitButton>
                 </FeedbackForm>
@@ -289,10 +282,7 @@ export function ComputerSection({
           <FeedbackForm action={addComputerDetails} className="mt-5 space-y-5">
             <input type="hidden" name="itemId" value={item.id} />
             <ComputerFields suggestions={suggestions} />
-            <SubmitButton
-              pendingLabel="Adding PC record..."
-              className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-            >
+            <SubmitButton pendingLabel="Adding PC record..." className="primary-button">
               Add PC record
             </SubmitButton>
           </FeedbackForm>

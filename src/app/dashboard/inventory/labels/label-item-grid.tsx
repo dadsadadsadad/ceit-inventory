@@ -112,7 +112,7 @@ export function LabelItemGrid({
           {items.length ? (
             <button
               type="button"
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+              className="secondary-button px-3 py-2"
               onClick={() => (allOnPagePicked ? removeAll(pageIds) : addAll(pageIds))}
             >
               {allOnPagePicked ? "Deselect this page" : "Select this page"}
@@ -121,7 +121,7 @@ export function LabelItemGrid({
           {totalMatching ? (
             <button
               type="button"
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+              className="secondary-button px-3 py-2"
               disabled={allMode || totalMatching > maxAll}
               onClick={selectAllMatching}
             >
@@ -131,11 +131,7 @@ export function LabelItemGrid({
             </button>
           ) : null}
           {count ? (
-            <button
-              type="button"
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-              onClick={() => commit([])}
-            >
+            <button type="button" className="secondary-button px-3 py-2" onClick={() => commit([])}>
               Clear selection
             </button>
           ) : null}

@@ -284,7 +284,7 @@ describe("report builders", () => {
       const report = await run("kind=borrowing&borrowingState=overdue");
       expect(report.title).toBe("Overdue loans");
       expect(report.tables[0].rows[0][2]).toContain("Overdue by 3 days");
-      expect(report.csv?.[1][13]).toBe(3);
+      expect(report.csv?.[1][report.csv[0].indexOf("Days late")]).toBe(3);
       const where = database.borrowRequest.findMany.mock.calls[0][0].where;
       expect(JSON.stringify(where)).toContain("expectedReturnDate");
       expect(report.filters).toEqual(["Showing: Overdue"]);

@@ -1,11 +1,13 @@
 import { MaintenancePriority, MaintenanceStatus, type Prisma } from "@prisma/client";
 
+import { maintenanceStatusLabel } from "@/lib/labels";
 import { intervalLabel, planDue, planScopeLabel, shortDay } from "@/lib/maintenance-plans";
 import { manilaCalendarDate } from "@/lib/manila-date";
 import { maintenanceSearchWhere } from "@/lib/record-search";
 import { reportDateFilter } from "@/lib/report-export-filters";
 import { prisma } from "@/prisma";
 
+import { countChart, monthChart } from "../charts";
 import {
   chips,
   dateRangeChip,
@@ -15,7 +17,6 @@ import {
   plural,
 } from "../format";
 import type { ReportModel } from "../model";
-import { countChart, monthChart } from "../charts";
 import { loadCapped, monthlyCounts, namedItemCounts, type BuilderContext } from "./shared";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -166,11 +167,10 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
   return {
     kind: "maintenance",
     title: "Maintenance",
-    description: "Repairs, how long they took, and preventive maintenance.",
+    description: "Repairs, how long they took and preventive maintenance.",
     filters: chips(
       filters.query && `Search: "${filters.query}"`,
-      filters.maintenanceStatus &&
-        `Status: ${filters.maintenanceStatus === "OPEN" ? "Needs attention" : "Resolved"}`,
+      filters.maintenanceStatus && `Status: ${maintenanceStatusLabel(filters.maintenanceStatus)}`,
       filters.maintenancePriority && `Priority: ${humanize(filters.maintenancePriority)}`,
       filters.maintenanceSource &&
         `Source: ${filters.maintenanceSource === "QR" ? "QR issue reports" : "Staff"}`,
@@ -180,7 +180,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
     metrics: [
       { label: "Requests", value: total.toLocaleString() },
       {
-        label: "Needs attention",
+        label: "Open",
         value: openCount.toLocaleString(),
         tone: openCount ? "alert" : undefined,
       },
@@ -262,7 +262,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
         ),
         rows: tickets.map((ticket) => [
           `${ticket.inventoryItem.name}\n${ticket.inventoryItem.assetTag ?? "No asset tag"}\n${ticket.title}`,
-          `${humanize(ticket.priority)}\n${ticket.status === MaintenanceStatus.OPEN ? "Needs attention" : "Resolved"}`,
+          `${humanize(ticket.priority)}\n${maintenanceStatusLabel(ticket.status)}`,
           ticket.source === "QR"
             ? ticket.reportedByName
               ? `${ticket.reportedByName}\nQR report`
@@ -352,7 +352,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
         ticket.inventoryItem.assetTag,
         ticket.title,
         humanize(ticket.priority),
-        ticket.status === MaintenanceStatus.OPEN ? "Needs attention" : "Resolved",
+        maintenanceStatusLabel(ticket.status),
         ticket.description,
         ticket.reportedByName,
         ticket.openedAt,

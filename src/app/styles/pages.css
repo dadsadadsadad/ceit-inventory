@@ -523,21 +523,6 @@ details.software-row[open] {
   }
 }
 
-.item-detail-page .page-inner > .grid > aside.card h2 {
-  align-items: center;
-  display: flex;
-  gap: 0.6rem;
-}
-
-.item-detail-page .page-inner > .grid > aside.card h2::before {
-  background: var(--accent);
-  content: "";
-  flex: none;
-  height: 0.5rem;
-  transform: rotate(45deg);
-  width: 0.5rem;
-}
-
 .item-record-layout:not(:has(> #edit-record[open])) {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -565,22 +550,17 @@ details.software-row[open] {
 }
 
 .scanner-corners,
-.scanner-preview .scanner-empty-state,
 .scanner-preview > div {
   z-index: 2;
 }
 
-.scanner-empty-state {
-  background: color-mix(in srgb, #0d0b09 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  border-radius: var(--radius-control);
-  color: #f3ede0;
-  max-width: 14rem;
-  padding: 1rem 1.1rem;
-}
-
-.scanner-empty-state svg {
-  color: var(--accent);
+.scanner-idle {
+  color: color-mix(in srgb, var(--accent) 70%, transparent);
+  display: grid;
+  inset: 0;
+  place-items: center;
+  pointer-events: none;
+  position: absolute;
 }
 
 .scanner-card {
@@ -628,40 +608,10 @@ details.software-row[open] {
   opacity: 1;
 }
 
-.scanner-steps {
-  display: grid;
-  gap: 0.6rem;
-  list-style: none;
-  margin: 0 0 1.1rem;
-  padding: 0;
-}
-
-.scanner-steps li {
-  align-items: center;
-  display: flex;
-  font-size: 0.9375rem;
-  gap: 0.7rem;
-}
-
-.scanner-steps li > span {
-  background: var(--accent-soft);
-  border-radius: 999px;
-  color: var(--accent);
-  display: grid;
-  flex: none;
-  font-family: var(--font-tag);
-  font-size: 0.875rem;
-  font-weight: 500;
-  height: 1.75rem;
-  place-items: center;
-  width: 1.75rem;
-}
-
 .scanner-status {
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 0.6rem 0.8rem;
+  color: var(--muted-strong);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .scanner-preview[data-scanning="true"] .scanner-corners::after {
@@ -709,7 +659,7 @@ details.software-row[open] {
   color: #b9b09e;
 }
 
-.login-panel h2 {
+.login-title {
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4vw, 3.8rem);
   font-variation-settings: "opsz" 144;
@@ -726,26 +676,14 @@ details.software-row[open] {
   margin-top: 1.5rem;
 }
 
-.login-points {
+.login-note {
   border-top: 1px dashed rgb(243 237 224 / 22%);
-  display: grid;
-  gap: 0.75rem;
-  list-style: none;
-  margin: 2rem 0 0;
-  padding: 1.5rem 0 0;
-}
-
-.login-points li {
-  align-items: center;
   color: #d9d0bf;
-  display: flex;
   font-size: 0.9375rem;
-  gap: 0.75rem;
-}
-
-.login-points svg {
-  color: color-mix(in srgb, var(--accent) 65%, #fff);
-  flex: none;
+  line-height: 1.6;
+  margin-top: 2rem;
+  max-width: 34rem;
+  padding-top: 1.5rem;
 }
 
 .login-form-side {
@@ -769,34 +707,21 @@ details.software-row[open] {
   text-align: center;
 }
 
-.system-page .card > .title {
-  margin-top: 1.4rem;
-}
-
-.system-page .card::before {
-  background: var(--accent);
-  content: "";
-  height: 0.55rem;
-  left: calc(50% - 0.275rem);
-  position: absolute;
-  top: 1.4rem;
-  transform: rotate(45deg);
-  width: 0.55rem;
-}
-
 /* qr labels */
+/* labels are printed on white whatever the theme */
 .print-label {
   background: white;
   border: 1px solid #d6d3d1;
   border-radius: 0.75rem;
   box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
   color: #1c1917;
+  max-width: 100%;
   overflow: hidden;
+  width: max-content;
 }
 
-.print-label {
-  max-width: 100%;
-  width: max-content;
+.print-label-meta {
+  color: #57534e;
 }
 
 .print-label-code {
@@ -2563,32 +2488,8 @@ details.software-row[open] {
 }
 
 /* bulk pc panel on the pc view */
-.update-pcs {
-  padding: 0.9rem 1.1rem;
-}
-
-.update-pcs > summary {
-  cursor: pointer;
-  display: grid;
-  gap: 0.15rem;
-  list-style: none;
-}
-
-.update-pcs > summary::-webkit-details-marker {
-  display: none;
-}
-
-.update-pcs > summary strong::before {
-  content: "+ ";
-  color: var(--accent);
-}
-
-.update-pcs[open] > summary strong::before {
-  content: "- ";
-}
-
-.update-pcs[open] > summary {
-  margin-bottom: 1rem;
+.update-pcs.form-section {
+  background: var(--surface);
 }
 
 .viz-bars-columns {

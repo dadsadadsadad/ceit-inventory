@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+
 import { pcHardwareRows, pcLabelLayout, pcLabelSizeOf } from "@/lib/pc-label";
 
 const pc = {

@@ -1,8 +1,8 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
+import { PasswordInput } from "@/app/components/password-input";
 import { SubmitButton } from "@/app/components/submit-button";
 
 import { updateOwnAccount } from "../actions";
-import { PasswordInput } from "@/app/components/password-input";
 
 export function AccountSettings({ email, username }: { email: string; username: string }) {
   return (
@@ -31,7 +31,7 @@ export function AccountSettings({ email, username }: { email: string; username: 
               defaultValue={email}
               autoComplete="email"
               maxLength={254}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
           <label>
@@ -45,7 +45,7 @@ export function AccountSettings({ email, username }: { email: string; username: 
               maxLength={32}
               pattern={"[A-Za-z0-9._\\-]{3,32}"}
               title="3-32 letters, numbers, . _ or -"
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
             />
           </label>
         </div>
@@ -56,7 +56,7 @@ export function AccountSettings({ email, username }: { email: string; username: 
             name="currentPassword"
             autoComplete="current-password"
             maxLength={256}
-            className="field w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field w-full"
             placeholder="Required to save changes"
           />
           <PasswordInput
@@ -66,7 +66,7 @@ export function AccountSettings({ email, username }: { email: string; username: 
             autoComplete="new-password"
             minLength={8}
             maxLength={256}
-            className="field w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field w-full"
             placeholder="Leave blank to keep"
           />
           <PasswordInput
@@ -75,14 +75,11 @@ export function AccountSettings({ email, username }: { email: string; username: 
             autoComplete="new-password"
             minLength={8}
             maxLength={256}
-            className="field w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field w-full"
           />
         </div>
         <p className="muted text-xs leading-5">Changing your password signs you out everywhere.</p>
-        <SubmitButton
-          pendingLabel="Updating account..."
-          className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-        >
+        <SubmitButton pendingLabel="Updating account..." className="primary-button">
           Update account
         </SubmitButton>
       </FeedbackForm>

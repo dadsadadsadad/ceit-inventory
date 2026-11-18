@@ -2,7 +2,6 @@
 
 import { Check, MonitorSmartphone, Moon, Palette, RotateCcw, Sun, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { createPortal } from "react-dom";
 import {
   useEffect,
   useId,
@@ -13,6 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import {
   type Accent,

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { CalendarCheck } from "lucide-react";
 
 import { EmptyState } from "@/app/components/empty-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { HoldSubmitButton } from "@/app/components/hold-submit-button";
 import { SubmitButton } from "@/app/components/submit-button";
-import { formatManilaDate } from "@/lib/manila-date";
+
+import { countDuePlans, loadMaintenancePlans } from "@/lib/maintenance-plan-queries";
 import {
   intervalLabel,
   planDue,
@@ -13,7 +13,7 @@ import {
   planScopeLabel,
   shortDay,
 } from "@/lib/maintenance-plans";
-import { countDuePlans, loadMaintenancePlans } from "@/lib/maintenance-plan-queries";
+import { formatManilaDate } from "@/lib/manila-date";
 import { prisma } from "@/prisma";
 
 import {
@@ -143,10 +143,7 @@ export async function PreventiveView({
               startItem={startItem}
               today={today}
             />
-            <SubmitButton
-              pendingLabel="Adding..."
-              className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-            >
+            <SubmitButton pendingLabel="Adding..." className="primary-button">
               Add schedule
             </SubmitButton>
           </FeedbackForm>
@@ -242,13 +239,13 @@ export async function PreventiveView({
                           <input
                             name="notes"
                             maxLength={1_000}
-                            className="field w-full rounded-lg px-3 py-2.5 text-sm"
+                            className="field w-full"
                             placeholder="Notes (optional)"
                           />
                         </label>
                         <SubmitButton
                           pendingLabel="Saving..."
-                          className={`${isDue ? "primary-button" : "secondary-button"} rounded-lg px-4 py-2.5 text-sm font-semibold`}
+                          className={`${isDue ? "primary-button" : "secondary-button"} `}
                         >
                           Mark done
                         </SubmitButton>
@@ -302,9 +299,7 @@ export async function PreventiveView({
                               : null,
                           }}
                         />
-                        <SubmitButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
-                          Save changes
-                        </SubmitButton>
+                        <SubmitButton className="secondary-button">Save changes</SubmitButton>
                       </FeedbackForm>
                       <div className="mt-4 flex flex-wrap items-start gap-3">
                         <FeedbackForm
@@ -315,10 +310,7 @@ export async function PreventiveView({
                           {plan.isActive ? null : (
                             <input type="hidden" name="isActive" value="on" />
                           )}
-                          <SubmitButton
-                            pendingLabel="Saving..."
-                            className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                          >
+                          <SubmitButton pendingLabel="Saving..." className="secondary-button">
                             {plan.isActive ? "Pause" : "Resume"}
                           </SubmitButton>
                         </FeedbackForm>
@@ -346,8 +338,8 @@ export async function PreventiveView({
             );
           })
         ) : (
-          <EmptyState icon={CalendarCheck} title="No schedules yet.">
-            Add one above, like cleaning a lab&apos;s PCs every month.
+          <EmptyState title="No schedules yet.">
+            Add a schedule for upkeep that repeats, like cleaning a lab&apos;s PCs every month.
           </EmptyState>
         )}
       </section>

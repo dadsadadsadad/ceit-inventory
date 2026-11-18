@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { LayoutGrid, List, Rows3 } from "lucide-react";
+import Link from "next/link";
 
 import { inventoryViewCookie, type InventoryView } from "./inventory-view";
 

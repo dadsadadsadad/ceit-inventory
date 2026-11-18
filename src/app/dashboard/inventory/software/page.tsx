@@ -1,7 +1,10 @@
 import Link from "next/link";
 
+import { EmptyState } from "@/app/components/empty-state";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
+
 import {
   groupSoftware,
   isLicenseFilter,
@@ -15,14 +18,12 @@ import {
 import { loadSoftware } from "@/lib/computer-queries";
 import { isUuid } from "@/lib/ids";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
-import { formatManilaDate } from "@/lib/manila-date";
+import { formatReportDay } from "@/lib/reports/format";
 import { firstParam, pageParam, textParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { InventoryTabs } from "../inventory-tabs";
 import { PcChips } from "../pc-chips";
-import { AppWindow } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Software · CEIT Inventory" };
@@ -59,12 +60,6 @@ const stateClass: Record<LicenseState, string> = {
   none: "status-pill",
 };
 
-function date(value: Date | null) {
-  return value
-    ? formatManilaDate(value, { day: "numeric", month: "short", year: "numeric" })
-    : "Not recorded";
-}
-
 function LicensePill({ group, now }: { group: SoftwareGroup; now: Date }) {
   if (group.state === "none") {
     return <span className="muted text-sm">No license date</span>;
@@ -72,10 +67,10 @@ function LicensePill({ group, now }: { group: SoftwareGroup; now: Date }) {
   return (
     <span className={`${stateClass[group.state]} rounded-md px-2.5 py-1 text-xs font-semibold`}>
       {group.state === "expired" || group.state === "expiring" ? (
-        `${licenseStateLabel(group.state)} · ${date(group.soonestExpiry)}`
+        `${licenseStateLabel(group.state)} · ${formatReportDay(group.soonestExpiry)}`
       ) : (
         <>
-          Valid until {date(group.soonestExpiry)}
+          Valid until {formatReportDay(group.soonestExpiry)}
           <span className="sr-only">
             {" "}
             ({licenseStateLabel(licenseState(group.soonestExpiry, now))})
@@ -157,28 +152,28 @@ export default async function SoftwarePage({
   return (
     <div className="page directory-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Software</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">Software across all PCs.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Print PC labels
-            </Link>
-            {canManage ? (
+        <PageHeader
+          title="Software"
+          description="Software across all PCs."
+          actions={
+            <>
               <Link
-                href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
-                className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+                href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
+                className="secondary-button"
               >
-                Update many PCs
+                Print PC labels
               </Link>
-            ) : null}
-          </div>
-        </header>
+              {canManage ? (
+                <Link
+                  href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
+                  className="primary-button"
+                >
+                  Update many PCs
+                </Link>
+              ) : null}
+            </>
+          }
+        />
 
         <InventoryTabs current="software" />
 
@@ -219,7 +214,7 @@ export default async function SoftwarePage({
 
         <FilterForm label="Software filters" className="filter-spread card rounded-lg p-4">
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+            <span className="field-label">Search</span>
             <input
               type="search"
               enterKeyHint="search"
@@ -227,17 +222,13 @@ export default async function SoftwarePage({
               name="q"
               defaultValue={q}
               maxLength={120}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+              className="field mt-2 w-full"
               placeholder="Software, PC or room"
             />
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Room</span>
-            <select
-              name="location"
-              defaultValue={location}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">Room</span>
+            <select name="location" defaultValue={location} className="field mt-2 w-full">
               <option value="">All rooms</option>
               {locations.map((entry) => (
                 <option key={entry.id} value={entry.id}>
@@ -247,12 +238,8 @@ export default async function SoftwarePage({
             </select>
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">License</span>
-            <select
-              name="license"
-              defaultValue={license ?? ""}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">License</span>
+            <select name="license" defaultValue={license ?? ""} className="field mt-2 w-full">
               {licenseOptions.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -261,12 +248,8 @@ export default async function SoftwarePage({
             </select>
           </label>
           <label>
-            <span className="muted text-xs font-bold uppercase tracking-wide">Sort by</span>
-            <select
-              name="sort"
-              defaultValue={sort}
-              className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-            >
+            <span className="field-label">Sort by</span>
+            <select name="sort" defaultValue={sort} className="field mt-2 w-full">
               {sorts.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -286,12 +269,12 @@ export default async function SoftwarePage({
               Include retired and lost PCs
             </label>
             <div className="flex flex-wrap gap-3 sm:ml-auto">
-              <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+              <ClearFiltersButton className="secondary-button">
                 Clear all filters
               </ClearFiltersButton>
               <Link
                 href={`/dashboard/reports?${reportQuery.toString()}`}
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+                className="secondary-button"
               >
                 Open as report
               </Link>
@@ -307,8 +290,12 @@ export default async function SoftwarePage({
         ) : null}
 
         {groups.length === 0 ? (
-          <EmptyState icon={AppWindow} title="No software found.">
-            Add software on a PC&apos;s page to see it here.
+          <EmptyState
+            title={
+              q || location || license ? "No software matches these filters." : "No software yet."
+            }
+          >
+            {q || location || license ? null : "Add software on a PC's page to see it here."}
           </EmptyState>
         ) : (
           <section className="card overflow-hidden rounded-lg" aria-label="Installed software">
@@ -356,7 +343,7 @@ export default async function SoftwarePage({
                             <p className="muted mt-1 text-sm">
                               {install.version ? `Version ${install.version}` : "No version"}
                               {install.installedAt
-                                ? ` · Installed ${date(install.installedAt)}`
+                                ? ` · Installed ${formatReportDay(install.installedAt)}`
                                 : ""}
                               {" · "}
                               {install.isLicensed === true
@@ -370,11 +357,11 @@ export default async function SoftwarePage({
                                 <span
                                   className={`${stateClass[licenseState(install.licenseExpiresAt, now)]} rounded-md px-2 py-0.5 text-xs font-semibold`}
                                 >
-                                  License ends {date(install.licenseExpiresAt)}
+                                  License ends {formatReportDay(install.licenseExpiresAt)}
                                 </span>
                                 {install.isLicensed === false ? (
                                   <span className="status-pill status-pill-pending rounded-md px-2 py-0.5 text-xs font-semibold">
-                                    Has an end date, check this
+                                    Marked not licensed but has an end date
                                   </span>
                                 ) : null}
                               </div>

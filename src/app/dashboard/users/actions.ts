@@ -1,37 +1,19 @@
 "use server";
 
-import { FormError, formAction } from "@/lib/form-action";
-import { requiredText, requiredUuid } from "@/lib/form-fields";
-
 import { Prisma, UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auditEventData } from "@/lib/audit-event";
+import { FormError, formAction } from "@/lib/form-action";
+import { requiredEmail, requiredUsername, requiredUuid } from "@/lib/form-fields";
 import { hashPassword, passwordValidationMessage, requireUserManager } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
 
 const roles = Object.values(UserRole);
-const usernamePattern = /^[a-z0-9._-]{3,32}$/;
 
 function idFrom(formData: FormData) {
   return requiredUuid(formData, "id", "Invalid account identifier.");
-}
-
-function emailFrom(formData: FormData) {
-  const email = requiredText(formData, "email", 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new FormError("Enter a valid email address.");
-  }
-  return email;
-}
-
-function usernameFrom(formData: FormData) {
-  const username = requiredText(formData, "username", 32).toLowerCase();
-  if (!usernamePattern.test(username)) {
-    throw new FormError("Usernames are 3-32 letters, numbers, . _ or -");
-  }
-  return username;
 }
 
 function roleFrom(formData: FormData) {
@@ -68,8 +50,8 @@ export async function createUser(formData: FormData) {
     if (!password) {
       throw new FormError("Enter a password.");
     }
-    const email = emailFrom(formData);
-    const username = usernameFrom(formData);
+    const email = requiredEmail(formData);
+    const username = requiredUsername(formData);
     const role = roleFrom(formData);
 
     try {
@@ -111,8 +93,8 @@ export async function updateUser(formData: FormData) {
     const role = roleFrom(formData);
     const isActive = formData.get("isActive") === "on";
     const password = passwordFrom(formData, false);
-    const email = emailFrom(formData);
-    const username = usernameFrom(formData);
+    const email = requiredEmail(formData);
+    const username = requiredUsername(formData);
     const passwordHash = password ? await hashPassword(password) : null;
 
     if (id === administrator.id && (!isActive || role !== UserRole.ADMINISTRATOR)) {

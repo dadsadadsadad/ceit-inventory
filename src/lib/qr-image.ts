@@ -1,6 +1,8 @@
 import "server-only";
+
 import QRCode from "qrcode";
 import sharp from "sharp";
+
 import { ceitLogoSvg } from "./ceit-logo";
 
 // high error correction leaves room for the logo in the middle

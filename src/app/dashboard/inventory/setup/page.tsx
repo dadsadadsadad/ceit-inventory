@@ -1,13 +1,15 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
+import { PageHeader } from "@/app/components/page-header";
 import { SubmitButton } from "@/app/components/submit-button";
+
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
 
-import { createCategory, createLocation } from "./actions";
 import { CategoryEditor } from "./_components/category-editor";
 import { CustomFieldEditor, NewCustomField } from "./_components/custom-field-editor";
 import { LocationEditor } from "./_components/location-editor";
 import { TagCodeInput } from "./_components/tag-code-input";
+import { createCategory, createLocation } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rooms and categories · CEIT Inventory" };
@@ -36,18 +38,16 @@ export default async function InventorySetupPage() {
   return (
     <div className="page settings-page">
       <div className="page-inner space-y-6">
-        <header>
-          <h1 className="title text-3xl sm:text-4xl">Rooms and categories</h1>
-          <p className="muted mt-2 max-w-2xl text-sm leading-6">
-            Rooms, item categories and extra fields used across the inventory.
-          </p>
-        </header>
+        <PageHeader
+          title="Rooms and categories"
+          description="Rooms, item categories and extra fields used across the inventory."
+        />
 
         <>
           <section>
             <p className="muted max-w-2xl text-sm leading-6">
               Inactive rooms and categories stay on old items. Codes are used in{" "}
-              <code>CATEGORY-ROOM-0001</code> asset tags, e.g. <code>ROBOT-LAB1-0001</code>.
+              <code>CATEGORY-ROOM-0001</code> asset tags, like <code>ROBOT-LAB1-0001</code>.
             </p>
           </section>
           <div className="grid gap-6 xl:grid-cols-2">
@@ -72,7 +72,7 @@ export default async function InventorySetupPage() {
                         required
                         name="name"
                         maxLength={255}
-                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                        className="field mt-2 w-full"
                         placeholder="Computer Laboratory 1"
                       />
                     </label>
@@ -81,7 +81,7 @@ export default async function InventorySetupPage() {
                       <input
                         name="roomNumber"
                         maxLength={100}
-                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                        className="field mt-2 w-full"
                         placeholder="CEIT-201"
                       />
                     </label>
@@ -89,16 +89,9 @@ export default async function InventorySetupPage() {
                   </div>
                   <label className="block">
                     <span className="text-sm font-semibold">Description</span>
-                    <input
-                      name="description"
-                      maxLength={2_000}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
-                    />
+                    <input name="description" maxLength={2_000} className="field mt-2 w-full" />
                   </label>
-                  <SubmitButton
-                    pendingLabel="Adding room..."
-                    className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                  >
+                  <SubmitButton pendingLabel="Adding room..." className="primary-button">
                     Add room
                   </SubmitButton>
                 </FeedbackForm>
@@ -115,7 +108,7 @@ export default async function InventorySetupPage() {
                     />
                   ))
                 ) : (
-                  <p className="muted text-sm">No rooms configured yet.</p>
+                  <p className="muted text-sm">No rooms yet.</p>
                 )}
               </div>
             </section>
@@ -141,7 +134,7 @@ export default async function InventorySetupPage() {
                         required
                         name="name"
                         maxLength={255}
-                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                        className="field mt-2 w-full"
                         placeholder="Desktop computers"
                       />
                     </label>
@@ -156,14 +149,11 @@ export default async function InventorySetupPage() {
                     <input
                       name="description"
                       maxLength={2_000}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                       placeholder="Optional description"
                     />
                   </label>
-                  <SubmitButton
-                    pendingLabel="Adding category..."
-                    className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                  >
+                  <SubmitButton pendingLabel="Adding category..." className="primary-button">
                     Add category
                   </SubmitButton>
                 </FeedbackForm>
@@ -180,7 +170,7 @@ export default async function InventorySetupPage() {
                     />
                   ))
                 ) : (
-                  <p className="muted text-sm">No categories configured yet.</p>
+                  <p className="muted text-sm">No categories yet.</p>
                 )}
               </div>
             </section>

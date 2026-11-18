@@ -1,20 +1,21 @@
 import { ItemStatus, type Prisma } from "@prisma/client";
 
+import { loadCustomFields } from "@/lib/custom-field-queries";
+import { formatCustomValue, readCustomValues } from "@/lib/custom-fields";
 import {
   inventoryAttentionWhere,
   needsInventoryAttention,
   pcReplacementYears,
 } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { manilaDateText } from "@/lib/manila-date";
 import { itemTypeLabel } from "@/lib/labels";
+import { manilaDateText } from "@/lib/manila-date";
 import { inventoryWhere } from "@/lib/record-search";
-import { lowStockLevelFor, needsRestock, stockLevel, stockLevelLabel } from "@/lib/stock-level";
 import { reportDateFilter } from "@/lib/report-export-filters";
-import { loadCustomFields } from "@/lib/custom-field-queries";
-import { formatCustomValue, readCustomValues } from "@/lib/custom-fields";
+import { lowStockLevelFor, needsRestock, stockLevel, stockLevelLabel } from "@/lib/stock-level";
 import { prisma } from "@/prisma";
 
+import { countChart, statusChart, statusTones } from "../charts";
 import {
   chips,
   dateRangeChip,
@@ -24,9 +25,8 @@ import {
   formatReportDay,
   humanize,
 } from "../format";
-import { itemDetailChips, itemDetailWhere } from "./item-filters";
-import { countChart, statusChart, statusTones } from "../charts";
 import type { ReportModel } from "../model";
+import { itemDetailChips, itemDetailWhere } from "./item-filters";
 import {
   countsByCategory,
   countsByRoom,

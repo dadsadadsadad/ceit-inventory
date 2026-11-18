@@ -3,14 +3,13 @@
 import { AuditAction } from "@prisma/client";
 
 import { auditEventData } from "@/lib/audit-event";
-import { parseCalendarDay } from "@/lib/calendar";
+import { addDays, parseCalendarDay } from "@/lib/calendar";
 import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
-import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
-import { isUuid } from "@/lib/ids";
+import { optionalText, optionalUuid, requiredText, requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
-import { addDays, intervalLabel, maxIntervalDays } from "@/lib/maintenance-plans";
 import { planItemsWhere } from "@/lib/maintenance-plan-queries";
+import { intervalLabel, maxIntervalDays } from "@/lib/maintenance-plans";
 import { manilaCalendarDate } from "@/lib/manila-date";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
@@ -20,14 +19,7 @@ function planId(formData: FormData) {
 }
 
 function optionalId(formData: FormData, key: string) {
-  const value = String(formData.get(key) ?? "").trim();
-  if (!value) {
-    return null;
-  }
-  if (!isUuid(value)) {
-    throw new FormError("Pick from the list.");
-  }
-  return value;
+  return optionalUuid(formData, key, "Pick from the list.");
 }
 
 function readInterval(formData: FormData) {

@@ -1,4 +1,7 @@
+import { EmptyState } from "@/app/components/empty-state";
+import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
+
 import {
   auditTrailSearchParams,
   auditTrailWhere,
@@ -11,8 +14,6 @@ import { prisma } from "@/prisma";
 
 import { AuditEventList, type ActivityEvent } from "./audit-event-list";
 import { AuditFilters } from "./audit-filters";
-import { ScrollText } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Audit trail · CEIT Inventory" };
@@ -93,24 +94,20 @@ export default async function AuditTrailPage({
   return (
     <div className="page activity-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Audit trail</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              Who changed what and when. Scans, prints and sign-ins are under Routine.
-            </p>
-          </div>
-          <details className="secondary-actions">
-            <summary className="secondary-button cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold">
-              Export this view
-            </summary>
-            <div className="secondary-actions-menu">
-              <a href={printHref}>Open to print</a>
-              <a href={pdfExportHref}>Export PDF</a>
-              <a href={exportHref}>Export CSV</a>
-            </div>
-          </details>
-        </header>
+        <PageHeader
+          title="Audit trail"
+          description="Who changed what and when. Scans, prints and sign-ins are under Routine."
+          actions={
+            <details className="secondary-actions">
+              <summary className="secondary-button">Export this view</summary>
+              <div className="secondary-actions-menu">
+                <a href={printHref}>Open to print</a>
+                <a href={pdfExportHref}>Export PDF</a>
+                <a href={exportHref}>Export CSV</a>
+              </div>
+            </details>
+          }
+        />
 
         <AuditFilters filters={filters} />
 
@@ -125,8 +122,8 @@ export default async function AuditTrailPage({
             Couldn&apos;t load the audit trail.
           </div>
         ) : activity.length === 0 ? (
-          <EmptyState icon={ScrollText} title="No activity found.">
-            Try a different view or date range.
+          <EmptyState title="Nothing recorded for this view.">
+            Try another kind of activity or a wider date range.
           </EmptyState>
         ) : (
           <section className="card overflow-hidden rounded-lg" aria-label="Audit events">

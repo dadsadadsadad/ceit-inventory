@@ -1,27 +1,29 @@
-import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
-import { Pager } from "@/app/components/pager";
+import { ItemStatus, MaintenancePriority, MaintenanceStatus, type Prisma } from "@prisma/client";
 import Link from "next/link";
 
-import { ItemStatus, MaintenancePriority, MaintenanceStatus, type Prisma } from "@prisma/client";
-
+import { EmptyState } from "@/app/components/empty-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
-import { ItemPicker } from "@/app/components/item-picker";
 import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import { ItemPicker } from "@/app/components/item-picker";
+import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
+import { PageHeader } from "@/app/components/page-header";
+import { Pager } from "@/app/components/pager";
 import { SubmitButton } from "@/app/components/submit-button";
+
+import { isUuid } from "@/lib/ids";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { maintenanceStatusLabel } from "@/lib/labels";
 import { countDuePlans } from "@/lib/maintenance-plan-queries";
 import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
 import { maintenanceSearchWhere } from "@/lib/record-search";
 import { lenientDateRange, reportDateFilter } from "@/lib/report-export-filters";
-import { searchTerms } from "@/lib/search-terms";
 import { firstParam, pageParam } from "@/lib/search-params";
+import { searchTerms } from "@/lib/search-terms";
 import { prisma } from "@/prisma";
 
 import { createMaintenanceTicket, updateMaintenanceTicket } from "./actions";
 import { PreventiveView } from "./preventive-view";
-import { Wrench } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Maintenance · CEIT Inventory" };
@@ -48,10 +50,6 @@ const resolutionItemStatuses = [
   ItemStatus.DEFECTIVE,
 ];
 
-function statusLabel(status: MaintenanceStatus) {
-  return status === MaintenanceStatus.OPEN ? "Needs attention" : "Resolved";
-}
-
 function priorityLabel(priority: MaintenancePriority) {
   return priority.charAt(0) + priority.slice(1).toLowerCase();
 }
@@ -75,11 +73,7 @@ export default async function MaintenancePage({
     ? (requestedStatus as MaintenanceStatus)
     : undefined;
   const requestedItem = firstParam(search.item);
-  const selectedItem =
-    requestedItem &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedItem)
-      ? requestedItem
-      : undefined;
+  const selectedItem = requestedItem && isUuid(requestedItem) ? requestedItem : undefined;
   const reporting = firstParam(search.report) === "1" || Boolean(selectedItem);
   const source = ["QR", "STAFF"].includes(firstParam(search.source) ?? "")
     ? firstParam(search.source)
@@ -165,39 +159,28 @@ export default async function MaintenancePage({
   return (
     <div className="page maintenance-page">
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Maintenance</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">
-              {preventive
-                ? "Upkeep that repeats, like cleaning a lab's PCs every month."
-                : "Reported problems and repairs."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/dashboard/reports?kind=maintenance"
-              className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-            >
-              Maintenance reports
-            </Link>
-            {preventive ? (
+        <PageHeader
+          title="Maintenance"
+          description={
+            preventive
+              ? "Upkeep that repeats, like cleaning a lab's PCs every month."
+              : "Reported problems and repairs."
+          }
+          actions={
+            preventive ? (
               <Link
                 href="/dashboard/maintenance?view=preventive&add=1#add-schedule"
-                className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
+                className="primary-button"
               >
                 Add a schedule
               </Link>
             ) : (
-              <Link
-                href="/dashboard/maintenance?report=1#report-issue"
-                className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-              >
+              <Link href="/dashboard/maintenance?report=1#report-issue" className="primary-button">
                 Report an issue
               </Link>
-            )}
-          </div>
-        </header>
+            )
+          }
+        />
 
         <nav className="view-tabs" aria-label="Maintenance views">
           <Link
@@ -234,7 +217,7 @@ export default async function MaintenancePage({
           <>
             {firstParam(search.created) === "1" ? (
               <div className="notice notice-success rounded-lg px-5 py-4 text-sm" role="status">
-                Maintenance request reported.
+                Issue reported.
               </div>
             ) : null}
 
@@ -274,7 +257,7 @@ export default async function MaintenancePage({
                       <select
                         name="priority"
                         defaultValue={MaintenancePriority.NORMAL}
-                        className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                        className="field mt-2 w-full"
                       >
                         {Object.values(MaintenancePriority).map((priority) => (
                           <option key={priority} value={priority}>
@@ -290,7 +273,7 @@ export default async function MaintenancePage({
                       required
                       name="title"
                       maxLength={255}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                       placeholder="e.g. Screen won't turn on"
                     />
                   </label>
@@ -301,7 +284,7 @@ export default async function MaintenancePage({
                       name="description"
                       rows={4}
                       maxLength={5_000}
-                      className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                      className="field mt-2 w-full"
                       placeholder="What's wrong?"
                     />
                   </label>
@@ -309,11 +292,8 @@ export default async function MaintenancePage({
                     <input name="markDefective" type="checkbox" className="h-4 w-4" />
                     <span>Mark as defective</span>
                   </label>
-                  <SubmitButton
-                    pendingLabel="Reporting..."
-                    className="primary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                  >
-                    Submit maintenance request
+                  <SubmitButton pendingLabel="Reporting..." className="primary-button">
+                    Report issue
                   </SubmitButton>
                 </FeedbackForm>
               </section>
@@ -322,7 +302,7 @@ export default async function MaintenancePage({
             <FilterForm className="filter-spread card rounded-lg p-4" label="Maintenance filters">
               {selectedItem ? <input type="hidden" name="item" value={selectedItem} /> : null}
               <label className="min-w-0 flex-1">
-                <span className="muted text-xs font-bold uppercase tracking-wide">Search</span>
+                <span className="field-label">Search</span>
                 <input
                   type="search"
                   enterKeyHint="search"
@@ -331,43 +311,31 @@ export default async function MaintenancePage({
                   defaultValue={query}
                   maxLength={120}
                   placeholder="Issue, item or tag"
-                  className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+                  className="field mt-2 w-full"
                 />
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Source</span>
-                <select
-                  name="source"
-                  defaultValue={source ?? ""}
-                  className="field mt-2 block rounded-lg px-3 py-2.5 text-sm"
-                >
+                <span className="field-label">Source</span>
+                <select name="source" defaultValue={source ?? ""} className="field mt-2 block">
                   <option value="">All reports</option>
                   <option value="QR">QR issue reports</option>
                   <option value="STAFF">Staff reports</option>
                 </select>
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Status</span>
-                <select
-                  name="status"
-                  defaultValue={status ?? ""}
-                  className="field mt-2 rounded-lg px-3 py-2.5 text-sm"
-                >
+                <span className="field-label">Status</span>
+                <select name="status" defaultValue={status ?? ""} className="field mt-2">
                   <option value="">All requests</option>
                   {Object.values(MaintenanceStatus).map((value) => (
                     <option key={value} value={value}>
-                      {statusLabel(value)}
+                      {maintenanceStatusLabel(value)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Priority</span>
-                <select
-                  name="priority"
-                  defaultValue={priority ?? ""}
-                  className="field mt-2 rounded-lg px-3 py-2.5 text-sm"
-                >
+                <span className="field-label">Priority</span>
+                <select name="priority" defaultValue={priority ?? ""} className="field mt-2">
                   <option value="">Any priority</option>
                   {Object.values(MaintenancePriority).map((value) => (
                     <option key={value} value={value}>
@@ -377,27 +345,15 @@ export default async function MaintenancePage({
                 </select>
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">
-                  Reported from
-                </span>
-                <input
-                  type="date"
-                  name="from"
-                  defaultValue={fromDate}
-                  className="field mt-2 rounded-lg px-3 py-2.5 text-sm"
-                />
+                <span className="field-label">Reported from</span>
+                <input type="date" name="from" defaultValue={fromDate} className="field mt-2" />
               </label>
               <label>
-                <span className="muted text-xs font-bold uppercase tracking-wide">Reported to</span>
-                <input
-                  type="date"
-                  name="to"
-                  defaultValue={toDate}
-                  className="field mt-2 rounded-lg px-3 py-2.5 text-sm"
-                />
+                <span className="field-label">Reported to</span>
+                <input type="date" name="to" defaultValue={toDate} className="field mt-2" />
               </label>
               <div className="flex flex-wrap items-center gap-4">
-                <ClearFiltersButton className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold">
+                <ClearFiltersButton className="secondary-button">
                   Clear all filters
                 </ClearFiltersButton>
                 <Link
@@ -413,7 +369,7 @@ export default async function MaintenancePage({
                       generate: "1",
                     }).filter(([, value]) => value),
                   )}`}
-                  className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
+                  className="secondary-button"
                 >
                   Open as report
                 </Link>
@@ -500,9 +456,7 @@ export default async function MaintenancePage({
                         ) : null}
                       </div>
                       <details className="section-disclosure min-w-0">
-                        <summary className="secondary-button inline-flex cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold">
-                          Update request
-                        </summary>
+                        <summary className="secondary-button">Update request</summary>
                         <FeedbackForm
                           action={updateMaintenanceTicket}
                           revision={ticket.updatedAt.toISOString()}
@@ -529,7 +483,7 @@ export default async function MaintenancePage({
                             <select
                               name="priority"
                               defaultValue={ticket.priority}
-                              className="field mt-2 w-full rounded-lg px-3 py-2.5"
+                              className="field mt-2 w-full"
                             >
                               {Object.values(MaintenancePriority).map((value) => (
                                 <option key={value} value={value}>
@@ -544,9 +498,9 @@ export default async function MaintenancePage({
                               required
                               name="status"
                               defaultValue={ticket.status}
-                              className="field mt-2 w-full rounded-lg px-3 py-2.5"
+                              className="field mt-2 w-full"
                             >
-                              <option value={MaintenanceStatus.OPEN}>Needs attention</option>
+                              <option value={MaintenanceStatus.OPEN}>Open</option>
                               <option value={MaintenanceStatus.RESOLVED}>Resolved</option>
                             </select>
                           </label>
@@ -557,16 +511,12 @@ export default async function MaintenancePage({
                               rows={3}
                               defaultValue={ticket.resolutionNotes ?? ""}
                               maxLength={5_000}
-                              className="field mt-2 w-full rounded-lg px-3 py-2.5"
+                              className="field mt-2 w-full"
                             />
                           </label>
                           <label className="block text-sm">
                             <span className="font-semibold">Equipment status</span>
-                            <select
-                              name="itemStatus"
-                              defaultValue=""
-                              className="field mt-2 w-full rounded-lg px-3 py-2.5"
-                            >
+                            <select name="itemStatus" defaultValue="" className="field mt-2 w-full">
                               <option value="">
                                 Keep current status (
                                 {inventoryStatusLabel(ticket.inventoryItem.status)})
@@ -584,10 +534,7 @@ export default async function MaintenancePage({
                                 : "Set after checking the item."}
                             </span>
                           </label>
-                          <SubmitButton
-                            pendingLabel="Saving..."
-                            className="secondary-button rounded-lg px-4 py-2.5 text-sm font-semibold"
-                          >
+                          <SubmitButton pendingLabel="Saving..." className="secondary-button">
                             Save changes
                           </SubmitButton>
                         </FeedbackForm>
@@ -596,8 +543,16 @@ export default async function MaintenancePage({
                   </article>
                 ))
               ) : (
-                <EmptyState icon={Wrench} title="No requests found.">
-                  Nothing reported.
+                <EmptyState
+                  title={
+                    Object.keys(where).length
+                      ? "No requests match these filters."
+                      : "Nothing reported yet."
+                  }
+                >
+                  {Object.keys(where).length
+                    ? null
+                    : "Problems reported by staff or from a QR label show up here."}
                 </EmptyState>
               )}
             </section>

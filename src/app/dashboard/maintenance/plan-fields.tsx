@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ItemPicker, type PickedItem } from "@/app/components/item-picker";
+
 import { intervalChoices, maxIntervalDays } from "@/lib/maintenance-plans";
 
 type Option = { id: string; name: string; isActive: boolean };
@@ -17,7 +18,7 @@ export type PlanValues = {
   item: PickedItem | null;
 };
 
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+const field = "field mt-2 w-full";
 
 // same fields for adding and editing a schedule
 export function PlanFields({

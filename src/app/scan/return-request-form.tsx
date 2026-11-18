@@ -35,7 +35,7 @@ export function ReturnRequestForm({
             autoComplete="off"
             minLength={3}
             maxLength={64}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
             placeholder="e.g. 2024-00001"
           />
         </label>
@@ -48,7 +48,7 @@ export function ReturnRequestForm({
             autoComplete="tel"
             minLength={7}
             maxLength={32}
-            className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+            className="field mt-2 w-full"
             placeholder="09XX XXX XXXX"
           />
         </label>
@@ -59,7 +59,7 @@ export function ReturnRequestForm({
           name="returnRequestNotes"
           rows={3}
           maxLength={1_000}
-          className="field mt-2 w-full rounded-lg px-3 py-2.5 text-sm"
+          className="field mt-2 w-full"
           placeholder="Any damage or missing parts?"
         />
       </label>
@@ -67,7 +67,7 @@ export function ReturnRequestForm({
         <p className="muted text-xs leading-5">CEIT staff will check the item and confirm.</p>
         <SubmitButton
           pendingLabel="Sending return request..."
-          className="secondary-button w-full rounded-lg px-4 py-2.5 text-sm font-semibold sm:w-auto"
+          className="secondary-button w-full sm:w-auto"
         >
           Request return
         </SubmitButton>

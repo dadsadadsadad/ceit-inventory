@@ -41,11 +41,7 @@ export function ReminderControls({
       <div className="mt-3 space-y-3">
         <p className="reminder-message">{message}</p>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={copy}
-            className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
+          <button type="button" onClick={copy} className="secondary-button px-3 py-2">
             {copied ? (
               <Check size={16} aria-hidden="true" />
             ) : (
@@ -56,7 +52,7 @@ export function ReminderControls({
           {phone ? (
             <a
               href={`sms:${phone}?&body=${encodeURIComponent(message)}`}
-              className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold"
+              className="secondary-button px-3 py-2"
             >
               <MessageSquare size={16} aria-hidden="true" />
               Text them
@@ -65,11 +61,8 @@ export function ReminderControls({
         </div>
         <FeedbackForm action={markReminded} successMessage="Reminder noted." resetOnSuccess={false}>
           <input type="hidden" name="requestId" value={requestId} />
-          <SubmitButton
-            pendingLabel="Saving..."
-            className="primary-button rounded-lg px-3 py-2 text-sm font-semibold"
-          >
-            I reminded them
+          <SubmitButton pendingLabel="Saving..." className="primary-button px-3 py-2">
+            Mark as reminded
           </SubmitButton>
         </FeedbackForm>
       </div>

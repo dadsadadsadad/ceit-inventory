@@ -1,9 +1,9 @@
 import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
 
 import { inspectionIntervalDays } from "@/lib/inventory-attention";
-import { missingDetails, type MissingDetail } from "@/lib/report-export-filters";
 import { itemTypeLabel } from "@/lib/labels";
 import { inventoryWhere } from "@/lib/record-search";
+import { missingDetails, type MissingDetail } from "@/lib/report-export-filters";
 import { prisma } from "@/prisma";
 
 import { chips, formatLastChecked } from "../format";

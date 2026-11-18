@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { summaryFrequencies, summaryTimes, weekdays } from "@/lib/notification-kinds";
 
-const field = "field mt-2 w-full rounded-lg px-3 py-2.5 text-sm";
+const field = "field mt-2 w-full";
 
 export function SummaryScheduleFields({
   day,

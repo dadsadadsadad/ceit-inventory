@@ -12,9 +12,9 @@ import {
 } from "@/lib/report-export-filters";
 import { prisma } from "@/prisma";
 
+import { countChart, monthChart } from "../charts";
 import { chips, dateRangeChip, formatPeso, formatReportDateTime, plural } from "../format";
 import type { ReportChartTone, ReportModel } from "../model";
-import { countChart, monthChart } from "../charts";
 import { loadCapped, monthlyCounts, namedItemCounts, type BuilderContext } from "./shared";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -175,7 +175,7 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
             : filters.borrowingState === "due-today"
               ? "Due back today"
               : "Borrowing",
-    description: "Requests, reservations, loans, and returns.",
+    description: "Requests, reservations, loans and returns.",
     filters: chips(
       filters.query && `Search: "${filters.query}"`,
       filters.borrowingState !== "all" &&
@@ -325,21 +325,21 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
         "Student number",
         "Contact",
         "Purpose",
+        "Request type",
         "Quantity",
-        "Return by",
         "Status",
         "Requested",
-        "Processed",
-        "Returned",
-        "Return requested",
-        "Days late",
-        "Staff notes",
-        "Return notes",
-        "Request type",
-        "Pickup",
         "Approved",
         "Approved by",
+        "Pickup",
+        "Return by",
+        "Processed",
+        "Return requested",
+        "Returned",
+        "Days late",
         "Cancelled",
+        "Staff notes",
+        "Return notes",
       ],
       ...requests.map((entry) => [
         entry.inventoryItem.name,
@@ -348,21 +348,21 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
         entry.studentNumber,
         entry.contact,
         entry.purpose,
+        entry.isReservation ? "Reservation" : "Borrow now",
         entry.requestedQuantity,
-        entry.expectedReturnDate,
         borrowStatusLabel(entry.status),
         entry.requestedAt,
-        entry.processedAt,
-        entry.returnedAt,
-        entry.returnRequestedAt,
-        daysLate(entry, now) || "",
-        entry.staffNotes,
-        entry.returnRequestNotes,
-        entry.isReservation ? "Reservation" : "Borrow now",
-        entry.startsAt,
         entry.approvedAt,
         entry.approvedByName,
+        entry.startsAt,
+        entry.expectedReturnDate,
+        entry.processedAt,
+        entry.returnRequestedAt,
+        entry.returnedAt,
+        daysLate(entry, now) || "",
         entry.cancelledAt,
+        entry.staffNotes,
+        entry.returnRequestNotes,
       ]),
     ],
   };

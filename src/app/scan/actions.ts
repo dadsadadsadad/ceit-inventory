@@ -5,8 +5,8 @@ import { AuditAction } from "@prisma/client";
 import { auditActorName } from "@/lib/audit-event";
 import { runTransaction } from "@/lib/database-transaction";
 import { isUuid } from "@/lib/ids";
-import { prisma } from "@/prisma";
 import { getCurrentInventoryUser } from "@/lib/inventory-auth";
+import { prisma } from "@/prisma";
 
 const scanDeduplicationWindowMs = 15_000;
 // anyone can open a label page, so anonymous scans are only logged every so often

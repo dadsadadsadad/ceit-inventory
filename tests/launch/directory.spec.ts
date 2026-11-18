@@ -243,7 +243,7 @@ test("pc labels show hardware and software and grow with long lists", async ({ p
     await page.goto(
       `/dashboard/inventory/labels?type=pc&q=${encodeURIComponent(`${marker} Projector`)}`,
     );
-    await expect(page.getByText("No PCs found.")).toBeVisible();
+    await expect(page.getByText("No PCs match these filters.")).toBeVisible();
 
     await page
       .getByRole("navigation", { name: "Label type" })

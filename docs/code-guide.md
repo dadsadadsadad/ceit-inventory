@@ -14,6 +14,15 @@
 - `scripts/` - db checks, maintenance and test setup.
 - `tests/unit/` - vitest. `tests/e2e/` - public pages. `tests/launch/` - staff workflows on a separate test schema.
 
+## Shared pieces
+
+- Page titles: `PageHeader` (`src/app/components/page-header.tsx`) takes the title, description, back link and buttons.
+- Empty lists: `EmptyState`. Filter panels: `FilterForm` and `ClearFiltersButton`. Collapsible form groups: `FormSection`.
+- Reading form values in actions: `src/lib/form-fields.ts` (`requiredText`, `enumValue`, `requiredUuid`, `requiredEmail` and so on). Wrap actions in `formAction` so `FormError` messages reach the form.
+- Labels shown to people (statuses, item types, scan hints): `src/lib/labels.ts`, `src/lib/inventory-status.ts`, `src/lib/borrow-status.ts`.
+- Dates: `src/lib/manila-date.ts` for formatting, `src/lib/calendar.ts` for "YYYY-MM-DD" day strings. Money and report dates: `src/lib/reports/format.ts`.
+- Buttons and inputs: `primary-button`, `secondary-button`, `danger-button` and `field` already have their padding, size and corners. Add utilities only to change them, like `px-3 py-2` for a smaller button.
+
 ## Commands
 
 ```bash

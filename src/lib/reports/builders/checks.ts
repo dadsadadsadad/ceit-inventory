@@ -120,7 +120,7 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
           ]),
       {
         label: "Last check",
-        value: latest[0] ? formatReportDateTime(latest[0].lastCheckedAt) : "-",
+        value: latest[0] ? formatReportDateTime(latest[0].lastCheckedAt) : "Never",
       },
     ],
     charts: [
@@ -153,7 +153,7 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
         rows: roomList.map((room) => [
           room.name,
           room.pcs ? `${room.pcsChecked} of ${room.pcs}` : "No PCs",
-          room.others ? `${room.othersChecked} of ${room.others}` : "-",
+          room.others ? `${room.othersChecked} of ${room.others}` : "None",
           formatReportDateTime(room.last),
         ]),
         total: roomList.length,

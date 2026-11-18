@@ -96,7 +96,7 @@ export function BulkSelectionToggle({
           type="button"
           onClick={selectPage}
           disabled={allSelected}
-          className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50"
+          className="secondary-button px-3 py-2"
         >
           Select this page
         </button>
@@ -104,7 +104,7 @@ export function BulkSelectionToggle({
           type="button"
           onClick={() => setAllSelection(true)}
           disabled={!allItemIds.length || allSelected}
-          className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50"
+          className="secondary-button px-3 py-2"
           aria-label={`Select all ${allItemIds.length} matching inventory records`}
         >
           {allSelected
@@ -115,7 +115,7 @@ export function BulkSelectionToggle({
           type="button"
           onClick={() => setAllSelection(false)}
           disabled={!selectedCount}
-          className="secondary-button rounded-lg px-3 py-2 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50"
+          className="secondary-button px-3 py-2"
           aria-label={`Clear all ${selectedCount} selected inventory records`}
         >
           Clear selection

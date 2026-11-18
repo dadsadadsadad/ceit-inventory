@@ -1,8 +1,11 @@
-import Link from "next/link";
-import { cookies } from "next/headers";
 import { ItemCondition, ItemStatus } from "@prisma/client";
+import { cookies } from "next/headers";
+import Link from "next/link";
 
+import { EmptyState } from "@/app/components/empty-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
+import { PageHeader } from "@/app/components/page-header";
+
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum } from "@/lib/labels";
@@ -15,6 +18,7 @@ import { InventoryBulkActions } from "./inventory-bulk-actions";
 import { InventoryFilters } from "./inventory-filters";
 import {
   currentSort,
+  inventoryFilterParams,
   inventoryListSelect,
   inventoryOrderBy,
   inventoryViewCookie,
@@ -30,8 +34,6 @@ import {
 import { InventoryRecords } from "./inventory-records";
 import { InventoryRowNavigation } from "./inventory-row-navigation";
 import { InventoryTabs } from "./inventory-tabs";
-import { PackageSearch } from "lucide-react";
-import { EmptyState } from "@/app/components/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Inventory · CEIT Inventory" };
@@ -132,34 +134,25 @@ export default async function InventoryPage({
       <InventoryRowNavigation />
       {search.bulk === "updated" || search.bulk === "deleted" ? <ClearInventorySelection /> : null}
       <div className="page-inner space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="title text-3xl sm:text-4xl">Inventory</h1>
-            <p className="muted mt-2 max-w-2xl text-sm leading-6">All equipment and stock.</p>
-          </div>
-          {canManage ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/dashboard/inventory/labels"
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Print QR labels
-              </Link>
-              <Link
-                href="/dashboard/inventory/import"
-                className="secondary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Import file
-              </Link>
-              <Link
-                href="/dashboard/inventory/new"
-                className="primary-button rounded-lg px-4 py-2.5 text-center text-sm font-semibold"
-              >
-                Add item
-              </Link>
-            </div>
-          ) : null}
-        </header>
+        <PageHeader
+          title="Inventory"
+          description="All equipment and stock."
+          actions={
+            canManage ? (
+              <>
+                <Link href="/dashboard/inventory/labels" className="secondary-button">
+                  Print QR labels
+                </Link>
+                <Link href="/dashboard/inventory/import" className="secondary-button">
+                  Import file
+                </Link>
+                <Link href="/dashboard/inventory/new" className="primary-button">
+                  Add item
+                </Link>
+              </>
+            ) : null
+          }
+        />
 
         <InventoryTabs current="inventory" />
 
@@ -186,9 +179,20 @@ export default async function InventoryPage({
             Couldn&apos;t load the inventory.
           </div>
         ) : inventoryItems.length === 0 ? (
-          <EmptyState icon={PackageSearch} title="No items found.">
-            {canManage ? "Add an item or import a file." : "Try clearing a filter."}
-          </EmptyState>
+          inventoryFilterParams(search).toString() ? (
+            <EmptyState
+              title="No items match these filters."
+              action={
+                <Link href="/dashboard/inventory" className="accent-link font-semibold">
+                  Clear all filters
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState title="No items yet.">
+              Add items one at a time or import a spreadsheet.
+            </EmptyState>
+          )
         ) : (
           <InventoryFormContainer canManage={bulkMode}>
             {bulkMode ? (

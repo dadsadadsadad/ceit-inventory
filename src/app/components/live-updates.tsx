@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+
 import { liveUpdateScope } from "@/lib/live-update-scope";
 
 type Connection = "connecting" | "live" | "reconnecting" | "offline";

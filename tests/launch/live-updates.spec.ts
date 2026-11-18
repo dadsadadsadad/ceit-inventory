@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadEnvFile } from "node:process";
 import { randomUUID } from "node:crypto";
+import { loadEnvFile } from "node:process";
 import pg from "pg";
 
 loadEnvFile(".env.e2e.local");
@@ -111,7 +111,7 @@ test("maintenance changes appear optimistically, reconcile, and roll back failed
   });
   await card.getByRole("button", { name: "Save changes" }).click();
   try {
-    await expect(card.locator('[data-optimistic="true"]').first()).toContainText("Needs attention");
+    await expect(card.locator('[data-optimistic="true"]').first()).toContainText("Open");
   } finally {
     release();
   }

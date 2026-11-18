@@ -141,7 +141,7 @@ export function ItemPicker({
               onFocus={() => setOpen(true)}
               onBlur={() => window.setTimeout(() => setOpen(false), 150)}
               onKeyDown={onKeyDown}
-              className="field w-full rounded-lg py-2.5 pr-3 text-sm"
+              className="field w-full pr-3"
               placeholder="Search by name, tag, serial or room"
             />
           </span>

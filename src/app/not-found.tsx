@@ -9,10 +9,7 @@ export default function NotFound() {
           The link might be wrong or the item was deleted. If you scanned a label, try again or ask
           CEIT staff.
         </p>
-        <Link
-          href="/dashboard"
-          className="primary-button mt-6 inline-block rounded-lg px-4 py-2.5 text-sm font-semibold"
-        >
+        <Link href="/dashboard" className="primary-button mt-6 inline-block">
           Go to dashboard
         </Link>
       </section>
