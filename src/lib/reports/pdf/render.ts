@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, type PDFFont, type PDFImage, type PDFPage }
 import sharp from "sharp";
 
 import { ceitLogoSvg } from "@/lib/ceit-logo";
+import { plural } from "@/lib/plural";
 
 import { chartValue, hasChartData } from "../charts";
 import { formatReportDateTime } from "../format";
@@ -411,7 +412,7 @@ class Sheet {
       font: fonts.serif,
       color: pdfTheme.ink,
     });
-    const count = `${table.total.toLocaleString()} ${table.total === 1 ? "row" : "rows"}`;
+    const count = `${plural(table.total, "row")}`;
     this.page.drawText(count, {
       x: pageLayout.width - margin - fonts.regular.widthOfTextAtSize(count, 8),
       y: this.cursor - 10,

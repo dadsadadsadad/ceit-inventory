@@ -2,11 +2,9 @@ import "server-only";
 
 import { prisma } from "@/prisma";
 
-import { formatManilaDate } from "./manila-date";
 import { notifyStaff } from "./notifications";
+import { formatReportDateTime } from "./reports/format";
 import { lowStockLevelFor, stockLevel } from "./stock-level";
-
-const when = (date: Date) => formatManilaDate(date, { dateStyle: "medium", timeStyle: "short" });
 
 async function itemLabel(qrCode: string) {
   const item = await prisma.inventoryItem.findUnique({
@@ -42,8 +40,8 @@ export async function notifyBorrowRequest(
     lines: [
       item.line,
       `Borrower: ${request.borrowerName}`,
-      `${request.isReservation ? "Pickup" : "From"}: ${when(request.startsAt)}`,
-      `Return by: ${when(request.expectedReturnDate)}`,
+      `${request.isReservation ? "Pickup" : "From"}: ${formatReportDateTime(request.startsAt)}`,
+      `Return by: ${formatReportDateTime(request.expectedReturnDate)}`,
       `Purpose: ${request.purpose}`,
     ],
     link: "/dashboard/borrowing?status=REQUESTED",

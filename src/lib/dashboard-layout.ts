@@ -1,5 +1,7 @@
 // no server imports here, the dashboard editor uses it too
 
+export const maxDashboardNoteLength = 5_000;
+
 export const widgetSizes = [
   { id: "narrow", label: "Narrow", span: 3 },
   { id: "normal", label: "Normal", span: 4 },
@@ -12,7 +14,7 @@ export const widgetSizes = [
 export type WidgetSize = (typeof widgetSizes)[number]["id"];
 export type WidgetZone = "main" | "side";
 
-export const dashboardWidgets = [
+const dashboardWidgets = [
   {
     id: "metrics",
     label: "Headline numbers",
@@ -234,7 +236,7 @@ export function widgetSpan(size: WidgetSize) {
   return widgetSizes.find((entry) => entry.id === size)?.span ?? 12;
 }
 
-export function defaultLayout(): WidgetSetting[] {
+function defaultLayout(): WidgetSetting[] {
   return dashboardWidgets.map(({ id, visible, zone, size }) => ({ id, visible, zone, size }));
 }
 

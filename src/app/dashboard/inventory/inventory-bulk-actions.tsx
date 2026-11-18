@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { SubmitButton } from "@/app/components/submit-button";
 
 import { maxLabelCount } from "@/lib/label-sheet";
+import { plural } from "@/lib/plural";
 
 import {
   addSelectionChangeListener,
@@ -72,7 +73,7 @@ export function InventoryBulkActions({
     return null;
   }
 
-  const countLabel = `${selectedIds.length} item${selectedIds.length === 1 ? "" : "s"} selected`;
+  const countLabel = `${plural(selectedIds.length, "item")} selected`;
   const confirmationWord = action === "delete" ? "DELETE" : "RETIRE";
   const actionDetails =
     action === "location"
@@ -84,7 +85,7 @@ export function InventoryBulkActions({
           : action === "inspect"
             ? "Mark the selected items as checked today."
             : action === "delete"
-              ? "Delete the selected items. Items with borrowing or maintenance history are skipped."
+              ? "Delete the selected items. Items with borrowing or repair history can't be deleted."
               : "Retire the selected items. Their history is kept.";
 
   return (

@@ -78,7 +78,7 @@ Admins can do everything. Faculty staff can do everything except manage accounts
 
 ## Borrower data
 
-Public forms are rate limited. Borrower names, student numbers and contact numbers are removed from finished requests after `BORROWER_DATA_RETENTION_DAYS`. This runs when staff open the dashboard, or with `npm run db:purge-borrower-data`.
+Public forms are rate limited. Borrower names, student numbers and contact numbers are removed from finished requests after `BORROWER_DATA_RETENTION_DAYS`. This runs when staff open the dashboard, in the daily cron (once `CRON_SECRET` is set), or with `npm run db:purge-borrower-data`.
 
 ## Tests
 

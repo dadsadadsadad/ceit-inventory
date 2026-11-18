@@ -2,6 +2,7 @@
 // days are "YYYY-MM-DD" in manila time, like the calendar
 
 import { daysBetween } from "./calendar";
+import { plural } from "./plural";
 
 export const intervalChoices = [
   { days: 7, label: "Every week" },
@@ -19,8 +20,7 @@ export const dueSoonDays = 7;
 
 export function intervalLabel(days: number) {
   return (
-    intervalChoices.find((choice) => choice.days === days)?.label ??
-    `Every ${days} ${days === 1 ? "day" : "days"}`
+    intervalChoices.find((choice) => choice.days === days)?.label ?? `Every ${plural(days, "day")}`
   );
 }
 
@@ -35,7 +35,7 @@ export function planDue(nextDueOn: string, today: string): PlanDue {
   const days = daysBetween(today, nextDueOn);
   if (days < 0) {
     const late = -days;
-    return { state: "overdue", days, label: `${late} ${late === 1 ? "day" : "days"} overdue` };
+    return { state: "overdue", days, label: `${plural(late, "day")} overdue` };
   }
   if (days === 0) {
     return { state: "today", days, label: "Due today" };

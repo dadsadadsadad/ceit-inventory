@@ -13,11 +13,13 @@ import { SubmitButton } from "@/app/components/submit-button";
 import { isUuid } from "@/lib/ids";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { maintenanceStatusLabel } from "@/lib/labels";
+import { humanizeEnum, maintenanceStatusLabel } from "@/lib/labels";
 import { countDuePlans } from "@/lib/maintenance-plan-queries";
-import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
+import { manilaCalendarDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { maintenanceSearchWhere } from "@/lib/record-search";
 import { lenientDateRange, reportDateFilter } from "@/lib/report-export-filters";
+import { formatReportDay } from "@/lib/reports/format";
 import { firstParam, pageParam } from "@/lib/search-params";
 import { searchTerms } from "@/lib/search-terms";
 import { prisma } from "@/prisma";
@@ -49,14 +51,6 @@ const resolutionItemStatuses = [
   ItemStatus.NOT_TESTED,
   ItemStatus.DEFECTIVE,
 ];
-
-function priorityLabel(priority: MaintenancePriority) {
-  return priority.charAt(0) + priority.slice(1).toLowerCase();
-}
-
-function formatDate(value: Date) {
-  return formatManilaDate(value, { day: "numeric", month: "short", year: "numeric" });
-}
 
 export default async function MaintenancePage({
   searchParams,
@@ -261,7 +255,7 @@ export default async function MaintenancePage({
                       >
                         {Object.values(MaintenancePriority).map((priority) => (
                           <option key={priority} value={priority}>
-                            {priorityLabel(priority)}
+                            {humanizeEnum(priority)}
                           </option>
                         ))}
                       </select>
@@ -317,7 +311,7 @@ export default async function MaintenancePage({
               <label>
                 <span className="field-label">Source</span>
                 <select name="source" defaultValue={source ?? ""} className="field mt-2 block">
-                  <option value="">All reports</option>
+                  <option value="">Any source</option>
                   <option value="QR">QR issue reports</option>
                   <option value="STAFF">Staff reports</option>
                 </select>
@@ -325,7 +319,7 @@ export default async function MaintenancePage({
               <label>
                 <span className="field-label">Status</span>
                 <select name="status" defaultValue={status ?? ""} className="field mt-2">
-                  <option value="">All requests</option>
+                  <option value="">Any status</option>
                   {Object.values(MaintenanceStatus).map((value) => (
                     <option key={value} value={value}>
                       {maintenanceStatusLabel(value)}
@@ -339,7 +333,7 @@ export default async function MaintenancePage({
                   <option value="">Any priority</option>
                   {Object.values(MaintenancePriority).map((value) => (
                     <option key={value} value={value}>
-                      {priorityLabel(value)}
+                      {humanizeEnum(value)}
                     </option>
                   ))}
                 </select>
@@ -376,10 +370,10 @@ export default async function MaintenancePage({
               </div>
             </FilterForm>
 
-            <section className="space-y-4" aria-label="Maintenance requests">
+            <section className="space-y-4" aria-label="Repairs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="muted text-sm">
-                  {count} request{count === 1 ? "" : "s"}
+                  {plural(count, "repair")}
                   {filterItem ? (
                     <>
                       {" "}
@@ -391,7 +385,7 @@ export default async function MaintenancePage({
                 </p>
                 {selectedItem ? (
                   <Link href="/dashboard/maintenance" className="accent-link text-sm font-semibold">
-                    Show all requests
+                    Show all repairs
                   </Link>
                 ) : null}
               </div>
@@ -415,7 +409,7 @@ export default async function MaintenancePage({
                             data-priority={ticket.priority}
                           >
                             <OptimisticText entity={`ticket:${ticket.id}`} field="priority">
-                              {priorityLabel(ticket.priority)}
+                              {humanizeEnum(ticket.priority)}
                             </OptimisticText>{" "}
                             priority
                           </span>
@@ -439,14 +433,14 @@ export default async function MaintenancePage({
                           {ticket.description}
                         </p>
                         <p className="muted mt-3 text-xs">
-                          Reported {formatDate(ticket.openedAt)}
+                          Reported {formatReportDay(ticket.openedAt)}
                           {ticket.source === "QR"
                             ? `${ticket.reportedByName ? ` by ${ticket.reportedByName}` : ""} through a QR code`
                             : ` by ${ticket.reportedByName ?? "Staff"}`}
                         </p>
                         {ticket.resolvedAt ? (
                           <p className="muted mt-1 text-xs">
-                            Resolved {formatDate(ticket.resolvedAt)}
+                            Resolved {formatReportDay(ticket.resolvedAt)}
                           </p>
                         ) : null}
                         {ticket.resolutionNotes ? (
@@ -456,7 +450,7 @@ export default async function MaintenancePage({
                         ) : null}
                       </div>
                       <details className="section-disclosure min-w-0">
-                        <summary className="secondary-button">Update request</summary>
+                        <summary className="secondary-button">Update repair</summary>
                         <FeedbackForm
                           action={updateMaintenanceTicket}
                           revision={ticket.updatedAt.toISOString()}
@@ -487,7 +481,7 @@ export default async function MaintenancePage({
                             >
                               {Object.values(MaintenancePriority).map((value) => (
                                 <option key={value} value={value}>
-                                  {priorityLabel(value)}
+                                  {humanizeEnum(value)}
                                 </option>
                               ))}
                             </select>

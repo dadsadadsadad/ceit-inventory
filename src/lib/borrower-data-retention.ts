@@ -2,14 +2,16 @@ import "server-only";
 
 import { BorrowStatus } from "@prisma/client";
 
-import { borrowerDataRetentionDays, retentionEndsAt } from "@/lib/borrower-retention-policy";
 import { prisma } from "@/prisma";
+
+import { borrowerDataRetentionDays, retentionEndsAt } from "./borrower-retention-policy";
+import { hourMs } from "./manila-date";
 
 export function borrowerDataExpiresAt(now = new Date()) {
   return retentionEndsAt(now, borrowerDataRetentionDays(process.env.BORROWER_DATA_RETENTION_DAYS));
 }
 
-const purgeIntervalMs = 6 * 60 * 60 * 1000;
+const purgeIntervalMs = 6 * hourMs;
 let lastPurgeStartedAt = 0;
 
 export async function purgeExpiredBorrowerData(now = new Date()) {
@@ -30,7 +32,7 @@ export async function purgeExpiredBorrowerData(now = new Date()) {
   });
 }
 
-// vercel has no cron, so this runs now and then when the dashboard loads
+// runs every few hours when the dashboard loads, the daily cron runs it too once CRON_SECRET is set
 export async function purgeExpiredBorrowerDataIfDue(now = new Date()) {
   if (now.getTime() - lastPurgeStartedAt < purgeIntervalMs) {
     return;

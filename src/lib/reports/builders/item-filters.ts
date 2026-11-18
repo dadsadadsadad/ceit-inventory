@@ -1,13 +1,12 @@
 import { ItemType, type Prisma } from "@prisma/client";
 
 import { inspectionIntervalDays } from "@/lib/inventory-attention";
+import { dayMs } from "@/lib/manila-date";
 import type { MissingDetail, ReportExportFilters } from "@/lib/report-export-filters";
 import { reportDateFilter } from "@/lib/report-export-filters";
 
 import { dateRangeChip, formatPesoShort } from "../format";
 import { incompletePcWhere } from "./pcs";
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 export const missingDetailLabels: Record<MissingDetail, string> = {
   price: "No purchase price",

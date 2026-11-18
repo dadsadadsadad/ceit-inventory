@@ -1,5 +1,6 @@
-import { dayCount, dayMs, defaultBorrowPolicy, hourMs, type BorrowPolicy } from "./borrow-policy";
-import { manilaCalendarDate } from "./manila-date";
+import { defaultBorrowPolicy, type BorrowPolicy } from "./borrow-policy";
+import { dayMs, hourMs, manilaCalendarDate } from "./manila-date";
+import { plural } from "./plural";
 
 export type ScheduledLoan = {
   startsAt: Date;
@@ -43,12 +44,12 @@ export function validateBorrowSchedule(
   }
   if (isReservation && startsAt.getTime() > now.getTime() + policy.maxAdvanceDays * dayMs) {
     throw new Error(
-      `Reservations can only be made up to ${dayCount(policy.maxAdvanceDays)} ahead.`,
+      `Reservations can only be made up to ${plural(policy.maxAdvanceDays, "day")} ahead.`,
     );
   }
   if (endsAt.getTime() - startsAt.getTime() > policy.maxLoanDays * dayMs) {
     throw new Error(
-      `You can borrow for at most ${dayCount(policy.maxLoanDays)}. Pick an earlier return time.`,
+      `You can borrow for at most ${plural(policy.maxLoanDays, "day")}. Pick an earlier return time.`,
     );
   }
 }

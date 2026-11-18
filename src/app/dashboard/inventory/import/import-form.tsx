@@ -4,6 +4,8 @@ import { useActionState, useRef, useState } from "react";
 
 import { FormSection } from "@/app/components/form-section";
 
+import { plural } from "@/lib/plural";
+
 import { importInventory, type ImportResult } from "./actions";
 
 const initialImportResult: ImportResult = {
@@ -16,10 +18,6 @@ const initialImportResult: ImportResult = {
   skipped: 0,
   warnings: [],
 };
-
-function rowsText(count: number) {
-  return `${count.toLocaleString()} ${count === 1 ? "row" : "rows"}`;
-}
 
 export function ImportForm() {
   const preserveFields = useRef(false);
@@ -227,11 +225,11 @@ export function ImportForm() {
         >
           <strong>
             {result.previewed
-              ? `${rowsText(result.imported)} ${result.imported === 1 ? "looks" : "look"} good`
-              : `${rowsText(result.imported)} imported`}
+              ? `${plural(result.imported, "row looks", "rows look")} good`
+              : `${plural(result.imported, "row")} imported`}
           </strong>
           {result.records !== result.imported
-            ? ` · ${result.records.toLocaleString()} items ${result.previewed ? "would be created" : "created"}`
+            ? ` · ${plural(result.records, "item")} ${result.previewed ? "would be created" : "created"}`
             : ""}
           {result.previewed ? " · nothing saved yet" : ""}
           {result.skipped ? ` · ${result.skipped.toLocaleString()} skipped` : ""}

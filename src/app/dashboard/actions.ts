@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import { auditEventData } from "@/lib/audit-event";
+import { maxDashboardNoteLength } from "@/lib/dashboard-layout";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
 
 const sharedDashboardNoteScope = "shared-dashboard";
-const maxDashboardNoteLength = 5_000;
 
 function dashboardNoteContent(formData: FormData) {
   const value = formData.get("content");

@@ -1,15 +1,14 @@
 import { AuditAction, Prisma } from "@prisma/client";
 
-import { manilaDateText, manilaDayLabel } from "@/lib/manila-date";
+import { stripControlCharacters } from "./clean-text";
+import { manilaDateText, manilaDayLabel } from "./manila-date";
+import { personName } from "./person";
 import {
   exportPeriods,
   parseReportExportFilters,
   type ExportPeriod,
-} from "@/lib/report-export-filters";
-import { everyTermMatches, searchTerms } from "@/lib/search-terms";
-
-import { stripControlCharacters } from "./clean-text";
-import { personName } from "./person";
+} from "./report-export-filters";
+import { everyTermMatches, searchTerms } from "./search-terms";
 
 export const auditActions = Object.values(AuditAction);
 
@@ -35,7 +34,7 @@ export const auditViews = [
 ] as const;
 export type AuditView = (typeof auditViews)[number];
 
-export function isAuditView(value: string | null | undefined): value is AuditView {
+function isAuditView(value: string | null | undefined): value is AuditView {
   return auditViews.includes(value as AuditView);
 }
 
@@ -155,7 +154,7 @@ const nonInventoryEntities = [
 ];
 
 // non-nullable columns only so NOT doesn't drop rows with nulls
-export function routineAuditWhere(): Prisma.InventoryAuditWhereInput {
+function routineAuditWhere(): Prisma.InventoryAuditWhereInput {
   return {
     OR: [{ action: { in: routineActions } }, { summary: singleLabelPrintSummary }],
   };
@@ -312,7 +311,7 @@ export function auditSubjectLabel(
   return event.entityLabel?.trim() || null;
 }
 
-export function auditMetadata(event: Pick<AuditTrailEvent, "metadata">): Prisma.JsonObject {
+function auditMetadata(event: Pick<AuditTrailEvent, "metadata">): Prisma.JsonObject {
   const metadata = event.metadata;
   return metadata && typeof metadata === "object" && !Array.isArray(metadata)
     ? (metadata as Prisma.JsonObject)

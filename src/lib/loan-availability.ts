@@ -7,7 +7,7 @@ import { borrowPolicyFromEnvironment } from "./borrow-policy";
 import { availableScheduledQuantity } from "./borrow-schedule";
 import { FormError } from "./form-action";
 
-export const activeLoanStatuses = [
+const activeLoanStatuses = [
   BorrowStatus.REQUESTED,
   BorrowStatus.RESERVED,
   BorrowStatus.BORROWED,

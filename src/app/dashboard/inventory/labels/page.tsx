@@ -24,6 +24,7 @@ import {
 } from "@/lib/label-sheet";
 import { labelScanHint } from "@/lib/labels";
 import { defaultPcLabelSize, pcLabelSizeOf, pcLabelSizes } from "@/lib/pc-label";
+import { plural } from "@/lib/plural";
 import { qrWithLogo } from "@/lib/qr-image";
 import { firstParam, pageParam, textParam } from "@/lib/search-params";
 import { everyTermMatches, searchTerms } from "@/lib/search-terms";
@@ -244,7 +245,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
             className="notice notice-success no-print rounded-lg px-5 py-4 text-sm"
             role="status"
           >
-            {created} item{created === 1 ? "" : "s"} created. Their labels are selected below.
+            {plural(created, "item")} created. Their labels are selected below.
           </div>
         ) : null}
 
@@ -381,7 +382,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
           <section aria-label="Label preview" className="space-y-3">
             <h2 className="no-print text-lg font-semibold">Preview</h2>
             <p className="muted no-print text-sm">
-              {labels.length} label{labels.length === 1 ? "" : "s"} ·{" "}
+              {plural(labels.length, "label")} ·{" "}
               {pcMode
                 ? pcLabelSizes[pcSize].name.toLowerCase()
                 : `${labelLayouts[layout].name.split(" ·")[0]} code`}{" "}

@@ -39,7 +39,7 @@ export default async function LoginPage({
                 .
               </span>
             </strong>
-            <span className="brand-caption text-xs">Inventory workspace</span>
+            <span className="brand-caption text-xs">Inventory</span>
           </div>
         </div>
         <div className="max-w-xl">
@@ -64,7 +64,7 @@ export default async function LoginPage({
                 .
               </span>
             </strong>
-            <span className="brand-caption">Inventory workspace</span>
+            <span className="brand-caption">Inventory</span>
           </div>
         </div>
         <div className="card w-full max-w-md rounded-lg p-6 sm:p-8">

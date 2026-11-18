@@ -35,8 +35,8 @@ export function RecordLifecycle({ item }: { item: ItemRecord }) {
             Permanently delete this item
           </summary>
           <p className="mt-2 text-xs leading-5">
-            Deletes the item, its PC details, photos and software. Items with borrowing or
-            maintenance history can&apos;t be deleted.
+            Deletes the item, its PC details, photos and software. Items with borrowing or repair
+            history can&apos;t be deleted.
           </p>
           <FeedbackForm action={deleteInventoryItem} className="mt-3 space-y-3">
             <input type="hidden" name="id" value={item.id} />

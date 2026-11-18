@@ -1,8 +1,8 @@
 import "server-only";
 
-import { stripControlCharacters } from "@/lib/clean-text";
-import { FormError } from "@/lib/form-action";
-import { isUuid } from "@/lib/ids";
+import { stripControlCharacters } from "./clean-text";
+import { FormError } from "./form-action";
+import { isUuid } from "./ids";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const usernamePattern = /^[a-z0-9._-]{3,32}$/;

@@ -2,6 +2,8 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { OptimisticText } from "@/app/components/optimistic-state";
 import { SubmitButton } from "@/app/components/submit-button";
 
+import { plural } from "@/lib/plural";
+
 import { deleteCategory, setCategoryActive, updateCategory } from "../actions";
 import { TagCodeInput } from "./tag-code-input";
 
@@ -40,9 +42,7 @@ export function CategoryEditor({
           >
             {category.assetTagCode ?? "No code"}
           </span>
-          <span className="muted">
-            {category._count.items} record{category._count.items === 1 ? "" : "s"}
-          </span>
+          <span className="muted">{plural(category._count.items, "record")}</span>
           {!category.isActive ? (
             <span className="status-pill rounded-md px-2 py-1 text-xs font-semibold">Inactive</span>
           ) : null}
@@ -122,7 +122,7 @@ export function CategoryEditor({
         </div>
         <p className="muted mt-2 text-xs">
           {category._count.items > 0
-            ? `This category has ${category._count.items} linked inventory record${category._count.items === 1 ? "" : "s"} so it can't be deleted.`
+            ? `This category has ${plural(category._count.items, "linked inventory record")} so it can't be deleted.`
             : "Only categories with no items can be deleted."}
         </p>
       </FeedbackForm>

@@ -8,7 +8,7 @@ import {
   canBorrowInventoryStatus,
   usesIndividualAssetCheckout,
 } from "@/lib/borrow-availability";
-import { borrowPolicyFromEnvironment, dayCount, dayMs } from "@/lib/borrow-policy";
+import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, parseManilaDateTime } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
 import { borrowerDataExpiresAt } from "@/lib/borrower-data-retention";
@@ -17,8 +17,10 @@ import { FormError, formAction } from "@/lib/form-action";
 import { requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { checkLoanAvailability, checkLoanExtension } from "@/lib/loan-availability";
-import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
+import { dayMs, formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
+import { formatReportDateTime } from "@/lib/reports/format";
 
 const maxStaffNoteLength = 2_000;
 
@@ -34,10 +36,6 @@ function staffNotes(formData: FormData) {
     );
   }
   return value || null;
-}
-
-function unitLabel(quantity: number) {
-  return quantity === 1 ? "unit" : "units";
 }
 
 export async function markBorrowed(formData: FormData) {
@@ -102,7 +100,7 @@ export async function markBorrowed(formData: FormData) {
       }
       if (request.inventoryItem.quantity < request.requestedQuantity) {
         throw new FormError(
-          `Only ${request.inventoryItem.quantity} ${unitLabel(request.inventoryItem.quantity)} of this item are currently available.`,
+          `Only ${plural(request.inventoryItem.quantity, "unit")} of this item ${request.inventoryItem.quantity === 1 ? "is" : "are"} available right now.`,
         );
       }
 
@@ -149,7 +147,7 @@ export async function markBorrowed(formData: FormData) {
           action: AuditAction.BORROWED,
           summary: individualAssetCheckout
             ? "Checked out."
-            : `Checked out (${request.requestedQuantity} ${unitLabel(request.requestedQuantity)}).`,
+            : `Checked out (${plural(request.requestedQuantity, "unit")}).`,
           actorId: actor.id,
           actorName: auditActorName(actor),
           entityId: request.id,
@@ -285,7 +283,7 @@ export async function returnBorrowRequest(formData: FormData) {
             ? restoredIndividualStatus
               ? "Returned."
               : "Returned. Status was left as is."
-            : `Returned (${request.requestedQuantity} ${unitLabel(request.requestedQuantity)}).`,
+            : `Returned (${plural(request.requestedQuantity, "unit")}).`,
           actorId: actor.id,
           actorName: auditActorName(actor),
           entityId: request.id,
@@ -422,7 +420,7 @@ export async function extendBorrowRequest(formData: FormData) {
     if (newReturn <= now) {
       throw new FormError("Choose a return time in the future.");
     }
-    if (newReturn.getTime() > now.getTime() + 366 * 24 * 60 * 60 * 1000) {
+    if (newReturn.getTime() > now.getTime() + 366 * dayMs) {
       throw new FormError("Choose a return time within the next year.");
     }
 
@@ -445,7 +443,7 @@ export async function extendBorrowRequest(formData: FormData) {
       const policy = borrowPolicyFromEnvironment();
       if (newReturn.getTime() - request.startsAt.getTime() > policy.maxTotalLoanDays * dayMs) {
         throw new FormError(
-          `A loan can run for at most ${dayCount(policy.maxTotalLoanDays)} in total. Pick an earlier return time.`,
+          `A loan can run for at most ${plural(policy.maxTotalLoanDays, "day")} in total. Pick an earlier return time.`,
         );
       }
       if (newReturn > request.expectedReturnDate) {
@@ -476,7 +474,7 @@ export async function extendBorrowRequest(formData: FormData) {
         data: {
           itemId: request.inventoryItemId,
           action: AuditAction.UPDATED,
-          summary: `${keepsOnLoan ? "Kept on loan, return" : "Return"} time changed to ${formatManilaDate(newReturn, { dateStyle: "medium", timeStyle: "short" })}.`,
+          summary: `${keepsOnLoan ? "Kept on loan, return" : "Return"} time changed to ${formatReportDateTime(newReturn)}.`,
           actorId: actor.id,
           actorName: auditActorName(actor),
           entityId: id,

@@ -13,7 +13,9 @@ import {
   planScopeLabel,
   shortDay,
 } from "@/lib/maintenance-plans";
-import { formatManilaDate } from "@/lib/manila-date";
+import { dayMs } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
+import { formatReportDay } from "@/lib/reports/format";
 import { prisma } from "@/prisma";
 
 import {
@@ -24,10 +26,6 @@ import {
   updateMaintenancePlan,
 } from "./plan-actions";
 import { PlanFields } from "./plan-fields";
-
-function doneDate(value: Date) {
-  return formatManilaDate(value, { day: "numeric", month: "short", year: "numeric" });
-}
 
 function scopeHref(plan: {
   categoryId: string | null;
@@ -87,8 +85,7 @@ export async function PreventiveView({
     : null;
   const lastMonth = plans.reduce(
     (sum, plan) =>
-      sum +
-      plan.logs.filter((log) => log.doneAt.getTime() > now.getTime() - 30 * 86_400_000).length,
+      sum + plan.logs.filter((log) => log.doneAt.getTime() > now.getTime() - 30 * dayMs).length,
     0,
   );
 
@@ -184,8 +181,7 @@ export async function PreventiveView({
                       href={scopeHref(plan)}
                       className="accent-link mt-1 inline-block text-sm font-semibold"
                     >
-                      {planScopeLabel(plan)} · {plan.itemCount.toLocaleString()}{" "}
-                      {plan.itemCount === 1 ? "item" : "items"}
+                      {planScopeLabel(plan)} · {plural(plan.itemCount, "item")}
                     </Link>
                     {plan.notes ? (
                       <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6">
@@ -194,7 +190,7 @@ export async function PreventiveView({
                     ) : null}
                     <p className="muted mt-3 text-xs">
                       {plan.lastDoneAt
-                        ? `Last done ${doneDate(plan.lastDoneAt)}${plan.lastDoneByName ? ` by ${plan.lastDoneByName}` : ""}`
+                        ? `Last done ${formatReportDay(plan.lastDoneAt)}${plan.lastDoneByName ? ` by ${plan.lastDoneByName}` : ""}`
                         : "Not done yet"}
                       {plan.isActive && dueState.state !== "later"
                         ? ` · Next due ${shortDay(plan.nextDue)}`
@@ -208,11 +204,10 @@ export async function PreventiveView({
                         <ol className="mt-2 space-y-2">
                           {plan.logs.map((log) => (
                             <li key={log.id} className="divider border-l pl-3 text-sm">
-                              <span className="font-semibold">{doneDate(log.doneAt)}</span>
+                              <span className="font-semibold">{formatReportDay(log.doneAt)}</span>
                               <span className="muted">
                                 {" "}
-                                · {log.doneByName ?? "Staff"} · {log.itemCount}{" "}
-                                {log.itemCount === 1 ? "item" : "items"}
+                                · {log.doneByName ?? "Staff"} · {plural(log.itemCount, "item")}
                               </span>
                               {log.notes ? (
                                 <span className="mt-0.5 block whitespace-pre-wrap">
@@ -245,7 +240,7 @@ export async function PreventiveView({
                         </label>
                         <SubmitButton
                           pendingLabel="Saving..."
-                          className={`${isDue ? "primary-button" : "secondary-button"} `}
+                          className={isDue ? "primary-button" : "secondary-button"}
                         >
                           Mark done
                         </SubmitButton>

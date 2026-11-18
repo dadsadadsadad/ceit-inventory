@@ -5,7 +5,8 @@ import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, manilaDateTimeInput } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
 import { reminderMessage } from "@/lib/loan-due";
-import { formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
+import { formatManilaDate, hourMs, manilaCalendarDate } from "@/lib/manila-date";
+import { formatReportDateTime } from "@/lib/reports/format";
 
 import {
   approveReservation,
@@ -15,11 +16,8 @@ import {
   markBorrowed,
   returnBorrowRequest,
 } from "./actions";
-import { formatDateTime } from "./borrowing-details";
 import { isOverdue, type BorrowingRecord } from "./borrowing-query";
 import { ReminderControls } from "./reminder-controls";
-
-const hoursMs = 60 * 60 * 1000;
 
 function IdCheck({ id }: { id: string }) {
   return (
@@ -157,10 +155,10 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
     request.status === borrowStatus.RETURN_REQUESTED
   ) {
     const suggestedReturn = new Date(
-      Math.max(request.expectedReturnDate.getTime(), now.getTime()) + 24 * hoursMs,
+      Math.max(request.expectedReturnDate.getTime(), now.getTime()) + 24 * hourMs,
     );
     // show the reminder from a day before it's due
-    const dueSoon = request.expectedReturnDate.getTime() - now.getTime() < 24 * hoursMs;
+    const dueSoon = request.expectedReturnDate.getTime() - now.getTime() < 24 * hourMs;
     return (
       <div className="request-actions">
         <FeedbackForm
@@ -190,7 +188,7 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             requestId={request.id}
             contact={request.contact}
             remindedLabel={
-              request.remindedAt ? `reminded ${formatDateTime(request.remindedAt)}` : null
+              request.remindedAt ? `reminded ${formatReportDateTime(request.remindedAt)}` : null
             }
             message={reminderMessage({
               borrowerName: request.borrowerName,

@@ -1,13 +1,15 @@
-import { ItemStatus, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
+import { inServiceWhere } from "@/lib/inventory-attention";
+import { dayMs, manilaDateText } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { inventoryWhere } from "@/lib/record-search";
 import { prisma } from "@/prisma";
 
-import { chips, formatLastChecked, formatReportDateTime, plural } from "../format";
+import { chips, formatLastChecked, formatReportDateTime } from "../format";
 import type { ReportModel } from "../model";
 import { filterNames, type BuilderContext } from "./shared";
 
-const dayMs = 24 * 60 * 60 * 1000;
 const defaultWindow = 30;
 
 type Room = {
@@ -30,7 +32,7 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
   const where: Prisma.InventoryItemWhereInput = {
     AND: [
       inventoryWhere({ location: filters.locationId, q: filters.query }),
-      { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } },
+      inServiceWhere,
       ...(filters.pcOnly ? [{ isComputer: true }] : []),
     ],
   };
@@ -97,6 +99,8 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
       filters.pcOnly && "PCs only",
     ),
     generatedAt: now,
+    // the window always shows, it only counts as a filter when picked
+    narrowed: Boolean(filters.query || filters.locationId || filters.within || filters.pcOnly),
     metrics: [
       {
         label: "PCs checked",
@@ -153,7 +157,7 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
         rows: roomList.map((room) => [
           room.name,
           room.pcs ? `${room.pcsChecked} of ${room.pcs}` : "No PCs",
-          room.others ? `${room.othersChecked} of ${room.others}` : "None",
+          room.others ? `${room.othersChecked} of ${room.others}` : "No other equipment",
           formatReportDateTime(room.last),
         ]),
         total: roomList.length,
@@ -199,7 +203,7 @@ export async function buildChecksReport(context: BuilderContext): Promise<Report
         item.name,
         item.location.name,
         item.isComputer ? "Yes" : "No",
-        item.lastCheckedAt,
+        item.lastCheckedAt ? manilaDateText(item.lastCheckedAt) : "",
         checked(item.lastCheckedAt) ? "Yes" : "No",
       ]),
     ],

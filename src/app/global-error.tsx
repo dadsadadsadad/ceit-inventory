@@ -62,7 +62,7 @@ export default function GlobalError({
               margin: "1.4rem 0 0",
             }}
           >
-            CEIT Inventory is down
+            CEIT Inventory didn&apos;t load
           </h1>
           <p style={{ color: "#665e50", lineHeight: 1.65, margin: "1rem 0 0" }}>
             Try again in a bit. If it keeps happening, tell an admin.

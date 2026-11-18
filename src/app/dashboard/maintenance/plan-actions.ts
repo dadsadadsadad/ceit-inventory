@@ -11,6 +11,7 @@ import { requireWriteAccess } from "@/lib/inventory-auth";
 import { planItemsWhere } from "@/lib/maintenance-plan-queries";
 import { intervalLabel, maxIntervalDays } from "@/lib/maintenance-plans";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
 
@@ -177,7 +178,7 @@ export async function completeMaintenancePlan(formData: FormData) {
           actor,
           entity: { id: plan.id, itemId: plan.itemId, label: plan.title, type: "maintenance-plan" },
           metadata: { itemCount: ids.length, notes, transition: "DONE" },
-          summary: `Preventive maintenance done: ${plan.title} (${ids.length} ${ids.length === 1 ? "item" : "items"}).`,
+          summary: `Preventive maintenance done: ${plan.title} (${plural(ids.length, "item")}).`,
         }),
       });
       return plan.itemId;

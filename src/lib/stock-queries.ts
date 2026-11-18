@@ -1,17 +1,16 @@
 import "server-only";
 
-import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
+import { ItemType, type Prisma } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
+import { outOfServiceStatuses } from "./inventory-attention";
 import { defaultLowStockThreshold } from "./stock-level";
-
-const inUse = { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] };
 
 export function lowStockWhere(): Prisma.InventoryItemWhereInput {
   return {
     itemType: ItemType.SUPPLY,
-    status: inUse,
+    status: { notIn: outOfServiceStatuses },
     OR: [
       { lowStockThreshold: null, quantity: { lte: defaultLowStockThreshold } },
       {
@@ -23,5 +22,9 @@ export function lowStockWhere(): Prisma.InventoryItemWhereInput {
 }
 
 export function outOfStockWhere(): Prisma.InventoryItemWhereInput {
-  return { itemType: ItemType.SUPPLY, status: inUse, quantity: { lte: 0 } };
+  return {
+    itemType: ItemType.SUPPLY,
+    status: { notIn: outOfServiceStatuses },
+    quantity: { lte: 0 },
+  };
 }

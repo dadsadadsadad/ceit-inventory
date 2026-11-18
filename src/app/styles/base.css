@@ -157,7 +157,7 @@ input[type="radio"] {
   border-color: var(--border);
 }
 
-.page :is(.overflow-x-auto, .overflow-auto) {
+.page .overflow-x-auto {
   scrollbar-color: color-mix(in srgb, var(--foreground) 28%, transparent) transparent;
   scrollbar-width: thin;
 }

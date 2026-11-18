@@ -9,6 +9,7 @@ import {
   type AuditTrailFilters,
 } from "@/lib/audit-trail";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
+import { plural } from "@/lib/plural";
 import { firstParam, pageParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
@@ -129,7 +130,7 @@ export default async function AuditTrailPage({
           <section className="card overflow-hidden rounded-lg" aria-label="Audit events">
             <div className="divider flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
               <p className="muted text-sm">
-                {totalRecords.toLocaleString()} event{totalRecords === 1 ? "" : "s"}
+                {plural(totalRecords, "event")}
                 {totalPages > 1 ? ` · Page ${currentPage} of ${totalPages}` : ""}
               </p>
             </div>

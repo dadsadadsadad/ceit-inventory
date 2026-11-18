@@ -3,6 +3,8 @@ import { BorrowStatus, ItemType, type Prisma } from "@prisma/client";
 import { borrowableInventoryStatuses } from "@/lib/borrow-availability";
 import { borrowStatusLabel } from "@/lib/borrow-status";
 import { dueTodayWhere } from "@/lib/loan-due";
+import { dayMs } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { borrowSearchWhere } from "@/lib/record-search";
 import {
   borrowingReportDateWhere,
@@ -13,11 +15,10 @@ import {
 import { prisma } from "@/prisma";
 
 import { countChart, monthChart } from "../charts";
-import { chips, dateRangeChip, formatPeso, formatReportDateTime, plural } from "../format";
+import { chips, dateRangeChip, formatPeso, formatReportDateTime } from "../format";
 import type { ReportChartTone, ReportModel } from "../model";
 import { loadCapped, monthlyCounts, namedItemCounts, type BuilderContext } from "./shared";
 
-const dayMs = 24 * 60 * 60 * 1000;
 const activeStatuses: BorrowStatus[] = [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED];
 
 type Request = {
@@ -200,7 +201,7 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
         value: finished.length
           ? `${Math.round(((finished.length - late) / finished.length) * 100)}%`
           : "-",
-        note: finished.length ? `${plural(late, "late return")}` : "no returns yet",
+        note: finished.length ? plural(late, "late return") : "no returns yet",
         tone: late ? "alert" : undefined,
       },
       {

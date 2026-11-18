@@ -1,4 +1,4 @@
-export const inventoryQrCodePattern = /^[a-z0-9_-]{8,128}$/i;
+const inventoryQrCodePattern = /^[a-z0-9_-]{8,128}$/i;
 
 export function isInventoryQrCode(value: string) {
   return inventoryQrCodePattern.test(value);

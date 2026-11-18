@@ -3,9 +3,9 @@
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
 
-import { saveDashboardNote } from "./actions";
+import { maxDashboardNoteLength } from "@/lib/dashboard-layout";
 
-const maxDashboardNoteLength = 5_000;
+import { saveDashboardNote } from "./actions";
 
 type DashboardNoteFormProps = {
   initialContent: string;

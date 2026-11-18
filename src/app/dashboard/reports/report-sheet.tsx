@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import { BrandMark } from "@/app/components/brand-mark";
 
-import { formatManilaDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { chartValue, hasChartData } from "@/lib/reports/charts";
+import { formatReportDateTime } from "@/lib/reports/format";
 import type { ReportChart, ReportModel, ReportTable } from "@/lib/reports/model";
 
 function Cell({ text, primary }: { primary?: boolean; text: string }) {
@@ -89,9 +90,7 @@ function Table({ table }: { table: ReportTable }) {
     <section className="report-section" aria-label={table.heading}>
       <div className="report-section-head">
         <h3>{table.heading}</h3>
-        <span className="muted text-sm">
-          {table.total.toLocaleString()} {table.total === 1 ? "row" : "rows"}
-        </span>
+        <span className="muted text-sm">{plural(table.total, "row")}</span>
       </div>
       {table.note ? <p className="muted text-sm">{table.note}</p> : null}
       {table.rows.length ? (
@@ -153,10 +152,7 @@ export function ReportSheet({ actions, report }: { actions: ReactNode; report: R
         <div className="min-w-0 flex-1">
           <h2 className="report-title">{report.title}</h2>
           <p className="muted text-sm">{report.description}</p>
-          <p className="muted mt-1 text-sm">
-            Generated{" "}
-            {formatManilaDate(report.generatedAt, { dateStyle: "medium", timeStyle: "short" })}
-          </p>
+          <p className="muted mt-1 text-sm">Generated {formatReportDateTime(report.generatedAt)}</p>
         </div>
         <div className="report-actions">{actions}</div>
       </header>

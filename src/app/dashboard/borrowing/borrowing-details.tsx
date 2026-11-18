@@ -1,20 +1,10 @@
 import { canBorrowInventoryStatus } from "@/lib/borrow-availability";
 import { borrowStatus } from "@/lib/borrow-status";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { formatManilaDate } from "@/lib/manila-date";
 import { personName } from "@/lib/person";
+import { formatReportDateTime } from "@/lib/reports/format";
 
 import type { BorrowingRecord } from "./borrowing-query";
-
-export function formatDateTime(value: Date) {
-  return formatManilaDate(value, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
 
 export function inventoryAvailabilityLabel(item: BorrowingRecord["inventoryItem"]) {
   if (item.status === "DEPLOYED") {
@@ -44,9 +34,9 @@ export function BorrowSchedule({ request }: { request: BorrowingRecord }) {
   return (
     <div className="mt-2 space-y-1 text-xs leading-5">
       <p className="font-semibold">{request.isReservation ? "Reservation" : "Borrow now"}</p>
-      <p className="muted">Pickup: {formatDateTime(request.startsAt)}</p>
+      <p className="muted">Pickup: {formatReportDateTime(request.startsAt)}</p>
       <p className={overdue ? "text-[var(--status-critical)] font-semibold" : "muted"}>
-        Return: {formatDateTime(request.expectedReturnDate)}
+        Return: {formatReportDateTime(request.expectedReturnDate)}
         {overdue ? " · Overdue" : ""}
       </p>
       {request.approvedAt ? (
@@ -54,11 +44,11 @@ export function BorrowSchedule({ request }: { request: BorrowingRecord }) {
           Approved
           {personName(request.approvedByName)
             ? ` by ${personName(request.approvedByName)}`
-            : ""} · {formatDateTime(request.approvedAt)}
+            : ""} · {formatReportDateTime(request.approvedAt)}
         </p>
       ) : null}
       {request.cancelledAt ? (
-        <p className="muted">Cancelled {formatDateTime(request.cancelledAt)}</p>
+        <p className="muted">Cancelled {formatReportDateTime(request.cancelledAt)}</p>
       ) : null}
     </div>
   );

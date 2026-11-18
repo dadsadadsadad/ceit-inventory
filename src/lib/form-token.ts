@@ -3,10 +3,11 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { FormError } from "./form-action";
+import { hourMs } from "./manila-date";
 
 // signed token for public forms (item + time opened). blocks direct posts, instant submits and stale pages. rate limits are the real protection
 
-const maxAgeMs = 6 * 60 * 60 * 1000;
+const maxAgeMs = 6 * hourMs;
 
 // scripts submit instantly, e2e tests set FORM_TOKEN_MIN_AGE_MS=0
 function minAgeMs() {

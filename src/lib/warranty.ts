@@ -1,12 +1,10 @@
 import type { Prisma } from "@prisma/client";
 
-import { manilaCalendarDate } from "./manila-date";
+import { dayMs, manilaCalendarDate } from "./manila-date";
 
 export const warrantyWarningDays = 60;
 
 export type WarrantyState = "expired" | "ending" | "active" | "none";
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 // end dates are stored as utc midnight, compare with today in manila so the last day still counts
 function today(now: Date) {
@@ -33,7 +31,7 @@ export function warrantyStateLabel(state: WarrantyState) {
   }[state];
 }
 
-export const warrantyFilters = ["expired", "ending", "active", "none"] as const;
+const warrantyFilters = ["expired", "ending", "active", "none"] as const;
 export type WarrantyFilter = (typeof warrantyFilters)[number];
 
 export function isWarrantyFilter(value: string | null | undefined): value is WarrantyFilter {

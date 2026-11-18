@@ -1,8 +1,6 @@
 import { BorrowStatus, type Prisma } from "@prisma/client";
 
-import { startOfManilaDay } from "./manila-date";
-
-const dayMs = 24 * 60 * 60 * 1000;
+import { dayMs, startOfManilaDay } from "./manila-date";
 
 // return requests still count as out until confirmed
 export const outLoanStatuses: BorrowStatus[] = [

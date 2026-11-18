@@ -17,19 +17,19 @@ export type AppearanceTokens = {
   sidebarDeep: string;
 };
 
-export const themeStorageKey = "ceit-theme";
+const themeStorageKey = "ceit-theme";
 
 export const accentStorageKey = "ceit-accent";
 
 export const appearanceChangeEvent = "ceit-appearance-change";
 
-export const contrastDark = "#000000";
+const contrastDark = "#000000";
 
-export const contrastLight = "#ffffff";
+const contrastLight = "#ffffff";
 
 export const minContrast = 4.7;
 
-export const defaultAccents: Readonly<Record<Theme, string>> = {
+const defaultAccents: Readonly<Record<Theme, string>> = {
   dark: "#ff9b50",
   light: "#b83f0b",
 };
@@ -73,7 +73,7 @@ export function defaultAccentColor(theme: Theme) {
   return defaultAccents[theme];
 }
 
-export function hexToRgb(color: string): RgbColor {
+function hexToRgb(color: string): RgbColor {
   const normalized = normalizeHex(color) ?? contrastDark;
   return {
     red: Number.parseInt(normalized.slice(1, 3), 16),
@@ -88,7 +88,7 @@ export function rgbToHex({ red, green, blue }: RgbColor) {
   return `#${toHex(red)}${toHex(green)}${toHex(blue)}`;
 }
 
-export function mixColors(start: string, end: string, endAmount: number) {
+function mixColors(start: string, end: string, endAmount: number) {
   const from = hexToRgb(start);
   const to = hexToRgb(end);
   const ratio = clamp(endAmount, 0, 1);
@@ -99,7 +99,7 @@ export function mixColors(start: string, end: string, endAmount: number) {
   });
 }
 
-export function relativeLuminance(color: string) {
+function relativeLuminance(color: string) {
   const { red, green, blue } = hexToRgb(color);
   const linearize = (channel: number) => {
     const normalized = channel / 255;
@@ -124,12 +124,7 @@ export function readableTextColor(background: string) {
 }
 
 // darken/lighten until the text contrast is high enough
-export function ensureContrast(
-  color: string,
-  background: string,
-  direction: string,
-  min = minContrast,
-) {
+function ensureContrast(color: string, background: string, direction: string, min = minContrast) {
   const normalized = normalizeHex(color) ?? defaultAccents.dark;
   if (contrastRatio(normalized, background) >= min) {
     return normalized;
@@ -238,7 +233,7 @@ export function getAccentColors(theme: Theme, color: string): AppearanceTokens {
 
 // display preferences are saved per device and applied as attributes on <html> (see preferences.css)
 
-export const modeChoices = ["light", "dark", "auto"] as const;
+const modeChoices = ["light", "dark", "auto"] as const;
 export type ModeChoice = (typeof modeChoices)[number];
 
 // first one is the default
@@ -257,13 +252,13 @@ export const toneLabels: Record<Tone, { label: string; swatch: readonly [string,
   black: { label: "Black", swatch: ["#000000", "#0c0c0c"] },
 };
 
-export const textSizes = ["default", "large", "larger"] as const;
+const textSizes = ["default", "large", "larger"] as const;
 export type TextSize = (typeof textSizes)[number];
 
-export const cornerStyles = ["sharp", "default", "round"] as const;
+const cornerStyles = ["sharp", "default", "round"] as const;
 export type CornerStyle = (typeof cornerStyles)[number];
 
-export const titleFonts = ["serif", "sans"] as const;
+const titleFonts = ["serif", "sans"] as const;
 export type TitleFont = (typeof titleFonts)[number];
 
 export type DisplayPreferences = {
@@ -294,7 +289,7 @@ export const preferenceKeys = {
   toneLight: "ceit-tone-light",
 } as const satisfies Record<keyof DisplayPreferences, string>;
 
-export function choiceOf<T extends string>(
+function choiceOf<T extends string>(
   value: string | null | undefined,
   allowed: readonly T[],
   fallback: T,

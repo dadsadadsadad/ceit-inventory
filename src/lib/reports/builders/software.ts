@@ -6,15 +6,13 @@ import {
   type SoftwareGroup,
 } from "@/lib/computer-directory";
 import { loadSoftware } from "@/lib/computer-queries";
-import { manilaDateText } from "@/lib/manila-date";
+import { dayMs, manilaDateText } from "@/lib/manila-date";
 
 import { countChart, monthChart, monthSpan, upcomingMonths } from "../charts";
 import { chips, formatReportDay } from "../format";
 import { capRows, type ReportModel } from "../model";
 import { pcNames } from "./hardware";
 import { filterNames, type BuilderContext } from "./shared";
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 const licenseChips = {
   expired: "License expired",

@@ -54,7 +54,7 @@ export async function sendMail(to: string[], mail: Mail) {
 }
 
 // people who saved this kind for their summary get it there instead
-export async function staffWanting(kind: NotificationKind) {
+async function staffWanting(kind: NotificationKind) {
   const users = await prisma.user.findMany({
     where: { isActive: true, notifyOn: { has: kind }, NOT: { notifyLater: { has: kind } } },
     select: { email: true },

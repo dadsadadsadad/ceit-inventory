@@ -164,7 +164,7 @@ export function ReportBuilder({ initial, options }: Props) {
             ? select("warranty", "Warranty", options.warranties, "Any warranty")
             : null}
           {has("itemType")
-            ? select("itemType", "Kind of record", options.itemTypes, "Everything")
+            ? select("itemType", "Type", options.itemTypes, "Equipment and stock")
             : null}
           {has("component")
             ? select("component", "Hardware part", options.components, "All parts")
@@ -258,12 +258,7 @@ export function ReportBuilder({ initial, options }: Props) {
               )
             : null}
           {has("maintenanceSource")
-            ? select(
-                "maintenanceSource",
-                "Reported through",
-                options.maintenanceSources,
-                "Anywhere",
-              )
+            ? select("maintenanceSource", "Source", options.maintenanceSources, "Any source")
             : null}
           {has("auditView") ? (
             <label>

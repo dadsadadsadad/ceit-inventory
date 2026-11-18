@@ -18,6 +18,7 @@ import {
 import { loadSoftware } from "@/lib/computer-queries";
 import { isUuid } from "@/lib/ids";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
+import { plural } from "@/lib/plural";
 import { formatReportDay } from "@/lib/reports/format";
 import { firstParam, pageParam, textParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
@@ -301,8 +302,7 @@ export default async function SoftwarePage({
           <section className="card overflow-hidden rounded-lg" aria-label="Installed software">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {groups.length.toLocaleString()} title{groups.length === 1 ? "" : "s"} · Page{" "}
-                {currentPage} of {totalPages}
+                {plural(groups.length, "title")} · Page {currentPage} of {totalPages}
               </p>
             </div>
             <ul className="directory-list">
@@ -311,12 +311,11 @@ export default async function SoftwarePage({
                   <div className="directory-main">
                     <h2 className="directory-value">{group.name}</h2>
                     <p className="muted text-sm">
-                      {group.installs.length.toLocaleString()} PC
-                      {group.installs.length === 1 ? "" : "s"} ·{" "}
+                      {plural(group.installs.length, "PC")} ·{" "}
                       {group.versions.length === 1
                         ? `Version ${group.versions[0].version}`
                         : `${group.versions.length} versions`}{" "}
-                      · {group.rooms.length} room{group.rooms.length === 1 ? "" : "s"}
+                      · {plural(group.rooms.length, "room")}
                     </p>
                     <div className="mt-2">
                       <LicensePill group={group} now={now} />

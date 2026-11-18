@@ -19,6 +19,7 @@ import {
   type CalendarEntry,
   type CalendarKind,
 } from "@/lib/calendar";
+import { plural } from "@/lib/plural";
 
 import { createCalendarEvent, deleteCalendarEvent } from "./calendar-actions";
 
@@ -30,7 +31,7 @@ function dotClass(entry: CalendarEntry) {
 }
 
 function countText(count: number) {
-  return count === 0 ? "nothing planned" : `${count} ${count === 1 ? "thing" : "things"}`;
+  return count === 0 ? "nothing planned" : plural(count, "thing");
 }
 
 // current month comes with the page, other months are fetched

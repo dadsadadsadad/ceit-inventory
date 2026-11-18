@@ -1,10 +1,11 @@
 import "server-only";
 
-import { BorrowStatus, ItemStatus } from "@prisma/client";
+import { BorrowStatus } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
 import { monthBounds, type CalendarEntry } from "./calendar";
+import { inServiceWhere, outOfServiceStatuses } from "./inventory-attention";
 import { loadPlansDueBetween } from "./maintenance-plan-queries";
 import { planScopeLabel } from "./maintenance-plans";
 import { manilaCalendarDate } from "./manila-date";
@@ -57,7 +58,7 @@ export async function loadCalendarMonth(month: string, now = new Date()): Promis
     prisma.computerSoftware.findMany({
       where: {
         licenseExpiresAt: { gte: startDay, lt: endDay },
-        computer: { item: { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } } },
+        computer: { item: inServiceWhere },
       },
       select: {
         id: true,
@@ -71,7 +72,7 @@ export async function loadCalendarMonth(month: string, now = new Date()): Promis
     prisma.inventoryItem.findMany({
       where: {
         warrantyEndsAt: { gte: startDay, lt: endDay },
-        status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] },
+        status: { notIn: outOfServiceStatuses },
       },
       select: { id: true, name: true, assetTag: true, warrantyEndsAt: true },
       orderBy: { warrantyEndsAt: "asc" },

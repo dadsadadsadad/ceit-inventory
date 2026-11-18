@@ -1,7 +1,8 @@
-import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
+import { ItemType, type Prisma } from "@prisma/client";
 
-import { inspectionIntervalDays } from "@/lib/inventory-attention";
+import { inServiceWhere, inspectionIntervalDays } from "@/lib/inventory-attention";
 import { itemTypeLabel } from "@/lib/labels";
+import { dayMs } from "@/lib/manila-date";
 import { inventoryWhere } from "@/lib/record-search";
 import { missingDetails, type MissingDetail } from "@/lib/report-export-filters";
 import { prisma } from "@/prisma";
@@ -10,8 +11,6 @@ import { chips, formatLastChecked } from "../format";
 import type { ReportModel } from "../model";
 import { missingDetailLabels, missingWhere } from "./item-filters";
 import { filterNames, loadCapped, type BuilderContext } from "./shared";
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 type HealthRecord = {
   _count: { photos: number };
@@ -55,7 +54,7 @@ export async function buildHealthReport(context: BuilderContext): Promise<Report
         location: filters.locationId,
         q: filters.query,
       }),
-      { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } },
+      inServiceWhere,
     ],
   };
   const anyGap: Prisma.InventoryItemWhereInput = {

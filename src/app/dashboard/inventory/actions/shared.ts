@@ -27,14 +27,16 @@ import { enumValue, optionalText, requiredText, requiredUuid } from "@/lib/form-
 import { isUuid } from "@/lib/ids";
 import type { InventoryUser } from "@/lib/inventory-auth";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { prisma } from "@/prisma";
+
+import { maxBulkSelection } from "../inventory-query";
 
 export { enumValue, optionalText, requiredText };
 
 export const statuses = Object.values(ItemStatus);
 export const conditions = Object.values(ItemCondition);
 export const itemTypes = Object.values(ItemType);
-export const maxBulkSelection = 10_000;
 // max units per add
 export const maxNewUnits = 50;
 export const activeBorrowRequestStatuses = [
@@ -43,6 +45,29 @@ export const activeBorrowRequestStatuses = [
   BorrowStatus.BORROWED,
   BorrowStatus.RETURN_REQUESTED,
 ];
+
+// retiring waits until nothing is pending, reserved or out
+export function openBorrowingError(count: number, selection = false) {
+  const subject = selection ? "The selected items have" : "This item has";
+  return new FormError(
+    `${subject} ${plural(count, "open borrowing request")}. Close ${count === 1 ? "it" : "them"} first.`,
+  );
+}
+
+// records with history are retired instead so the history keeps its item
+export function deleteBlockedError(borrowing: number, repairs: number, selection = false) {
+  const history = [
+    borrowing ? plural(borrowing, "borrowing record") : "",
+    repairs ? plural(repairs, "repair record") : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  return new FormError(
+    selection
+      ? `The selected items have ${history}. Retire them instead so the history is kept.`
+      : `This item has ${history}. Retire it instead so the history is kept.`,
+  );
+}
 
 export function requiredId(formData: FormData, key: string) {
   return requiredUuid(formData, key, `Invalid ${key}.`);
@@ -285,7 +310,7 @@ export function withInlineAnswers(
 }
 
 // "yes" / "no" / empty
-export function optionalYesNo(formData: FormData, key: string) {
+function optionalYesNo(formData: FormData, key: string) {
   const value = optionalText(formData, key, 8);
   if (!value) {
     return null;
@@ -345,7 +370,7 @@ export async function assertActiveAssignments(
     throw new FormError("Pick an active category.");
   }
   if (!location) {
-    throw new FormError("Choose an active location.");
+    throw new FormError("Pick an active room.");
   }
 }
 

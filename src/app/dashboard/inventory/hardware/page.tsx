@@ -17,6 +17,7 @@ import { loadBulkPcs, loadComputers, loadHardwareSuggestions } from "@/lib/compu
 import { isUuid } from "@/lib/ids";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusClass, inventoryStatusLabel } from "@/lib/inventory-status";
+import { plural } from "@/lib/plural";
 import { firstParam, pageParam, textParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
@@ -230,8 +231,8 @@ export default async function HardwarePage({
 
           {mode === "pcs" ? <input type="hidden" name="view" value="pcs" /> : null}
           {mode === "components" ? (
-            <fieldset className="filter-chips sm:col-span-2" aria-label="Hardware component">
-              <legend className="sr-only">Hardware component</legend>
+            <fieldset className="filter-chips sm:col-span-2" aria-label="Hardware part">
+              <legend className="sr-only">Hardware part</legend>
               {hardwareComponents.map((entry) => (
                 <label key={entry.value} className="filter-chip">
                   <input
@@ -317,7 +318,7 @@ export default async function HardwarePage({
                   <div className="directory-main">
                     <h2 className="directory-value">{group.value}</h2>
                     <p className="muted text-sm">
-                      {group.count.toLocaleString()} PC{group.count === 1 ? "" : "s"}
+                      {plural(group.count, "PC")}
                       {group.recorded ? "" : " · add them on the PC's page"}
                     </p>
                     <span
@@ -335,8 +336,7 @@ export default async function HardwarePage({
           <section className="card overflow-hidden rounded-lg" aria-label="PCs and their hardware">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {computers.length.toLocaleString()} PC{computers.length === 1 ? "" : "s"} · Page{" "}
-                {currentPage} of {totalPages}
+                {plural(computers.length, "PC")} · Page {currentPage} of {totalPages}
               </p>
             </div>
             <div className="record-table overflow-x-auto">

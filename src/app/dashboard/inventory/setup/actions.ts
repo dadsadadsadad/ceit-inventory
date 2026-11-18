@@ -8,6 +8,7 @@ import { auditEventData } from "@/lib/audit-event";
 import { FormError, formAction } from "@/lib/form-action";
 import { optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
+import { plural } from "@/lib/plural";
 import { prisma } from "@/prisma";
 
 function requiredId(formData: FormData) {
@@ -267,7 +268,7 @@ export async function deleteCategory(formData: FormData) {
             }
             if (category._count.items > 0) {
               throw new FormError(
-                `Reassign or remove the ${category._count.items} inventory record${category._count.items === 1 ? "" : "s"} in this category first, or deactivate it.`,
+                `Reassign or remove the ${plural(category._count.items, "inventory record")} in this category first, or deactivate it.`,
               );
             }
 
@@ -275,7 +276,7 @@ export async function deleteCategory(formData: FormData) {
             const plans = category._count.plans;
             if (plans > 0) {
               throw new FormError(
-                `${plans} maintenance schedule${plans === 1 ? " uses" : "s use"} this category. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the category.`,
+                `This category is used by ${plural(plans, "maintenance schedule")}. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the category.`,
               );
             }
 
@@ -341,7 +342,7 @@ export async function deleteLocation(formData: FormData) {
             }
             if (location._count.items > 0) {
               throw new FormError(
-                `Move or remove the ${location._count.items} inventory record${location._count.items === 1 ? "" : "s"} in this room first.`,
+                `Move or remove the ${plural(location._count.items, "inventory record")} in this room first.`,
               );
             }
 
@@ -349,7 +350,7 @@ export async function deleteLocation(formData: FormData) {
             const plans = location._count.plans;
             if (plans > 0) {
               throw new FormError(
-                `${plans} maintenance schedule${plans === 1 ? " uses" : "s use"} this room. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the room.`,
+                `This room is used by ${plural(plans, "maintenance schedule")}. Change or remove ${plans === 1 ? "it" : "them"} first, or deactivate the room.`,
               );
             }
 

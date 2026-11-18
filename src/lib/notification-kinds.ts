@@ -42,8 +42,6 @@ export const summaryKinds = [
   },
 ] as const;
 
-export const notificationKinds = [...eventKinds, ...summaryKinds];
-
 export type EventKind = (typeof eventKinds)[number]["id"];
 export type SummaryKind = (typeof summaryKinds)[number]["id"];
 export type NotificationKind = EventKind | SummaryKind;

@@ -79,7 +79,7 @@ test("maintenance changes appear optimistically, reconcile, and roll back failed
   await signIn(page);
   await page.goto(`/dashboard/maintenance?q=${encodeURIComponent(title)}`);
   const card = page.locator(`#ticket-${id}`);
-  await card.locator("summary").filter({ hasText: "Update request" }).click();
+  await card.locator("summary").filter({ hasText: "Update repair" }).click();
   await card.getByRole("combobox", { name: "Status", exact: true }).selectOption("RESOLVED");
   await card.getByLabel("Staff notes").fill("Repaired and tested successfully.");
   let release!: () => void;
@@ -142,7 +142,7 @@ test("remote changes wait for unfinished edits and resume after saving", async (
   await page.goto(`/dashboard/maintenance?q=${encodeURIComponent(title)}`);
   await expect(page.locator(".live-updates")).toContainText("Live updates on");
   const card = page.locator(`#ticket-${id}`);
-  await card.locator("summary").filter({ hasText: "Update request" }).click();
+  await card.locator("summary").filter({ hasText: "Update repair" }).click();
   await card.getByLabel("Staff notes").fill("My in-progress inspection notes.");
   const added = `${title} second issue`;
   await ticket(added);

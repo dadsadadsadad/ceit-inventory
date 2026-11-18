@@ -15,6 +15,10 @@ describe("CSV downloads", () => {
     }
   });
 
+  it("leaves plain negative numbers as numbers", () => {
+    expect(createCsv([[-10, "-2.5"]])).toBe('"-10","-2.5"');
+  });
+
   it("exports dates, quantities, and empty values without changing column positions", () => {
     expect(createCsv([[new Date("2026-09-01T08:00:00Z"), 0, null, undefined], ["Next row"]])).toBe(
       '"2026-09-01 16:00","0","",""\r\n"Next row"',

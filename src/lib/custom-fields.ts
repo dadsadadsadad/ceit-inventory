@@ -24,7 +24,7 @@ export const customFieldLabels: Record<CustomFieldType, string> = {
 };
 
 export const maxCustomFields = 40;
-export const maxCustomTextLength = 500;
+const maxCustomTextLength = 500;
 
 export function customFieldInputName(id: string) {
   return `custom:${id}`;
@@ -150,7 +150,7 @@ export function validatedChoices(fieldType: CustomFieldType, text: string) {
 }
 
 // one per line or comma separated
-export function parseChoices(text: string) {
+function parseChoices(text: string) {
   const choices = text
     .split(/[\n,]/)
     .map((choice) => choice.trim())

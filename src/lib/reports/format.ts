@@ -20,10 +20,6 @@ export function formatReportDay(value: Date | null | undefined) {
 
 export const humanize = humanizeEnum;
 
-export function plural(count: number, singular: string, pluralForm = `${singular}s`) {
-  return `${count.toLocaleString()} ${count === 1 ? singular : pluralForm}`;
-}
-
 export function dateRangeChip(range: ExportDateRange, label = "Dates") {
   if (!range.from && !range.toExclusive) {
     return null;

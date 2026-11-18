@@ -1,6 +1,6 @@
 // match headings ignoring case, spaces and punctuation, with a few aliases per field
 
-export const fieldAliases = {
+const fieldAliases = {
   name: [
     "name",
     "itemname",

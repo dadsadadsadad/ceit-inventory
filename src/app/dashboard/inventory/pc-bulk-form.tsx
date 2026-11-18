@@ -6,6 +6,8 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { PcHardwareFields, type HardwareSuggestions } from "@/app/components/pc-hardware-fields";
 import { SubmitButton } from "@/app/components/submit-button";
 
+import { plural } from "@/lib/plural";
+
 import { updateManyPcs } from "./actions/pc-bulk";
 
 export type BulkPc = { id: string; name: string; assetTag: string | null; software: string[] };
@@ -200,7 +202,7 @@ export function PcBulkForm({
       </section>
 
       <SubmitButton pendingLabel="Updating PCs..." className="primary-button px-5">
-        {picked.size ? `Update ${picked.size} ${picked.size === 1 ? "PC" : "PCs"}` : "Update PCs"}
+        {picked.size ? `Update ${plural(picked.size, "PC")}` : "Update PCs"}
       </SubmitButton>
     </FeedbackForm>
   );

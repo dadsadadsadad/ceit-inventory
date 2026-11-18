@@ -166,7 +166,7 @@ test("protected history still blocks deletion and a failed hold can be retried",
   await page.mouse.down();
   await expect(record.button).toHaveAttribute("data-phase", "ready");
   await page.mouse.up();
-  await expect(page.locator(".form-feedback[role='alert']")).toContainText("maintenance history");
+  await expect(page.locator(".form-feedback[role='alert']")).toContainText("1 repair record");
   await expect(record.button).toBeEnabled();
   expect(await exists(record.id)).toBe(1);
   await query('DELETE FROM "MaintenanceTicket" WHERE "inventoryItemId"=$1', [record.id]);

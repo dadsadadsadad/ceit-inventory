@@ -19,6 +19,7 @@ import { purgeExpiredBorrowerDataIfDue } from "@/lib/borrower-data-retention";
 import { loadCalendarMonth } from "@/lib/calendar-queries";
 import { layoutFor, type WidgetId } from "@/lib/dashboard-layout";
 import {
+  inServiceWhere,
   inspectionIntervalDays,
   inventoryAttentionWhere,
   overdueInspectionWhere,
@@ -27,11 +28,13 @@ import {
 } from "@/lib/inventory-attention";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
+import { humanizeEnum } from "@/lib/labels";
 import { dueTodayWhere } from "@/lib/loan-due";
 import { countDuePlans, loadUpcomingPlans } from "@/lib/maintenance-plan-queries";
 import { planDue, planDueClass, planScopeLabel } from "@/lib/maintenance-plans";
-import { formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
+import { dayMs, formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
 import { personName } from "@/lib/person";
+import { plural } from "@/lib/plural";
 import { namedItemCounts } from "@/lib/reports/builders/shared";
 import { recentMonths } from "@/lib/reports/charts";
 import { formatPesoShort } from "@/lib/reports/format";
@@ -63,9 +66,6 @@ export const metadata: Metadata = { title: "Dashboard · CEIT Inventory" };
 type Tone = "critical" | "pending" | "positive" | "deployed" | "retired";
 type GlanceRow = { label: string; count: number; href: string; tone: Tone };
 type Breakdown = { id: string; name: string; count: number }[];
-
-const inService = { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } };
-const dayMs = 24 * 60 * 60 * 1000;
 
 // the rest of the to do list folds away
 const todoShown = 7;
@@ -162,7 +162,10 @@ async function getDashboardData(extras: Set<WidgetId>, today: string) {
     }),
     prisma.inventoryItem.count({ where: inventoryAttentionWhere }),
     prisma.inventoryItem.count({
-      where: { ...inService, condition: { in: [ItemCondition.POOR, ItemCondition.FOR_REPAIR] } },
+      where: {
+        ...inServiceWhere,
+        condition: { in: [ItemCondition.POOR, ItemCondition.FOR_REPAIR] },
+      },
     }),
     prisma.inventoryItem.count({ where: overdueInspectionWhere(now) }),
     prisma.inventoryItem.count({ where: replacementDueWhere(now) }),
@@ -214,7 +217,7 @@ async function getDashboardData(extras: Set<WidgetId>, today: string) {
       : Promise.resolve([]),
     extras.has("pcAge")
       ? prisma.inventoryItem.findMany({
-          where: { isComputer: true, ...inService },
+          where: { isComputer: true, ...inServiceWhere },
           select: { purchaseDate: true },
         })
       : Promise.resolve([]),
@@ -659,7 +662,7 @@ export default async function DashboardPage({
           detail={
             dashboard.totalValue
               ? `${formatPesoShort(dashboard.totalValue)} worth`
-              : `${dashboard.byCategory.length} ${dashboard.byCategory.length === 1 ? "category" : "categories"}`
+              : plural(dashboard.byCategory.length, "category", "categories")
           }
         />
         <Metric
@@ -797,7 +800,7 @@ export default async function DashboardPage({
         )}
         <p className="plan-glance-foot muted text-sm">
           {dashboard.duePlans.active
-            ? `${dashboard.duePlans.active} active ${dashboard.duePlans.active === 1 ? "schedule" : "schedules"}`
+            ? plural(dashboard.duePlans.active, "active schedule")
             : "Nothing scheduled"}
           <Link
             href="/dashboard/maintenance?view=preventive&add=1#add-schedule"
@@ -848,7 +851,7 @@ export default async function DashboardPage({
         </div>
         <GlanceList
           rows={dashboard.openByPriority.map(({ priority, count }) => ({
-            label: `${priority.charAt(0)}${priority.slice(1).toLowerCase()} priority`,
+            label: `${humanizeEnum(priority)} priority`,
             count,
             href: "/dashboard/maintenance?status=OPEN",
             tone: priority === "URGENT" || priority === "HIGH" ? "critical" : "pending",
@@ -984,7 +987,7 @@ export default async function DashboardPage({
     .filter(([count]) => count > 0)
     .map(([count, text]) => `${count.toLocaleString()} ${text}`);
   const standing = waiting
-    ? `${waiting.toLocaleString()} ${waiting === 1 ? "thing needs" : "things need"} a look.`
+    ? `${plural(waiting, "thing needs", "things need")} a look.`
     : upkeep.length
       ? `Nothing urgent. ${upkeep.join(", ")}.`
       : "Nothing needs a look.";

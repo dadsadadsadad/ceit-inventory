@@ -1,5 +1,7 @@
 // days are "YYYY-MM-DD" and months "YYYY-MM", in manila time
 
+import { dayMs } from "./manila-date";
+
 export type CalendarKind = "return" | "pickup" | "upkeep" | "license" | "warranty" | "event";
 
 export const calendarKinds: Record<CalendarKind, { label: string; plural: string }> = {
@@ -70,7 +72,7 @@ export function addDays(day: string, count: number) {
 
 export function daysBetween(from: string, to: string) {
   return Math.round(
-    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / 86_400_000,
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / dayMs,
   );
 }
 

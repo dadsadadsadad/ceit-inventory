@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { inventoryQrCodeFromScan } from "@/lib/qr-code";
 
-export function codeFromScan(value: string, trustedQrOrigin?: string) {
+function codeFromScan(value: string, trustedQrOrigin?: string) {
   return inventoryQrCodeFromScan(value, window.location.origin, trustedQrOrigin);
 }
 
@@ -156,7 +156,7 @@ export function QrScanner({ trustedQrOrigin }: { trustedQrOrigin?: string }) {
                 : startCamera
             }
             disabled={isStarting}
-            className={`${isScanning ? "secondary-button" : "primary-button"} `}
+            className={isScanning ? "secondary-button" : "primary-button"}
           >
             {isStarting ? "Starting camera..." : isScanning ? "Stop camera" : "Use camera"}
           </button>

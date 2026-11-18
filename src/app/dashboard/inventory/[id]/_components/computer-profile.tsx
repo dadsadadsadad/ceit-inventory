@@ -113,7 +113,7 @@ type ComputerInfo = {
   lastCheckedAt: Date | null;
 };
 
-export function ComputerFields({
+function ComputerFields({
   computer,
   suggestions,
 }: {

@@ -1,5 +1,7 @@
 import { ItemCondition, ItemStatus, ItemType } from "@prisma/client";
 
+import { dayMs } from "@/lib/manila-date";
+
 import { normalizeHeader } from "./columns";
 
 // bad cells become warnings and get left blank instead of failing the row
@@ -69,7 +71,7 @@ export function parseLooseDate(raw: string): Date | null {
   if (/^\d{5}(?:\.\d+)?$/.test(value)) {
     const serial = Math.floor(Number(value));
     if (serial >= 20_000 && serial <= 80_000) {
-      return new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000);
+      return new Date(Date.UTC(1899, 11, 30) + serial * dayMs);
     }
   }
   return null;
@@ -260,7 +262,7 @@ const conditionWords: Record<string, ItemCondition> = {
   damaged: ItemCondition.FOR_REPAIR,
 };
 
-export function looseEnum<T extends string>(
+function looseEnum<T extends string>(
   raw: string,
   values: readonly T[],
   synonyms: Record<string, T>,

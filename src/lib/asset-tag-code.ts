@@ -14,7 +14,7 @@ export function normalizeTagCode(value: string) {
 const shortWord = (word: string) => (word.length <= 6 ? word : word.slice(0, 5));
 
 // short readable codes to try, best first
-export function tagCodeCandidates(name: string) {
+function tagCodeCandidates(name: string) {
   const upper = name.toUpperCase();
   const inner = upper.match(/\(([^)]*)\)/)?.[1] ?? "";
   const outer = upper.replace(/\([^)]*\)/g, " ");

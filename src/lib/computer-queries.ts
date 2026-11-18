@@ -11,10 +11,12 @@ import {
   type SoftwareEntry,
 } from "./computer-directory";
 import { isUuid } from "./ids";
+import { inServiceWhere } from "./inventory-attention";
+import { dayMs } from "./manila-date";
 import { commonGraphics, commonProcessors, commonSystems, withCommon } from "./pc-hardware";
 import { everyTermMatches, searchTerms } from "./search-terms";
 
-export const directoryRowLimit = 20_000;
+const directoryRowLimit = 20_000;
 
 export type DirectoryFilters = {
   includeRetired?: boolean;
@@ -25,12 +27,12 @@ export type DirectoryFilters = {
 
 function itemScope(filters: DirectoryFilters): Prisma.InventoryItemWhereInput {
   return {
-    ...(filters.includeRetired ? {} : { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } }),
+    ...(filters.includeRetired ? {} : inServiceWhere),
     ...(filters.location && isUuid(filters.location) ? { locationId: filters.location } : {}),
   };
 }
 
-export function computerWhere(filters: DirectoryFilters): Prisma.ComputerWhereInput {
+function computerWhere(filters: DirectoryFilters): Prisma.ComputerWhereInput {
   const terms = searchTerms(filters.q);
   return {
     item: { is: itemScope(filters) },
@@ -54,12 +56,12 @@ export function computerWhere(filters: DirectoryFilters): Prisma.ComputerWhereIn
   };
 }
 
-export function softwareWhere(
+function softwareWhere(
   filters: DirectoryFilters,
   now = new Date(),
 ): Prisma.ComputerSoftwareWhereInput {
   const terms = searchTerms(filters.q);
-  const warningEnd = new Date(now.getTime() + licenseWarningDays * 24 * 60 * 60 * 1000);
+  const warningEnd = new Date(now.getTime() + licenseWarningDays * dayMs);
   const licenseCondition: Prisma.ComputerSoftwareWhereInput =
     filters.license === "expired"
       ? { licenseExpiresAt: { lt: now } }
@@ -210,7 +212,7 @@ export async function loadHardwareSuggestions() {
 // pcs grouped by room for the bulk update panel
 export async function loadBulkPcs() {
   const computers = await prisma.computer.findMany({
-    where: { item: { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } } },
+    where: { item: inServiceWhere },
     select: {
       software: { select: { name: true }, orderBy: { name: "asc" } },
       item: {

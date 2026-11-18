@@ -1,4 +1,4 @@
-import { BorrowStatus, ItemStatus, MaintenanceStatus } from "@prisma/client";
+import { BorrowStatus, MaintenanceStatus } from "@prisma/client";
 import {
   BarChart3,
   FileUp,
@@ -11,8 +11,11 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { inServiceWhere } from "@/lib/inventory-attention";
+import { humanizeEnum } from "@/lib/labels";
 import { outLoanStatuses } from "@/lib/loan-due";
-import { formatManilaDate } from "@/lib/manila-date";
+import { dayMs, formatManilaDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { formatPesoShort } from "@/lib/reports/format";
 import { lowStockWhere } from "@/lib/stock-queries";
 import { warrantyWhere } from "@/lib/warranty";
@@ -21,9 +24,6 @@ import { prisma } from "@/prisma";
 import { Bars } from "./dashboard-charts";
 
 // optional cards, each loads its own data so hidden cards cost nothing
-
-const dayMs = 24 * 60 * 60 * 1000;
-const inService = { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } };
 const shown = 6;
 const day = (date: Date) => formatManilaDate(date, { day: "numeric", month: "short" });
 const dayTime = (date: Date) =>
@@ -132,7 +132,7 @@ export async function OverdueListCard() {
             id: loan.id,
             href: "/dashboard/borrowing?status=OVERDUE",
             title: loan.inventoryItem.name,
-            detail: `${loan.borrowerName} · ${days} ${days === 1 ? "day" : "days"} late`,
+            detail: `${loan.borrowerName} · ${plural(days, "day")} late`,
             tone: "critical",
           };
         })}
@@ -245,7 +245,7 @@ export async function OpenRepairsCard() {
           id: ticket.id,
           href: `/dashboard/inventory/${ticket.inventoryItem.id}`,
           title: `${ticket.inventoryItem.name}: ${ticket.title}`,
-          detail: `${ticket.priority.charAt(0)}${ticket.priority.slice(1).toLowerCase()} · opened ${day(ticket.openedAt)}`,
+          detail: `${humanizeEnum(ticket.priority)} · opened ${day(ticket.openedAt)}`,
           tone: ticket.priority === "URGENT" || ticket.priority === "HIGH" ? "critical" : "pending",
         }))}
       />
@@ -255,7 +255,7 @@ export async function OpenRepairsCard() {
 
 export async function WarrantyListCard() {
   const items = await prisma.inventoryItem.findMany({
-    where: { AND: [warrantyWhere("ending"), inService] },
+    where: { AND: [warrantyWhere("ending"), inServiceWhere] },
     select: { id: true, name: true, warrantyEndsAt: true },
     orderBy: { warrantyEndsAt: "asc" },
     take: shown,
@@ -284,7 +284,7 @@ export async function LicenseListCard() {
   const licenses = await prisma.computerSoftware.findMany({
     where: {
       licenseExpiresAt: { gte: now, lt: new Date(now.getTime() + 30 * dayMs) },
-      computer: { item: inService },
+      computer: { item: inServiceWhere },
     },
     select: {
       id: true,
@@ -339,7 +339,7 @@ export async function RoomChecksCard() {
   const now = new Date();
   const since = new Date(now.getTime() - 30 * dayMs);
   const pcs = await prisma.inventoryItem.findMany({
-    where: { isComputer: true, ...inService },
+    where: { isComputer: true, ...inServiceWhere },
     select: { lastCheckedAt: true, location: { select: { id: true, name: true } } },
   });
   const rooms = new Map<string, { id: string; name: string; total: number; checked: number }>();
@@ -393,7 +393,7 @@ export async function AssetValueCard() {
   const [groups, categories] = await Promise.all([
     prisma.inventoryItem.groupBy({
       by: ["categoryId"],
-      where: { ...inService, purchasePrice: { not: null } },
+      where: { ...inServiceWhere, purchasePrice: { not: null } },
       _sum: { purchasePrice: true },
     }),
     prisma.category.findMany({ select: { id: true, name: true } }),

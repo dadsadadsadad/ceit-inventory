@@ -5,7 +5,8 @@ import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-st
 import { Pager } from "@/app/components/pager";
 import { StockBadge } from "@/app/components/stock-badge";
 
-import { formatManilaDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
+import { formatReportDay } from "@/lib/reports/format";
 
 import { BulkSelectionToggle } from "./bulk-selection-toggle";
 import {
@@ -50,9 +51,7 @@ function sortOptions(search: SearchParams) {
 }
 
 function lastCheckedLabel(value: Date | null) {
-  return value
-    ? formatManilaDate(value, { day: "numeric", month: "short", year: "numeric" })
-    : "Not checked";
+  return value ? formatReportDay(value) : "Not checked";
 }
 
 function SortableHeader({
@@ -119,8 +118,7 @@ export function InventoryRecords({
       <section className="card overflow-hidden rounded-lg" aria-label="Inventory records">
         <div className="divider flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
           <p className="muted text-sm">
-            {totalRecords.toLocaleString()} record{totalRecords === 1 ? "" : "s"} · Page{" "}
-            {currentPage} of {totalPages}
+            {plural(totalRecords, "record")} · Page {currentPage} of {totalPages}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <InventorySort

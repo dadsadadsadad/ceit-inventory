@@ -157,7 +157,7 @@ export function DashboardNavigation({
                 .
               </span>
             </strong>
-            <span className="brand-caption">Inventory workspace</span>
+            <span className="brand-caption">Inventory</span>
           </span>
         </Link>
         <button

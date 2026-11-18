@@ -1,3 +1,5 @@
+import { dayMs } from "./manila-date";
+
 export type DirectoryPc = {
   assetTag: string | null;
   id: string;
@@ -30,9 +32,7 @@ export function licenseState(expiresAt: Date | null, now = new Date()): LicenseS
   if (expiresAt.getTime() < now.getTime()) {
     return "expired";
   }
-  return expiresAt.getTime() - now.getTime() <= licenseWarningDays * 24 * 60 * 60 * 1000
-    ? "expiring"
-    : "valid";
+  return expiresAt.getTime() - now.getTime() <= licenseWarningDays * dayMs ? "expiring" : "valid";
 }
 
 export function licenseStateLabel(state: LicenseState) {

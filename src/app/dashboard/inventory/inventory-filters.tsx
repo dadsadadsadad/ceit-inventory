@@ -87,7 +87,7 @@ export function InventoryFilters({
             defaultValue={isItemStatus(search.status) ? search.status : ""}
             className="field mt-2 w-full"
           >
-            <option value="">All statuses</option>
+            <option value="">Any status</option>
             {Object.values(ItemStatus).map((status) => (
               <option key={status} value={status}>
                 {inventoryStatusLabel(status)}
@@ -196,13 +196,13 @@ export function InventoryFilters({
                 </select>
               </label>
               <label>
-                <span className="field-label">Item type</span>
+                <span className="field-label">Type</span>
                 <select
                   name="itemType"
                   defaultValue={isItemType(search.itemType) ? search.itemType : ""}
                   className="field mt-2 w-full"
                 >
-                  <option value="">All item types</option>
+                  <option value="">Equipment and stock</option>
                   {Object.values(ItemType).map((itemType) => (
                     <option key={itemType} value={itemType}>
                       {itemTypeLabel(itemType)}
@@ -217,7 +217,7 @@ export function InventoryFilters({
                   defaultValue={isItemCondition(search.condition) ? search.condition : ""}
                   className="field mt-2 w-full"
                 >
-                  <option value="">All conditions</option>
+                  <option value="">Any condition</option>
                   {Object.values(ItemCondition).map((condition) => (
                     <option key={condition} value={condition}>
                       {humanizeEnum(condition)}

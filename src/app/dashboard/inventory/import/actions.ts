@@ -36,6 +36,7 @@ import {
 } from "@/lib/import/values";
 import { requireWriteAccess, type InventoryUser } from "@/lib/inventory-auth";
 import { maxNotesLength } from "@/lib/item-notes";
+import { plural } from "@/lib/plural";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { prisma } from "@/prisma";
 
@@ -639,10 +640,6 @@ async function existingIdentifierProblems(rows: PreviewRow[]) {
     }
   }
   return problems;
-}
-
-function plural(count: number, one: string, many = `${one}s`) {
-  return `${count.toLocaleString()} ${count === 1 ? one : many}`;
 }
 
 function listed(values: string[], limit = 6) {

@@ -82,7 +82,7 @@ export function PcLabel({ item, size }: { item: PcLabelData; size: PcLabelSize }
           height={320}
         />
         <strong>{item.assetTag ?? item.qrCode}</strong>
-        <span>CEIT - scan to borrow or report</span>
+        <span>CEIT · Scan to borrow or report</span>
       </div>
     </article>
   );

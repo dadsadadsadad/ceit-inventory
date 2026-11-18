@@ -1,23 +1,22 @@
 import "server-only";
 
-import { BorrowStatus, ItemStatus, MaintenanceStatus } from "@prisma/client";
+import { BorrowStatus, MaintenanceStatus } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
 import { addDays } from "./calendar";
-import { replacementDueWhere } from "./inventory-attention";
+import { inServiceWhere, replacementDueWhere } from "./inventory-attention";
 import { dueTodayWhere, outLoanStatuses } from "./loan-due";
 import { planDue, planScopeLabel } from "./maintenance-plans";
-import { formatManilaDate, manilaCalendarDate } from "./manila-date";
+import { dayMs, formatManilaDate, manilaCalendarDate } from "./manila-date";
 import { manilaWeekday, summaryDueOn, type SummaryTime } from "./notification-kinds";
 import { appLink, sendMail } from "./notifications";
+import { formatReportDateTime } from "./reports/format";
 import { lowStockWhere } from "./stock-queries";
 import { warrantyWhere } from "./warranty";
 
 const listed = 15;
-const dayMs = 24 * 60 * 60 * 1000;
 const day = (date: Date) => formatManilaDate(date, { day: "numeric", month: "short" });
-const dayTime = (date: Date) => formatManilaDate(date, { dateStyle: "medium", timeStyle: "short" });
 
 type Recipient = {
   email: string;
@@ -41,7 +40,7 @@ function section(title: string, lines: string[], link: string) {
 }
 
 // days the summary should look back over, monday after a weekdays-only weekend covers 3
-export function summaryPeriodDays(frequency: string, now: Date) {
+function summaryPeriodDays(frequency: string, now: Date) {
   if (frequency === "weekly") {
     return 7;
   }
@@ -64,8 +63,6 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
   if (!users.length) {
     return 0;
   }
-
-  const inService = { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } };
   const weekAhead = new Date(now.getTime() + 7 * dayMs);
   const weekAgo = new Date(now.getTime() - 7 * dayMs);
   const loanSelect = {
@@ -107,14 +104,14 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
       orderBy: { quantity: "asc" },
     }),
     prisma.inventoryItem.findMany({
-      where: { AND: [warrantyWhere("ending", now), inService] },
+      where: { AND: [warrantyWhere("ending", now), inServiceWhere] },
       select: { name: true, warrantyEndsAt: true },
       orderBy: { warrantyEndsAt: "asc" },
     }),
     prisma.computerSoftware.findMany({
       where: {
         licenseExpiresAt: { gte: now, lt: new Date(now.getTime() + 30 * dayMs) },
-        computer: { item: inService },
+        computer: { item: inServiceWhere },
       },
       select: {
         name: true,
@@ -172,7 +169,7 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
             "Requests waiting for review",
             requests.map(
               (entry) =>
-                `${entry.inventoryItem.name}, ${entry.borrowerName}, asked ${dayTime(entry.requestedAt)}`,
+                `${entry.inventoryItem.name}, ${entry.borrowerName}, asked ${formatReportDateTime(entry.requestedAt)}`,
             ),
             "/dashboard/borrowing?status=REQUESTED",
           )
@@ -207,7 +204,7 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
               weekly ? "Due back in the next 7 days" : "Due back today",
               due.map(
                 (loan) =>
-                  `${loan.inventoryItem.name}, ${loan.borrowerName}, ${dayTime(loan.expectedReturnDate)}`,
+                  `${loan.inventoryItem.name}, ${loan.borrowerName}, ${formatReportDateTime(loan.expectedReturnDate)}`,
               ),
               weekly
                 ? "/dashboard/borrowing?status=ON_LOAN"

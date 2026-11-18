@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
-import { sessionCookieName } from "@/lib/session-cookie";
 import { prisma } from "@/prisma";
 
+import { dayMs } from "./manila-date";
+import { sessionCookieName } from "./session-cookie";
+
 const writableRoles = ["administrator", "staff"] as const;
-const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+const sessionLifetimeMs = 7 * dayMs;
 const maxSessionsPerUser = 5;
 const sessionTokenPattern = /^[a-f0-9]{64}$/;
 const scryptOptions = { N: 16_384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };

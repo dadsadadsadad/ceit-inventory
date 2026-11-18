@@ -19,8 +19,8 @@ import { issueFormToken } from "@/lib/form-token";
 import { getCurrentInventoryUser, canManageInventory } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum } from "@/lib/labels";
-import { formatManilaDate } from "@/lib/manila-date";
 import { isInventoryQrCode } from "@/lib/qr-code";
+import { formatReportDateTime } from "@/lib/reports/format";
 import { firstParam, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
@@ -276,7 +276,7 @@ export default async function ScannedItemPage({
                   ? "You can borrow it now or reserve it."
                   : availability.state === "later"
                     ? freeFromDate
-                      ? `Expected back ${formatManilaDate(freeFromDate, { dateStyle: "medium", timeStyle: "short" })}. You can reserve it for after that.`
+                      ? `Expected back ${formatReportDateTime(freeFromDate)}. You can reserve it for after that.`
                       : "It's overdue. You can still reserve it for later."
                     : item.status === ItemStatus.RETIRED
                       ? "This item is retired."
@@ -315,7 +315,7 @@ export default async function ScannedItemPage({
               Booked times
             </h2>
             <p className="muted mt-1 text-sm leading-6">
-              Pick a time outside these. Times are in PH time.
+              Pick a time outside these. Times are in Philippine time.
             </p>
             <ul className="mt-4 space-y-3 text-sm">
               {bookedTimes.map((booking, index) => {
@@ -329,7 +329,7 @@ export default async function ScannedItemPage({
                     <p className="muted mt-0.5">
                       {late
                         ? "Overdue, waiting for return."
-                        : `${inUse ? "Until " : `${formatManilaDate(booking.startsAt, { dateStyle: "medium", timeStyle: "short" })} to `}${formatManilaDate(booking.expectedReturnDate, { dateStyle: "medium", timeStyle: "short" })}`}
+                        : `${inUse ? "Until " : `${formatReportDateTime(booking.startsAt)} to `}${formatReportDateTime(booking.expectedReturnDate)}`}
                     </p>
                   </li>
                 );

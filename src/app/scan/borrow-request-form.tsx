@@ -5,8 +5,8 @@ import { useState } from "react";
 import { FeedbackForm } from "@/app/components/feedback-form";
 import { SubmitButton } from "@/app/components/submit-button";
 
-import { dayCount } from "@/lib/borrow-policy";
 import { borrowInputLimits } from "@/lib/borrow-schedule";
+import { plural } from "@/lib/plural";
 
 import { submitBorrowRequest } from "./borrow-actions";
 import type { ItemAvailability } from "./borrow-return-chooser";
@@ -52,18 +52,14 @@ export function BorrowRequestForm({
         Wait for CEIT staff to confirm before you pick it up.
       </p>
       <p className="notice mt-3 rounded-lg px-4 py-3 text-sm leading-6">
-        You can reserve up to {dayCount(policy.maxAdvanceDays)} ahead and keep it for up to{" "}
-        {dayCount(policy.maxLoanDays)}.
+        You can reserve up to {plural(policy.maxAdvanceDays, "day")} ahead and keep it for up to{" "}
+        {plural(policy.maxLoanDays, "day")}.
       </p>
       <fieldset className="mt-6">
         <legend className="text-sm font-semibold">When do you need it?</legend>
         <div className="choice-group mt-2 grid grid-cols-2 gap-2">
           <label
-            className={
-              "choice-option " +
-              (when === "now" ? "is-selected " : "") +
-              (inUse ? "is-disabled" : "")
-            }
+            className={`choice-option ${when === "now" ? "is-selected" : ""} ${inUse ? "is-disabled" : ""}`}
           >
             <input
               type="radio"
@@ -75,7 +71,7 @@ export function BorrowRequestForm({
             />
             <span>{inUse ? "Borrow now (in use)" : "Borrow now"}</span>
           </label>
-          <label className={"choice-option " + (when === "later" ? "is-selected" : "")}>
+          <label className={`choice-option ${when === "later" ? "is-selected" : ""}`}>
             <input
               type="radio"
               name="borrowWhen"
@@ -115,7 +111,7 @@ export function BorrowRequestForm({
           />
         </label>
       </div>
-      <p className="muted mt-2 text-xs leading-5">Times are in PH time.</p>
+      <p className="muted mt-2 text-xs leading-5">Times are in Philippine time.</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <label>
           <span className="text-sm font-semibold">Full name *</span>
@@ -185,7 +181,9 @@ export function BorrowRequestForm({
         />
       </label>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="muted text-xs leading-5">Staff will contact you here if needed.</p>
+        <p className="muted text-xs leading-5">
+          Staff will use your contact number if they need to reach you.
+        </p>
         <SubmitButton pendingLabel="Sending..." className="primary-button w-full sm:w-auto">
           {when === "later" ? "Request reservation" : "Send borrowing request"}
         </SubmitButton>

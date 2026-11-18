@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { borrowStatusLabel } from "@/lib/borrow-status";
 import { intervalLabel, planDue, planDueClass } from "@/lib/maintenance-plans";
-import { formatManilaDate } from "@/lib/manila-date";
 import { personName } from "@/lib/person";
+import { formatReportDateTime } from "@/lib/reports/format";
 
 import type { ItemRecord } from "./item-record";
 
@@ -40,16 +40,8 @@ export function ItemHistory({
                       {request.isReservation ? "Reservation" : "Borrowing"} · {request.borrowerName}
                     </p>
                     <p className="muted mt-1 text-xs">
-                      {borrowStatusLabel(request.status)} ·{" "}
-                      {formatManilaDate(request.startsAt, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}{" "}
-                      -{" "}
-                      {formatManilaDate(request.expectedReturnDate, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
+                      {borrowStatusLabel(request.status)} · {formatReportDateTime(request.startsAt)}{" "}
+                      to {formatReportDateTime(request.expectedReturnDate)}
                     </p>
                   </li>
                 ))}
@@ -60,7 +52,7 @@ export function ItemHistory({
           </section>
           <section>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-semibold">Open maintenance</h2>
+              <h2 className="font-semibold">Open repairs</h2>
               <Link href={`/dashboard/maintenance?item=${item.id}`} className="accent-link text-xs">
                 View or report an issue
               </Link>
@@ -82,7 +74,7 @@ export function ItemHistory({
                 ))}
               </ul>
             ) : (
-              <p className="muted mt-2 text-sm">No open issues.</p>
+              <p className="muted mt-2 text-sm">No open repairs.</p>
             )}
           </section>
           <section>
@@ -138,10 +130,7 @@ export function ItemHistory({
                 <p className="font-semibold">{event.summary}</p>
                 <p className="muted mt-1 text-xs">
                   {personName(event.actorName) ?? "System"} ·{" "}
-                  {formatManilaDate(event.createdAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
+                  {formatReportDateTime(event.createdAt)}
                 </p>
               </li>
             ))}

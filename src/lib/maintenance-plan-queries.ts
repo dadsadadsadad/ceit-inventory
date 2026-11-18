@@ -1,14 +1,13 @@
 import "server-only";
 
-import { ItemStatus, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
 import { addDays } from "./calendar";
+import { inServiceWhere } from "./inventory-attention";
 import { dueSoonDays } from "./maintenance-plans";
 import { manilaCalendarDate } from "./manila-date";
-
-const inService = { status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } };
 
 // the items a schedule covers, retired and lost ones are skipped
 export function planItemsWhere(plan: {
@@ -17,10 +16,10 @@ export function planItemsWhere(plan: {
   locationId: string | null;
 }): Prisma.InventoryItemWhereInput {
   if (plan.itemId) {
-    return { id: plan.itemId, ...inService };
+    return { id: plan.itemId, ...inServiceWhere };
   }
   return {
-    ...inService,
+    ...inServiceWhere,
     ...(plan.categoryId ? { categoryId: plan.categoryId } : {}),
     ...(plan.locationId ? { locationId: plan.locationId } : {}),
   };

@@ -2,24 +2,17 @@ import { MaintenancePriority, MaintenanceStatus, type Prisma } from "@prisma/cli
 
 import { maintenanceStatusLabel } from "@/lib/labels";
 import { intervalLabel, planDue, planScopeLabel, shortDay } from "@/lib/maintenance-plans";
-import { manilaCalendarDate } from "@/lib/manila-date";
+import { dayMs, manilaCalendarDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { maintenanceSearchWhere } from "@/lib/record-search";
 import { reportDateFilter } from "@/lib/report-export-filters";
 import { prisma } from "@/prisma";
 
 import { countChart, monthChart } from "../charts";
-import {
-  chips,
-  dateRangeChip,
-  formatPesoShort,
-  formatReportDateTime,
-  humanize,
-  plural,
-} from "../format";
+import { chips, dateRangeChip, formatPesoShort, formatReportDateTime, humanize } from "../format";
 import type { ReportModel } from "../model";
 import { loadCapped, monthlyCounts, namedItemCounts, type BuilderContext } from "./shared";
 
-const dayMs = 24 * 60 * 60 * 1000;
 const urgent = [MaintenancePriority.HIGH, MaintenancePriority.URGENT];
 
 export async function buildMaintenanceReport(context: BuilderContext): Promise<ReportModel> {
@@ -178,7 +171,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
     ),
     generatedAt: now,
     metrics: [
-      { label: "Requests", value: total.toLocaleString() },
+      { label: "Repairs", value: total.toLocaleString() },
       {
         label: "Open",
         value: openCount.toLocaleString(),
@@ -202,7 +195,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
       {
         label: "Value awaiting repair",
         value: formatPesoShort(brokenValue),
-        note: "equipment with an open request",
+        note: "equipment with an open repair",
       },
       {
         label: "Repeat problems",
@@ -218,11 +211,11 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
       },
     ],
     charts: [
-      monthChart("Requests reported per month", byMonth, "requests"),
+      monthChart("Repairs reported per month", byMonth, "repairs"),
       {
-        title: "Requests by priority",
+        title: "Repairs by priority",
         kind: "bars",
-        unit: "requests",
+        unit: "repairs",
         data: Object.values(MaintenancePriority)
           .slice()
           .reverse()
@@ -231,11 +224,11 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
             value: priorityCount.get(priority) ?? 0,
           })),
       },
-      countChart("Reports by equipment", topItems, "requests"),
+      countChart("Repairs by equipment", topItems, "repairs"),
       {
-        title: "How long open requests have waited",
+        title: "How long open repairs have waited",
         kind: "bars",
-        unit: "requests",
+        unit: "repairs",
         data: ageBands.map((band, index) => ({
           label: band.label,
           value: waiting[index],
@@ -245,7 +238,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
     ],
     tables: [
       {
-        heading: "Requests",
+        heading: "Repairs",
         columns: [
           { label: "Equipment", width: 1.3, primary: true },
           { label: "Priority", width: 0.85 },
@@ -265,8 +258,8 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
           `${humanize(ticket.priority)}\n${maintenanceStatusLabel(ticket.status)}`,
           ticket.source === "QR"
             ? ticket.reportedByName
-              ? `${ticket.reportedByName}\nQR report`
-              : "QR report"
+              ? `${ticket.reportedByName}\nQR issue report`
+              : "QR issue report"
             : (ticket.reportedByName ?? "Staff"),
           [
             `Reported ${formatReportDateTime(ticket.openedAt)}`,
@@ -286,7 +279,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
         note: "Items reported more than once.",
         columns: [
           { label: "Equipment", width: 2.2, primary: true },
-          { label: "Requests", width: 0.8, align: "right" },
+          { label: "Reports", width: 0.8, align: "right" },
           { label: "Last reported", width: 1.2 },
         ],
         rows: repeats.map((entry) => [

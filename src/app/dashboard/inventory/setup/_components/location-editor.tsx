@@ -2,6 +2,8 @@ import { FeedbackForm } from "@/app/components/feedback-form";
 import { OptimisticText } from "@/app/components/optimistic-state";
 import { SubmitButton } from "@/app/components/submit-button";
 
+import { plural } from "@/lib/plural";
+
 import { deleteLocation, setLocationActive, updateLocation } from "../actions";
 import { TagCodeInput } from "./tag-code-input";
 
@@ -43,9 +45,7 @@ export function LocationEditor({
           >
             {location.assetTagCode ?? "No code"}
           </span>
-          <span className="muted">
-            {location._count.items} record{location._count.items === 1 ? "" : "s"}
-          </span>
+          <span className="muted">{plural(location._count.items, "record")}</span>
           {!location.isActive ? (
             <span className="status-pill rounded-md px-2 py-1 text-xs font-semibold">Inactive</span>
           ) : null}
@@ -134,7 +134,7 @@ export function LocationEditor({
         </div>
         <p className="muted mt-2 text-xs">
           {hasAssignedItems
-            ? `This room has ${location._count.items} linked inventory record${location._count.items === 1 ? "" : "s"} so it can't be deleted.`
+            ? `This room has ${plural(location._count.items, "linked inventory record")} so it can't be deleted.`
             : "Only rooms with no items can be deleted."}
         </p>
       </FeedbackForm>

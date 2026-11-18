@@ -14,7 +14,9 @@ import { prisma } from "@/prisma";
 import {
   activeBorrowRequestStatuses,
   conditions,
+  deleteBlockedError,
   enumValue,
+  openBorrowingError,
   requiredId,
   requiredText,
   selectedIds,
@@ -48,9 +50,7 @@ export async function bulkUpdateInventory(formData: FormData) {
               throw new FormError("Some selected items no longer exist. Refresh and try again.");
             }
             if (borrowingHistoryCount || maintenanceHistoryCount) {
-              throw new FormError(
-                `Can't delete because the selection has ${borrowingHistoryCount} borrowing and ${maintenanceHistoryCount} maintenance history record${borrowingHistoryCount + maintenanceHistoryCount === 1 ? "" : "s"}. Retire them instead.`,
-              );
+              throw deleteBlockedError(borrowingHistoryCount, maintenanceHistoryCount, true);
             }
 
             await Promise.all(
@@ -157,7 +157,7 @@ export async function bulkUpdateInventory(formData: FormData) {
             select: { name: true },
           });
           if (!location) {
-            throw new FormError("Choose an active room.");
+            throw new FormError("Pick an active room.");
           }
           summary = `Moved to ${location.name} (bulk).`;
         }
@@ -167,9 +167,7 @@ export async function bulkUpdateInventory(formData: FormData) {
             where: { inventoryItemId: { in: ids }, status: { in: activeBorrowRequestStatuses } },
           });
           if (activeBorrowingCount) {
-            throw new FormError(
-              `Retirement is blocked because ${activeBorrowingCount} active borrowing request${activeBorrowingCount === 1 ? "" : "s"} still use the selection. Close those requests first.`,
-            );
+            throw openBorrowingError(activeBorrowingCount, true);
           }
         }
 

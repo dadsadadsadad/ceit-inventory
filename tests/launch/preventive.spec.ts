@@ -178,7 +178,7 @@ test("a room used by a schedule can't be deleted until the schedule changes", as
     await page.getByLabel(`Type DELETE to remove ${room}`).fill("DELETE");
     await page.getByRole("button", { name: "Delete room" }).click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "1 maintenance schedule uses this room" }),
+      page.getByRole("alert").filter({ hasText: "This room is used by 1 maintenance schedule" }),
     ).toBeVisible();
     expect(
       (

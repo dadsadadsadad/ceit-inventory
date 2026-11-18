@@ -366,7 +366,7 @@ test.describe("report charts", () => {
     await signIn(page);
     await page.goto("/dashboard/reports?kind=overview&generate=1");
     await expect(page.locator(".report-chart").first()).toBeVisible();
-    await expect(page.getByText("Equipment status", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Records by status", { exact: true }).first()).toBeVisible();
     const bar = page.locator(".report-chart .chart-bars li").first();
     await expect(bar).toHaveAttribute("aria-label", /: \d+ records$/);
     const item = await itemId("ceit-launch-item-20");

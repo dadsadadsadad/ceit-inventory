@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { purgeExpiredBorrowerData } from "@/lib/borrower-data-retention";
 import { isSummaryTime } from "@/lib/notification-kinds";
 import { mailConfigured } from "@/lib/notifications";
 import { sendSummaries } from "@/lib/summary-email";
@@ -23,8 +24,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ time
   if (!isSummaryTime(time)) {
     return new Response(null, { status: 404 });
   }
-  if (!mailConfigured()) {
-    return Response.json({ sent: 0, reason: "mail not set up" });
+  // the dashboard runs this too, the cron covers days nobody signs in
+  let redacted = 0;
+  try {
+    redacted = (await purgeExpiredBorrowerData()).count;
+  } catch (error) {
+    console.error("Unable to redact expired borrower details", error);
   }
-  return Response.json({ sent: await sendSummaries(time) });
+  if (!mailConfigured()) {
+    return Response.json({ redacted, sent: 0, reason: "mail not set up" });
+  }
+  return Response.json({ redacted, sent: await sendSummaries(time) });
 }

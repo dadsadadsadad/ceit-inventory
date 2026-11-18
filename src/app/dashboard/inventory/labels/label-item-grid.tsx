@@ -4,6 +4,8 @@ import { Check, Monitor, Package } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { plural } from "@/lib/plural";
+
 export type LabelGridItem = {
   assetTag: string | null;
   category: string;
@@ -103,10 +105,7 @@ export function LabelItemGrid({
       <div className="label-grid-toolbar">
         <p className="text-sm">
           <strong>{count}</strong> selected
-          <span className="muted">
-            {" "}
-            · {totalMatching.toLocaleString()} item{totalMatching === 1 ? "" : "s"} match
-          </span>
+          <span className="muted"> · {plural(totalMatching, "item")} match</span>
         </p>
         <div className="label-grid-actions">
           {items.length ? (

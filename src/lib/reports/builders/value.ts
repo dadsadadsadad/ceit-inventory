@@ -3,6 +3,7 @@ import { ItemStatus, type Prisma } from "@prisma/client";
 import { inventoryAttentionWhere } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { itemTypeLabel } from "@/lib/labels";
+import { dayMs, manilaDateText } from "@/lib/manila-date";
 import { inventoryWhere } from "@/lib/record-search";
 import { warrantyState, warrantyStateLabel, warrantyWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
@@ -20,7 +21,7 @@ import type { ReportChart, ReportModel } from "../model";
 import { itemDetailChips, itemDetailWhere } from "./item-filters";
 import { filterNames, loadCapped, type BuilderContext } from "./shared";
 
-const yearMs = 365.25 * 24 * 60 * 60 * 1000;
+const yearMs = 365.25 * dayMs;
 const ageBands = [
   { label: "Under 1 year", below: 1 },
   { label: "1 to 3 years", below: 3 },
@@ -295,11 +296,11 @@ export async function buildValueReport(context: BuilderContext): Promise<ReportM
         inventoryStatusLabel(item.status),
         humanize(item.condition),
         item.purchasePrice === null ? "" : money(item.purchasePrice),
-        item.purchaseDate,
+        item.purchaseDate ? manilaDateText(item.purchaseDate) : "",
         item.purchaseDate
           ? Math.round(((now.getTime() - item.purchaseDate.getTime()) / yearMs) * 10) / 10
           : "",
-        item.warrantyEndsAt,
+        item.warrantyEndsAt ? manilaDateText(item.warrantyEndsAt) : "",
         warrantyStateLabel(warrantyState(item.warrantyEndsAt, now)),
       ]),
     ],

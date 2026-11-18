@@ -180,7 +180,7 @@ test("QR reports reach maintenance, CSV, PDF, and the item history", async ({ pa
   const ticket = page
     .locator("article")
     .filter({ has: page.getByRole("heading", { name: "Lamp flickers during class" }) });
-  await ticket.locator("summary").filter({ hasText: "Update request" }).click();
+  await ticket.locator("summary").filter({ hasText: "Update repair" }).click();
   await ticket.getByRole("combobox", { name: "Priority", exact: true }).selectOption("URGENT");
   await ticket.getByRole("combobox", { name: /^Equipment status/ }).selectOption("DEFECTIVE");
   await ticket.getByRole("button", { name: "Save changes" }).click();

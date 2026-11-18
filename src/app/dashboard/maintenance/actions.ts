@@ -152,7 +152,7 @@ export async function updateMaintenanceTicket(formData: FormData) {
         // someone else saved since the form was opened
         const submittedVersion = String(formData.get("updatedAt") ?? "");
         if (submittedVersion && submittedVersion !== existing.updatedAt.toISOString()) {
-          throw new FormError("Someone else changed this request. Refresh and try again.");
+          throw new FormError("Someone else changed this repair. Refresh and try again.");
         }
         if (itemStatus && existing.inventoryItem.status === ItemStatus.RETIRED) {
           throw new FormError("Restore this item first.");

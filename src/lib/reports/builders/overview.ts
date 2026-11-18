@@ -12,6 +12,7 @@ import { loadSoftware } from "@/lib/computer-queries";
 import { inventoryAttentionWhere } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { dueTodayWhere } from "@/lib/loan-due";
+import { plural } from "@/lib/plural";
 import { lowStockLevelFor } from "@/lib/stock-level";
 import { lowStockWhere } from "@/lib/stock-queries";
 import { warrantyWhere } from "@/lib/warranty";
@@ -24,7 +25,6 @@ import {
   formatReportDateTime,
   formatReportDay,
   humanize,
-  plural,
 } from "../format";
 import type { ReportModel, ReportTable } from "../model";
 import type { BuilderContext } from "./shared";
@@ -202,9 +202,9 @@ export async function buildOverviewReport(context: BuilderContext): Promise<Repo
       },
     ],
     charts: [
-      statusChart(statusMap, "Equipment status"),
+      statusChart(statusMap),
       countChart(
-        "Equipment condition",
+        "Records by condition",
         Object.values(ItemCondition).map((condition) => [
           humanize(condition),
           conditionMap.get(condition) ?? 0,
@@ -348,7 +348,7 @@ export async function buildOverviewReport(context: BuilderContext): Promise<Repo
         emptyText: "No licenses are ending soon.",
       },
       counts(
-        "Equipment status",
+        "Records by status",
         "Status",
         Object.values(ItemStatus).map((status) => [
           inventoryStatusLabel(status),
@@ -356,7 +356,7 @@ export async function buildOverviewReport(context: BuilderContext): Promise<Repo
         ]),
       ),
       counts(
-        "Equipment condition",
+        "Records by condition",
         "Condition",
         Object.values(ItemCondition).map((condition) => [
           humanize(condition),

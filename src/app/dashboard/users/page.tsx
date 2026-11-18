@@ -181,7 +181,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <label>
             <span className="field-label">Account type</span>
             <select name="role" defaultValue={role ?? ""} className="field mt-2 w-full">
-              <option value="">All types</option>
+              <option value="">Any type</option>
               {accountRoles.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}

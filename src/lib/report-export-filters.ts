@@ -8,17 +8,17 @@ import {
   type Prisma,
 } from "@prisma/client";
 
-import { addDays } from "@/lib/calendar";
-import { stripControlCharacters } from "@/lib/clean-text";
+import { addDays } from "./calendar";
+import { stripControlCharacters } from "./clean-text";
 import {
   isHardwareComponent,
   isLicenseFilter,
   type HardwareComponent,
   type LicenseFilter,
-} from "@/lib/computer-directory";
-import { isUuid } from "@/lib/ids";
-import { manilaCalendarDate } from "@/lib/manila-date";
-import { isWarrantyFilter, type WarrantyFilter } from "@/lib/warranty";
+} from "./computer-directory";
+import { isUuid } from "./ids";
+import { manilaCalendarDate } from "./manila-date";
+import { isWarrantyFilter, type WarrantyFilter } from "./warranty";
 
 export const exportPeriods = [
   "all",
@@ -56,7 +56,7 @@ export const missingDetails = [
 export type MissingDetail = (typeof missingDetails)[number];
 
 // same max as the item form
-export const maxReportPrice = 99_999_999.99;
+const maxReportPrice = 99_999_999.99;
 
 export type ExportPeriod = (typeof exportPeriods)[number];
 export type BorrowingReportState = (typeof borrowingReportStates)[number];
@@ -376,7 +376,7 @@ export function borrowingReportStateLabel(state: BorrowingReportState) {
   }
 }
 
-export function reportDateWhere(range: ExportDateRange) {
+function reportDateWhere(range: ExportDateRange) {
   return {
     ...(range.from ? { gte: range.from } : {}),
     ...(range.toExclusive ? { lt: range.toExclusive } : {}),

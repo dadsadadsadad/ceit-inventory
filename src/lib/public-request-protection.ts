@@ -8,12 +8,13 @@ import { prisma } from "@/prisma";
 
 import { clientAddress, rateLimitSecret } from "./client-address";
 import { FormError } from "./form-action";
+import { dayMs } from "./manila-date";
 
 // per device limit and a bigger per network limit (classrooms share one ip)
 const maxDeviceAttempts = 8;
 const maxNetworkAttempts = 60;
 const windowMs = 15 * 60 * 1000;
-const cleanupAgeMs = 24 * 60 * 60 * 1000;
+const cleanupAgeMs = dayMs;
 
 function fingerprints(kind: PublicRequestKind, requestHeaders: Headers) {
   const address = clientAddress(requestHeaders);

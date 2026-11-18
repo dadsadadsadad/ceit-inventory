@@ -1,5 +1,6 @@
-import { ItemStatus, ItemType, type Prisma } from "@prisma/client";
+import { ItemType, type Prisma } from "@prisma/client";
 
+import { outOfServiceStatuses } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { manilaDateText } from "@/lib/manila-date";
 import { inventoryWhere } from "@/lib/record-search";
@@ -21,7 +22,7 @@ export async function buildStockReport(context: BuilderContext): Promise<ReportM
         q: filters.query,
         stock: filters.stock,
       }),
-      { itemType: ItemType.SUPPLY, status: { notIn: [ItemStatus.RETIRED, ItemStatus.LOST] } },
+      { itemType: ItemType.SUPPLY, status: { notIn: outOfServiceStatuses } },
     ],
   };
 

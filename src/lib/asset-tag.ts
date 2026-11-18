@@ -4,7 +4,7 @@ import { normalizeTagCode } from "./asset-tag-code";
 import { FormError } from "./form-error";
 
 // <category>-<room>-<number> like ROBOT-MIKRO-0001. status is left out so tags never change
-export const inventoryAssetTagPattern = /^([A-Z0-9]{2,6})-([A-Z0-9]{2,6})-(\d{4})$/;
+const inventoryAssetTagPattern = /^([A-Z0-9]{2,6})-([A-Z0-9]{2,6})-(\d{4})$/;
 
 type AssetTagClient = Pick<PrismaClient, "category" | "inventoryItem" | "location">;
 

@@ -1,5 +1,8 @@
 const manilaTimeZone = "Asia/Manila";
 
+export const hourMs = 60 * 60 * 1000;
+export const dayMs = 24 * hourMs;
+
 export function formatManilaDate(value: Date, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-PH", { ...options, timeZone: manilaTimeZone }).format(value);
 }
@@ -38,14 +41,14 @@ export function startOfManilaDay(date = new Date()) {
 }
 
 // no dst in the philippines so a fixed +8 is fine, and faster than Intl for big exports
-const manilaOffsetMs = 8 * 60 * 60 * 1000;
+const manilaOffsetMs = 8 * hourMs;
 
 export function manilaDayLabel(value: Date, now = new Date()) {
   const day = manilaDateText(value);
   if (day === manilaDateText(now)) {
     return "Today";
   }
-  if (day === manilaDateText(new Date(now.getTime() - 24 * 60 * 60 * 1000))) {
+  if (day === manilaDateText(new Date(now.getTime() - dayMs))) {
     return "Yesterday";
   }
   const sameYear = day.slice(0, 4) === manilaDateText(now).slice(0, 4);

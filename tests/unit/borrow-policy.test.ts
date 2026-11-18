@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { borrowPolicyFromEnvironment, dayCount, defaultBorrowPolicy } from "@/lib/borrow-policy";
+import { borrowPolicyFromEnvironment, defaultBorrowPolicy } from "@/lib/borrow-policy";
 import {
   availableScheduledQuantity,
   borrowInputLimits,
@@ -41,11 +41,6 @@ describe("borrowing policy settings", () => {
       BORROW_MAX_TOTAL_LOAN_DAYS: "10",
     });
     expect(policy.maxTotalLoanDays).toBe(30);
-  });
-
-  it("words day counts", () => {
-    expect(dayCount(1)).toBe("1 day");
-    expect(dayCount(3)).toBe("3 days");
   });
 });
 

@@ -9,16 +9,13 @@ import { Pager } from "@/app/components/pager";
 import { borrowStatusLabel } from "@/lib/borrow-status";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 import { personName } from "@/lib/person";
+import { plural } from "@/lib/plural";
+import { formatReportDateTime } from "@/lib/reports/format";
 import { firstParam, pageParam, textParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { BorrowingActions } from "./borrowing-actions-panel";
-import {
-  BorrowSchedule,
-  BorrowerDetails,
-  formatDateTime,
-  inventoryAvailabilityLabel,
-} from "./borrowing-details";
+import { BorrowSchedule, BorrowerDetails, inventoryAvailabilityLabel } from "./borrowing-details";
 import {
   borrowRequestWhere,
   borrowingListTiers,
@@ -142,7 +139,7 @@ export default async function BorrowingPage({
               }
               className="field mt-2 w-full"
             >
-              <option value="">All statuses</option>
+              <option value="">Any status</option>
               <option value={onLoanFilter}>On loan (out now)</option>
               <option value={overdueFilter}>Overdue (past return time)</option>
               <option value={dueTodayFilter}>Due back today</option>
@@ -218,8 +215,7 @@ export default async function BorrowingPage({
           <section className="card overflow-hidden rounded-lg" aria-label="Borrowing requests">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {totalRecords.toLocaleString()} request{totalRecords === 1 ? "" : "s"} · Page{" "}
-                {currentPage} of {totalPages}
+                {plural(totalRecords, "request")} · Page {currentPage} of {totalPages}
               </p>
             </div>
 
@@ -296,26 +292,30 @@ export default async function BorrowingPage({
                       <section aria-label="History">
                         <p className="request-label">History</p>
                         <ul className="request-history">
-                          <li>Requested {formatDateTime(request.requestedAt)}</li>
+                          <li>Requested {formatReportDateTime(request.requestedAt)}</li>
                           {request.returnRequestedAt ? (
-                            <li>Return requested {formatDateTime(request.returnRequestedAt)}</li>
+                            <li>
+                              Return requested {formatReportDateTime(request.returnRequestedAt)}
+                            </li>
                           ) : null}
                           {request.processedByName ? (
                             <li>
                               Processed by {personName(request.processedByName)}
                               {request.processedAt
-                                ? ` · ${formatDateTime(request.processedAt)}`
+                                ? ` · ${formatReportDateTime(request.processedAt)}`
                                 : ""}
                             </li>
                           ) : null}
                           {request.returnedByName ? (
                             <li>
                               Returned by {personName(request.returnedByName)}
-                              {request.returnedAt ? ` · ${formatDateTime(request.returnedAt)}` : ""}
+                              {request.returnedAt
+                                ? ` · ${formatReportDateTime(request.returnedAt)}`
+                                : ""}
                             </li>
                           ) : null}
                           {request.remindedAt ? (
-                            <li>Reminded {formatDateTime(request.remindedAt)}</li>
+                            <li>Reminded {formatReportDateTime(request.remindedAt)}</li>
                           ) : null}
                         </ul>
                       </section>

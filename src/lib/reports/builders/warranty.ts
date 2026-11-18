@@ -3,6 +3,7 @@ import { ItemType, type Prisma } from "@prisma/client";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { itemTypeLabel } from "@/lib/labels";
 import { manilaDateText } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { inventoryWhere } from "@/lib/record-search";
 import {
   warrantyDaysLeft,
@@ -15,7 +16,7 @@ import {
 import { prisma } from "@/prisma";
 
 import { monthChart, monthSpan, upcomingMonths } from "../charts";
-import { chips, formatPeso, formatPesoShort, formatReportDay, plural } from "../format";
+import { chips, formatPeso, formatPesoShort, formatReportDay } from "../format";
 import type { ReportModel } from "../model";
 import { itemDetailChips, itemDetailWhere } from "./item-filters";
 import { filterNames, loadCapped, type BuilderContext } from "./shared";

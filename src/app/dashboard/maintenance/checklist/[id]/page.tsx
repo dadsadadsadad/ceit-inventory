@@ -9,6 +9,7 @@ import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
 import { dayValue, planItemsWhere } from "@/lib/maintenance-plan-queries";
 import { intervalLabel, planScopeLabel, shortDay } from "@/lib/maintenance-plans";
 import { formatManilaDate } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { prisma } from "@/prisma";
 
 export const dynamic = "force-dynamic";
@@ -93,9 +94,7 @@ export default async function MaintenanceChecklistPage({
           <section className="report-section" aria-label="Items">
             <div className="report-section-head">
               <h3>Items</h3>
-              <span className="muted text-sm">
-                {total.toLocaleString()} {total === 1 ? "item" : "items"}
-              </span>
+              <span className="muted text-sm">{plural(total, "item")}</span>
             </div>
             {total > items.length ? (
               <p className="muted text-sm">

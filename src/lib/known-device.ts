@@ -4,10 +4,11 @@ import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { rateLimitSecret } from "./client-address";
+import { dayMs } from "./manila-date";
 
 // signed cookie set on sign in so the owner can still log in while their account is locked. removed on sign out
 const cookieName = "ceit_known_device";
-const lifetimeMs = 90 * 24 * 60 * 60 * 1000;
+const lifetimeMs = 90 * dayMs;
 
 function signature(userId: string, issuedAt: string) {
   return createHmac("sha256", rateLimitSecret())

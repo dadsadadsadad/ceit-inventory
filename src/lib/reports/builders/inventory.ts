@@ -10,6 +10,7 @@ import {
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { itemTypeLabel } from "@/lib/labels";
 import { manilaDateText } from "@/lib/manila-date";
+import { plural } from "@/lib/plural";
 import { inventoryWhere } from "@/lib/record-search";
 import { reportDateFilter } from "@/lib/report-export-filters";
 import { lowStockLevelFor, needsRestock, stockLevel, stockLevelLabel } from "@/lib/stock-level";
@@ -181,7 +182,7 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
           ]
             .filter(Boolean)
             .join("\n"),
-          `${itemTypeLabel(item.itemType)}\n${item.quantity} unit${item.quantity === 1 ? "" : "s"}${item.isComputer ? "\nPC / Mac" : ""}`,
+          `${itemTypeLabel(item.itemType)}\n${plural(item.quantity, "unit")}${item.isComputer ? "\nPC / Mac" : ""}`,
           `${inventoryStatusLabel(item.status)}\n${humanize(item.condition)}${needsInventoryAttention(item) ? "\nNeeds attention" : ""}${needsRestock(item) ? `\n${stockLevelLabel(stockLevel(item)!)}` : ""}`,
           [
             item.purchasePrice === null ? "No price" : formatPeso(item.purchasePrice),

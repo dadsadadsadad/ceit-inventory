@@ -58,7 +58,7 @@ export function pcHardwareRows(item: PcLabelItem): [string, string][] {
 }
 
 // long software lists go into two columns so the label doesn't get too tall
-export const pcSoftwareSplitAt = 14;
+const pcSoftwareSplitAt = 14;
 
 export function pcLabelLayout(hardwareRows: number, softwareCount: number) {
   const softwareColumns = softwareCount > pcSoftwareSplitAt ? 2 : 1;

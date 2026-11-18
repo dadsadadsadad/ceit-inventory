@@ -34,11 +34,13 @@ import {
   checkedDate,
   computerData,
   conditions,
+  deleteBlockedError,
   enumValue,
   identifier,
   inventoryWriteError,
   itemTypes,
   maxNewUnits,
+  openBorrowingError,
   optionalDate,
   optionalInteger,
   optionalPurchasePrice,
@@ -246,9 +248,7 @@ export async function updateInventoryItem(formData: FormData) {
               where: { inventoryItemId: id, status: { in: activeBorrowRequestStatuses } },
             });
             if (activeBorrowingCount) {
-              throw new FormError(
-                `Retirement is blocked because ${activeBorrowingCount} active borrowing request${activeBorrowingCount === 1 ? "" : "s"} still uses this item. Close the request first.`,
-              );
+              throw openBorrowingError(activeBorrowingCount);
             }
           }
           const resolvedData = {
@@ -397,7 +397,7 @@ export async function retireInventoryItem(formData: FormData) {
           throw new FormError("This item no longer exists.");
         }
         if (activeBorrowingCount) {
-          throw new FormError("This item has an open borrowing request. Close it first.");
+          throw openBorrowingError(activeBorrowingCount);
         }
 
         if (item.status !== ItemStatus.RETIRED) {
@@ -583,7 +583,7 @@ export async function markInventoryItemChecked(formData: FormData) {
   });
 }
 
-// only delete items with no borrowing or maintenance history
+// only delete items with no borrowing or repair history
 export async function deleteInventoryItem(formData: FormData) {
   return formAction(async () => {
     const actor = await requireWriteAccess();
@@ -598,9 +598,7 @@ export async function deleteInventoryItem(formData: FormData) {
       prisma.maintenanceTicket.count({ where: { inventoryItemId: id } }),
     ]);
     if (borrowingHistoryCount || maintenanceHistoryCount) {
-      throw new FormError(
-        `This item has ${borrowingHistoryCount} borrowing and ${maintenanceHistoryCount} maintenance history record${borrowingHistoryCount + maintenanceHistoryCount === 1 ? "" : "s"}. Retire it instead.`,
-      );
+      throw deleteBlockedError(borrowingHistoryCount, maintenanceHistoryCount);
     }
 
     try {

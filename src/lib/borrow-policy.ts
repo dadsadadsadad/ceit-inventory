@@ -53,10 +53,3 @@ export function borrowPolicyFromEnvironment(
   policy.maxTotalLoanDays = Math.max(policy.maxTotalLoanDays, policy.maxLoanDays);
   return policy;
 }
-
-export const hourMs = 60 * 60 * 1000;
-export const dayMs = 24 * hourMs;
-
-export function dayCount(days: number) {
-  return `${days} day${days === 1 ? "" : "s"}`;
-}
