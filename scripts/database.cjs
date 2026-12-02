@@ -9,10 +9,11 @@ if (existsSync(".env")) {
   loadEnvFile(".env");
 }
 
-// same db choice as the app
-function databaseClient() {
-  const connectionString =
-    process.env.SCHOOL_DATABASE_URL || process.env.DATABASE_URL || process.env.DIRECT_URL;
+// same db choice as the app, backups and restores prefer the direct (owner) connection
+function databaseClient({ direct = false } = {}) {
+  const connectionString = direct
+    ? process.env.DIRECT_URL || process.env.SCHOOL_DATABASE_URL || process.env.DATABASE_URL
+    : process.env.SCHOOL_DATABASE_URL || process.env.DATABASE_URL || process.env.DIRECT_URL;
   if (!connectionString) {
     throw new Error("Set a database connection before running this script.");
   }

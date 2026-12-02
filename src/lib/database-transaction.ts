@@ -2,10 +2,12 @@ import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/prisma";
 
-// retry on serialization conflicts
+import { isDatabaseError } from "./database-error";
+
+// serializable, tried again when another save got in the way
 export async function runTransaction<T>(
   work: (tx: Prisma.TransactionClient) => Promise<T>,
-  attempts = 3,
+  { attempts = 3, retryCodes = ["P2034"] } = {},
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -13,10 +15,7 @@ export async function runTransaction<T>(
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
-      // P2034 = write conflict or deadlock, safe to retry
-      const conflict =
-        error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
-      if (!conflict || attempt >= attempts) {
+      if (attempt >= attempts || !isDatabaseError(error, ...retryCodes)) {
         throw error;
       }
     }

@@ -71,14 +71,7 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
         _count: { _all: true },
         orderBy: { _count: { inventoryItemId: "desc" } },
       })
-      .then((groups) =>
-        namedItemCounts(
-          groups.map((group) => ({
-            inventoryItemId: group.inventoryItemId,
-            count: group._count._all,
-          })),
-        ),
-      ),
+      .then(namedItemCounts),
     prisma.maintenanceTicket.findMany({
       where: { AND: [where, open] },
       select: {
@@ -99,16 +92,11 @@ export async function buildMaintenanceReport(context: BuilderContext): Promise<R
         orderBy: { _count: { inventoryItemId: "desc" } },
       })
       .then(async (groups) => {
-        const named = await namedItemCounts(
-          groups.map((group) => ({
-            inventoryItemId: group.inventoryItemId,
-            count: group._count._all,
-          })),
-        );
-        return groups.map((group, index) => ({
-          name: named[index][0],
-          count: group._count._all,
-          last: group._max.openedAt,
+        const named = await namedItemCounts(groups);
+        return named.map(([name, count], index) => ({
+          name,
+          count,
+          last: groups[index]._max.openedAt,
         }));
       }),
     prisma.maintenancePlan.findMany({

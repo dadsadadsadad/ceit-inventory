@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 export const itemSelector = 'input[data-bulk-selection-item="true"]';
 const selectionChangeEvent = "inventory-bulk-selection-change";
 const selectionStoragePrefix = "ceit-inventory-selection:";
@@ -39,7 +43,7 @@ export function selectedItemIds(selectionKey: string) {
   }
 }
 
-export function saveSelectedItemIds(selectionKey: string, itemIds: Iterable<string>) {
+function saveSelectedItemIds(selectionKey: string, itemIds: Iterable<string>) {
   if (typeof window === "undefined") {
     return;
   }
@@ -57,7 +61,7 @@ export function saveSelectedItemIds(selectionKey: string, itemIds: Iterable<stri
   }
 }
 
-export function syncVisibleItemSelection(itemIds: Iterable<string>) {
+function syncVisibleItemSelection(itemIds: Iterable<string>) {
   const selected = new Set(itemIds);
   inventoryItemInputs().forEach((input) => {
     input.checked = selected.has(input.value);
@@ -71,21 +75,51 @@ export function updateSelectedItem(selectionKey: string, itemId: string, checked
   } else {
     selected.delete(itemId);
   }
-  const itemIds = [...selected];
-  saveSelectedItemIds(selectionKey, itemIds);
-  syncVisibleItemSelection(itemIds);
-  notifySelectionChange(selectionKey);
+  setSelection(selectionKey, selected);
 }
 
-export function notifySelectionChange(selectionKey: string) {
+function notifySelectionChange(selectionKey: string) {
   document.dispatchEvent(new CustomEvent(selectionChangeEvent, { detail: { selectionKey } }));
 }
 
-export function isSelectionChangeForKey(event: Event, selectionKey: string) {
+function isSelectionChangeForKey(event: Event, selectionKey: string) {
   return event instanceof CustomEvent && event.detail?.selectionKey === selectionKey;
 }
 
-export function addSelectionChangeListener(listener: (event: Event) => void) {
+function addSelectionChangeListener(listener: (event: Event) => void) {
   document.addEventListener(selectionChangeEvent, listener);
   return () => document.removeEventListener(selectionChangeEvent, listener);
+}
+
+// the picked items that still match the filters, in step with every checkbox
+export function useSelectedItems(allItemIds: string[], selectionKey: string) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const sync = () => {
+      const saved = selectedItemIds(selectionKey);
+      const eligible = new Set(allItemIds);
+      const itemIds = saved.filter((itemId) => eligible.has(itemId));
+      if (itemIds.length !== saved.length) {
+        saveSelectedItemIds(selectionKey, itemIds);
+      }
+      syncVisibleItemSelection(itemIds);
+      setSelectedIds(itemIds);
+    };
+
+    sync();
+    return addSelectionChangeListener((event) => {
+      if (isSelectionChangeForKey(event, selectionKey)) {
+        sync();
+      }
+    });
+  }, [allItemIds, selectionKey]);
+
+  return selectedIds;
+}
+
+export function setSelection(selectionKey: string, itemIds: Iterable<string>) {
+  saveSelectedItemIds(selectionKey, itemIds);
+  syncVisibleItemSelection(itemIds);
+  notifySelectionChange(selectionKey);
 }

@@ -1,6 +1,6 @@
 import { AuditAction, Prisma } from "@prisma/client";
 
-type AuditActor = { email?: string | null; id: string; username?: string | null };
+export type AuditActor = { email?: string | null; id: string; username?: string | null };
 
 type AuditEventInput = {
   action: AuditAction;
@@ -15,10 +15,15 @@ type AuditEventInput = {
   summary: string;
 };
 
-export function auditActorName(actor?: AuditActor | null) {
+function auditActorName(actor?: AuditActor | null) {
   const username = actor?.username?.trim();
   const email = actor?.email?.trim();
   return username && email ? `${username} | ${email}` : username || email || null;
+}
+
+// who did it, for audit rows
+export function auditActor(actor?: AuditActor | null) {
+  return { actorId: actor?.id ?? null, actorName: auditActorName(actor) };
 }
 
 export function auditEventData({
@@ -30,8 +35,7 @@ export function auditEventData({
 }: AuditEventInput): Prisma.InventoryAuditUncheckedCreateInput {
   return {
     action,
-    actorId: actor?.id ?? null,
-    actorName: auditActorName(actor),
+    ...auditActor(actor),
     entityId: entity?.id ?? null,
     entityLabel: entity?.label ?? null,
     entityType: entity?.type ?? null,

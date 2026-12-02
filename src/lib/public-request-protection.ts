@@ -1,12 +1,11 @@
 import "server-only";
 
-import { Prisma, PublicRequestKind } from "@prisma/client";
+import { PublicRequestKind } from "@prisma/client";
 import { headers } from "next/headers";
 import { createHmac } from "node:crypto";
 
-import { prisma } from "@/prisma";
-
 import { clientAddress, rateLimitSecret } from "./client-address";
+import { runTransaction } from "./database-transaction";
 import { FormError } from "./form-action";
 import { dayMs } from "./manila-date";
 
@@ -27,65 +26,46 @@ function fingerprints(kind: PublicRequestKind, requestHeaders: Headers) {
   ];
 }
 
-function retryableTransactionError(error: unknown) {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === "P2002" || error.code === "P2034")
-  );
-}
-
 export async function enforcePublicRequestRateLimit(kind: PublicRequestKind) {
   const requestHeaders = await headers();
   const sources = fingerprints(kind, requestHeaders);
 
   // P2002 happens when two requests create the same row at once, just retry
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      await prisma.$transaction(
-        async (tx) => {
-          const now = new Date();
-          const windowStart = new Date(now.getTime() - windowMs);
-          const cleanupBefore = new Date(now.getTime() - cleanupAgeMs);
-          await tx.publicRequestAttempt.deleteMany({
-            where: { updatedAt: { lt: cleanupBefore } },
+  await runTransaction(
+    async (tx) => {
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - windowMs);
+      const cleanupBefore = new Date(now.getTime() - cleanupAgeMs);
+      await tx.publicRequestAttempt.deleteMany({
+        where: { updatedAt: { lt: cleanupBefore } },
+      });
+
+      for (const { fingerprint, limit } of sources) {
+        const key = { fingerprint_kind: { fingerprint, kind } };
+        const existing = await tx.publicRequestAttempt.findUnique({
+          where: key,
+          select: { attempts: true, windowStartedAt: true },
+        });
+        if (!existing) {
+          await tx.publicRequestAttempt.create({
+            data: { fingerprint, kind, windowStartedAt: now },
           });
-
-          for (const { fingerprint, limit } of sources) {
-            const key = { fingerprint_kind: { fingerprint, kind } };
-            const existing = await tx.publicRequestAttempt.findUnique({
-              where: key,
-              select: { attempts: true, windowStartedAt: true },
-            });
-            if (!existing) {
-              await tx.publicRequestAttempt.create({
-                data: { fingerprint, kind, windowStartedAt: now },
-              });
-              // window expired, start a new one
-            } else if (existing.windowStartedAt <= windowStart) {
-              await tx.publicRequestAttempt.update({
-                where: key,
-                data: { attempts: 1, windowStartedAt: now },
-              });
-            } else if (existing.attempts >= limit) {
-              throw new FormError("Too many requests. Try again in 15 minutes.");
-            } else {
-              await tx.publicRequestAttempt.update({
-                where: key,
-                data: { attempts: { increment: 1 } },
-              });
-            }
-          }
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-      return;
-    } catch (error) {
-      if (retryableTransactionError(error) && attempt < 2) {
-        continue;
+          // window expired, start a new one
+        } else if (existing.windowStartedAt <= windowStart) {
+          await tx.publicRequestAttempt.update({
+            where: key,
+            data: { attempts: 1, windowStartedAt: now },
+          });
+        } else if (existing.attempts >= limit) {
+          throw new FormError("Too many requests. Try again in 15 minutes.");
+        } else {
+          await tx.publicRequestAttempt.update({
+            where: key,
+            data: { attempts: { increment: 1 } },
+          });
+        }
       }
-      throw error;
-    }
-  }
-
-  throw new Error("Couldn't send. Try again.");
+    },
+    { retryCodes: ["P2002", "P2034"] },
+  );
 }

@@ -28,6 +28,8 @@ next-env.d.ts
 /.idea/
 /dev/
 /tmp/
+# database backups have borrower details, never commit them
+/backups/
 
 # playwright output
 /test-results/

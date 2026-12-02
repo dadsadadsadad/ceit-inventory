@@ -1,13 +1,16 @@
 "use server";
 
-import { Prisma, UserRole } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { accountWriteError, newPassword } from "@/lib/account-fields";
 import { auditEventData } from "@/lib/audit-event";
+import { isDatabaseError } from "@/lib/database-error";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { requiredEmail, requiredUsername, requiredUuid } from "@/lib/form-fields";
-import { hashPassword, passwordValidationMessage, requireUserManager } from "@/lib/inventory-auth";
+import { hashPassword, requireUserManager } from "@/lib/inventory-auth";
 import { prisma } from "@/prisma";
 
 const roles = Object.values(UserRole);
@@ -24,29 +27,10 @@ function roleFrom(formData: FormData) {
   return role as UserRole;
 }
 
-function passwordFrom(formData: FormData, required: boolean) {
-  const password = String(formData.get("password") ?? "");
-  if (!password && !required) {
-    return null;
-  }
-  if (password.length > 256) {
-    throw new FormError("Password is too long.");
-  }
-  const message = passwordValidationMessage(password);
-  if (message) {
-    throw new FormError(message);
-  }
-  return password;
-}
-
-function knownWriteError(error: unknown) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
-}
-
 export async function createUser(formData: FormData) {
   return formAction(async () => {
     const administrator = await requireUserManager();
-    const password = passwordFrom(formData, true);
+    const password = newPassword(formData, "password");
     if (!password) {
       throw new FormError("Enter a password.");
     }
@@ -55,7 +39,7 @@ export async function createUser(formData: FormData) {
     const role = roleFrom(formData);
 
     try {
-      await prisma.$transaction(async (tx) => {
+      await runTransaction(async (tx) => {
         const account = await tx.user.create({
           data: { email, username, passwordHash: await hashPassword(password), role },
         });
@@ -74,10 +58,7 @@ export async function createUser(formData: FormData) {
         });
       });
     } catch (error) {
-      if (knownWriteError(error)) {
-        throw new FormError("That email or username is already taken.");
-      }
-      throw error;
+      throw accountWriteError(error);
     }
 
     revalidatePath("/dashboard/users");
@@ -92,7 +73,7 @@ export async function updateUser(formData: FormData) {
     const id = idFrom(formData);
     const role = roleFrom(formData);
     const isActive = formData.get("isActive") === "on";
-    const password = passwordFrom(formData, false);
+    const password = newPassword(formData, "password");
     const email = requiredEmail(formData);
     const username = requiredUsername(formData);
     const passwordHash = password ? await hashPassword(password) : null;
@@ -101,93 +82,77 @@ export async function updateUser(formData: FormData) {
       throw new FormError("You can't deactivate or demote your own account.");
     }
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        await prisma.$transaction(
-          async (tx) => {
-            const target = await tx.user.findUnique({ where: { id } });
-            if (!target) {
-              throw new FormError("This account no longer exists.");
-            }
+    try {
+      await runTransaction(async (tx) => {
+        const target = await tx.user.findUnique({ where: { id } });
+        if (!target) {
+          throw new FormError("This account no longer exists.");
+        }
 
-            const removesAdministrator =
-              target.role === UserRole.ADMINISTRATOR &&
-              target.isActive &&
-              (!isActive || role !== UserRole.ADMINISTRATOR);
-            if (removesAdministrator) {
-              const activeAdministratorCount = await tx.user.count({
-                where: { role: UserRole.ADMINISTRATOR, isActive: true },
-              });
-              if (activeAdministratorCount <= 1) {
-                throw new FormError("There has to be at least one active admin.");
-              }
-            }
+        const removesAdministrator =
+          target.role === UserRole.ADMINISTRATOR &&
+          target.isActive &&
+          (!isActive || role !== UserRole.ADMINISTRATOR);
+        if (removesAdministrator) {
+          const activeAdministratorCount = await tx.user.count({
+            where: { role: UserRole.ADMINISTRATOR, isActive: true },
+          });
+          if (activeAdministratorCount <= 1) {
+            throw new FormError("There has to be at least one active admin.");
+          }
+        }
 
-            const account = await tx.user.update({
-              where: { id },
-              data: {
-                email,
-                username,
-                role,
-                isActive,
-                // resetting also unlocks the account
-                ...(passwordHash
-                  ? {
-                      passwordHash,
-                      failedSignInCount: 0,
-                      firstFailedSignInAt: null,
-                      lockedUntil: null,
-                    }
-                  : {}),
-              },
-            });
-            if (passwordHash || !isActive) {
-              await tx.userSession.deleteMany({ where: { userId: id } });
-            }
-            await tx.inventoryAudit.create({
-              data: auditEventData({
-                action: "UPDATED",
-                actor: administrator,
-                entity: {
-                  id: account.id,
-                  label: `${account.username} | ${account.email}`,
-                  type: "account",
-                },
-                metadata: {
-                  activityKind: "account",
-                  changes: {
-                    email: target.email !== email ? email : undefined,
-                    isActive: target.isActive !== isActive ? isActive : undefined,
-                    passwordReset: Boolean(passwordHash),
-                    role: target.role !== role ? role : undefined,
-                    username: target.username !== username ? username : undefined,
-                  },
-                  sessionsRevoked: Boolean(passwordHash || !isActive),
-                },
-                summary: "Account updated.",
-              }),
-            });
+        const account = await tx.user.update({
+          where: { id },
+          data: {
+            email,
+            username,
+            role,
+            isActive,
+            // resetting also unlocks the account
+            ...(passwordHash
+              ? {
+                  passwordHash,
+                  failedSignInCount: 0,
+                  firstFailedSignInAt: null,
+                  lockedUntil: null,
+                }
+              : {}),
           },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-        revalidatePath("/dashboard/users");
-        redirect("/dashboard/users");
-      } catch (error) {
-        if (knownWriteError(error)) {
-          throw new FormError("That email or username is already taken.");
+        });
+        if (passwordHash || !isActive) {
+          await tx.userSession.deleteMany({ where: { userId: id } });
         }
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === "P2034" &&
-          attempt < 2
-        ) {
-          continue;
-        }
-        throw error;
-      }
+        await tx.inventoryAudit.create({
+          data: auditEventData({
+            action: "UPDATED",
+            actor: administrator,
+            entity: {
+              id: account.id,
+              label: `${account.username} | ${account.email}`,
+              type: "account",
+            },
+            metadata: {
+              activityKind: "account",
+              changes: {
+                email: target.email !== email ? email : undefined,
+                isActive: target.isActive !== isActive ? isActive : undefined,
+                passwordReset: Boolean(passwordHash),
+                role: target.role !== role ? role : undefined,
+                username: target.username !== username ? username : undefined,
+              },
+              sessionsRevoked: Boolean(passwordHash || !isActive),
+            },
+            summary: "Account updated.",
+          }),
+        });
+      });
+    } catch (error) {
+      throw accountWriteError(error);
     }
 
-    throw new FormError("Someone else changed this account. Try again.");
+    revalidatePath("/dashboard/users");
+    redirect("/dashboard/users");
   });
 }
 
@@ -214,7 +179,7 @@ export async function unlockUser(formData: FormData) {
         }),
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      if (isDatabaseError(error, "P2025")) {
         throw new FormError("This account no longer exists.");
       }
       throw error;

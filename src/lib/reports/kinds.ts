@@ -47,7 +47,7 @@ export type ReportControl =
   | "within"
   | "missing";
 
-export type ReportKindInfo = {
+type ReportKindInfo = {
   controls: ReportControl[];
   // shown under "More filters"
   more?: ReportControl[];
@@ -249,12 +249,12 @@ export const quickReports: {
   },
   {
     label: "Room checks",
-    description: "PCs and equipment checked in the last 30 days.",
+    description: "Checked in the last 30 days.",
     query: { kind: "checks" },
   },
   {
     label: "Not checked in 90+ days",
-    description: "Never checked or last checked over 90 days ago.",
+    description: "Never, or over 90 days ago.",
     query: { kind: "health", missing: "inspection" },
   },
   {

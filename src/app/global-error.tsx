@@ -19,7 +19,7 @@ export default function GlobalError({
       <body
         style={{
           alignItems: "center",
-          background: "#f2ede1",
+          background: "#f4efe6",
           color: "#1e1a14",
           display: "grid",
           fontFamily: "system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
@@ -31,7 +31,7 @@ export default function GlobalError({
       >
         <main
           style={{
-            background: "#fbf8f1",
+            background: "#fffdf9",
             border: "1px solid rgba(30,26,20,.15)",
             borderRadius: "12px",
             boxShadow: "0 10px 24px -14px rgba(30,26,20,.35)",

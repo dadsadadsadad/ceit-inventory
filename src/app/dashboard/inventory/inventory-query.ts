@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 
 import { isUuid } from "@/lib/ids";
 import { isItemCondition, isItemStatus, isItemType } from "@/lib/record-search";
-import { firstParam } from "@/lib/search-params";
+import { filledParams, firstParam, linkTo } from "@/lib/search-params";
 import { isWarrantyFilter } from "@/lib/warranty";
 
 import { inventoryViewOf } from "./inventory-view";
@@ -43,7 +43,7 @@ export type RawSearchParams = { [Key in keyof SearchParams]?: string | string[] 
 export type InventoryListItem = Prisma.InventoryItemGetPayload<{
   select: typeof inventoryListSelect;
 }>;
-export type SortDirection = "asc" | "desc";
+type SortDirection = "asc" | "desc";
 export type SortField = "assetTag" | "item" | "location" | "stock" | "status" | "checked";
 
 const sortableFields: SortField[] = ["assetTag", "item", "location", "stock", "status", "checked"];
@@ -106,44 +106,20 @@ export function inventoryOrderBy(
 }
 
 export function inventoryFilterParams(search: SearchParams) {
-  const parameters = new URLSearchParams();
-  if (search.q?.trim()) {
-    parameters.set("q", search.q.trim().slice(0, 120));
-  }
-  if (isItemStatus(search.status)) {
-    parameters.set("status", search.status);
-  }
-  if (search.location && isUuid(search.location)) {
-    parameters.set("location", search.location);
-  }
-  if (search.category && isUuid(search.category)) {
-    parameters.set("category", search.category);
-  }
-  if (isItemType(search.itemType)) {
-    parameters.set("itemType", search.itemType);
-  }
-  if (isItemCondition(search.condition)) {
-    parameters.set("condition", search.condition);
-  }
-  if (search.attention === "1") {
-    parameters.set("attention", "1");
-  }
-  if (search.available === "1") {
-    parameters.set("available", "1");
-  }
-  if (search.checked === "overdue") {
-    parameters.set("checked", "overdue");
-  }
-  if (search.age === "old") {
-    parameters.set("age", "old");
-  }
-  if (search.stock === "low" || search.stock === "out") {
-    parameters.set("stock", search.stock);
-  }
-  if (isWarrantyFilter(search.warranty)) {
-    parameters.set("warranty", search.warranty);
-  }
-  return parameters;
+  return filledParams({
+    q: search.q?.trim().slice(0, 120),
+    status: isItemStatus(search.status) ? search.status : "",
+    location: search.location && isUuid(search.location) ? search.location : "",
+    category: search.category && isUuid(search.category) ? search.category : "",
+    itemType: isItemType(search.itemType) ? search.itemType : "",
+    condition: isItemCondition(search.condition) ? search.condition : "",
+    attention: search.attention === "1" ? "1" : "",
+    available: search.available === "1" ? "1" : "",
+    checked: search.checked === "overdue" ? "overdue" : "",
+    age: search.age === "old" ? "old" : "",
+    stock: search.stock === "low" || search.stock === "out" ? search.stock : "",
+    warranty: isWarrantyFilter(search.warranty) ? search.warranty : "",
+  });
 }
 
 // selection is stored per filter set
@@ -152,23 +128,19 @@ export function selectionKey(search: SearchParams) {
 }
 
 export function pageLink(search: SearchParams, page: number) {
-  const parameters = inventoryFilterParams(search);
-  if (search.bulk === "1") {
-    parameters.set("bulk", "1");
-  }
-  if (search.view && inventoryViewOf(search.view) !== "list") {
-    parameters.set("view", inventoryViewOf(search.view));
-  }
   const sort = currentSort(search);
-  if (sort) {
-    parameters.set("sort", sort.field);
-    parameters.set("direction", sort.direction);
-  }
-  if (page > 1) {
-    parameters.set("page", String(page));
-  }
-  const query = parameters.toString();
-  return query ? `/dashboard/inventory?${query}` : "/dashboard/inventory";
+  const view = inventoryViewOf(search.view);
+  return linkTo(
+    "/dashboard/inventory",
+    filledParams({
+      ...Object.fromEntries(inventoryFilterParams(search)),
+      bulk: search.bulk === "1" ? "1" : "",
+      view: view === "list" ? "" : view,
+      sort: sort?.field,
+      direction: sort?.direction,
+      page: page > 1 ? page : "",
+    }),
+  );
 }
 
 export function sortLink(search: SearchParams, field: SortField) {

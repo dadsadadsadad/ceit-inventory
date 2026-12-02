@@ -17,6 +17,7 @@ import {
   type LicenseFilter,
 } from "./computer-directory";
 import { isUuid } from "./ids";
+import { outLoanStatuses } from "./loan-due";
 import { manilaCalendarDate } from "./manila-date";
 import { isWarrantyFilter, type WarrantyFilter } from "./warranty";
 
@@ -28,6 +29,14 @@ export const exportPeriods = [
   "this-month",
   "this-year",
 ] as const;
+export const exportPeriodLabels: Record<(typeof exportPeriods)[number], string> = {
+  all: "All time",
+  today: "Today",
+  "last-7-days": "Last 7 days",
+  "last-30-days": "Last 30 days",
+  "this-month": "This month",
+  "this-year": "This year",
+};
 export const borrowingReportStates = [
   "all",
   "currently-borrowed",
@@ -42,7 +51,7 @@ export const borrowingReportStates = [
 
 // in days
 export const reportWindows = [30, 60, 90, 180, 365] as const;
-export type ReportWindow = (typeof reportWindows)[number];
+type ReportWindow = (typeof reportWindows)[number];
 
 export const missingDetails = [
   "price",
@@ -59,7 +68,7 @@ export type MissingDetail = (typeof missingDetails)[number];
 const maxReportPrice = 99_999_999.99;
 
 export type ExportPeriod = (typeof exportPeriods)[number];
-export type BorrowingReportState = (typeof borrowingReportStates)[number];
+type BorrowingReportState = (typeof borrowingReportStates)[number];
 export type ExportDateRange = { from?: Date; toExclusive?: Date };
 export type ReportExportFilters = {
   attention: boolean;
@@ -337,7 +346,7 @@ export function borrowingReportStatusFilter(
     case "currently-borrowed":
     case "overdue":
     case "due-today":
-      return { in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED] };
+      return { in: outLoanStatuses };
     case "returned":
       return BorrowStatus.RETURNED;
     case "reserved":

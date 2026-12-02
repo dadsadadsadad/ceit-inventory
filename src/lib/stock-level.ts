@@ -2,7 +2,7 @@ import { ItemStatus, ItemType } from "@prisma/client";
 
 export const defaultLowStockThreshold = 5;
 
-export type StockLevel = "ok" | "low" | "out";
+type StockLevel = "ok" | "low" | "out";
 
 type StockItem = {
   itemType: ItemType;

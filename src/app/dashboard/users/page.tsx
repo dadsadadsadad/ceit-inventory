@@ -2,7 +2,8 @@ import { UserRole, type Prisma } from "@prisma/client";
 import Link from "next/link";
 
 import { FeedbackForm } from "@/app/components/feedback-form";
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import { FilterFooter, SearchField, SelectField } from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 import { PageHeader } from "@/app/components/page-header";
 import { PasswordInput } from "@/app/components/password-input";
 import { SubmitButton } from "@/app/components/submit-button";
@@ -98,7 +99,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <FeedbackForm
               action={createUser}
               createPreview={{ titleField: "username", detailFields: ["email", "role"] }}
-              className="account-create-grid mt-5 grid gap-4"
+              className="account-grid mt-5"
             >
               <label>
                 <span className="text-sm font-semibold">Email address *</span>
@@ -161,46 +162,27 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </section>
         ) : null}
 
-        <FilterForm
-          className="card grid gap-3 rounded-lg p-4 min-[360px]:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto] xl:items-end"
-          label="Account filters"
-        >
-          <label className="min-[360px]:col-span-2 xl:col-span-1">
-            <span className="field-label">Search</span>
-            <input
-              type="search"
-              enterKeyHint="search"
-              aria-keyshortcuts="/"
-              name="q"
-              defaultValue={query}
-              maxLength={120}
-              placeholder="Username or email"
-              className="field mt-2 w-full"
-            />
-          </label>
-          <label>
-            <span className="field-label">Account type</span>
-            <select name="role" defaultValue={role ?? ""} className="field mt-2 w-full">
-              <option value="">Any type</option>
-              {accountRoles.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">Status</span>
-            <select name="status" defaultValue={status ?? ""} className="field mt-2 w-full">
-              <option value="">Any status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="locked">Locked after failed sign-ins</option>
-            </select>
-          </label>
-          <ClearFiltersButton className="secondary-button justify-self-start min-[360px]:col-span-2 xl:col-span-1 xl:self-center">
-            Clear all filters
-          </ClearFiltersButton>
+        <FilterForm className="filter-bar card rounded-lg" label="Account filters">
+          <SearchField value={query} placeholder="Username or email" />
+          <SelectField
+            blank="Any type"
+            label="Account type"
+            name="role"
+            options={accountRoles}
+            value={role}
+          />
+          <SelectField
+            blank="Any status"
+            label="Status"
+            name="status"
+            options={[
+              { label: "Active", value: "active" },
+              { label: "Inactive", value: "inactive" },
+              { label: "Locked after failed sign-ins", value: "locked" },
+            ]}
+            value={status}
+          />
+          <FilterFooter />
         </FilterForm>
 
         <section className="card overflow-hidden rounded-lg">
@@ -238,12 +220,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <span className="flex items-center gap-3">
                     <span className="muted font-normal">{roleLabel(user.role)}</span>
                     {user.lockedUntil && user.lockedUntil > now ? (
-                      <span className="status-pill status-pill-critical rounded-md px-2 py-1 text-xs font-semibold">
-                        Locked
-                      </span>
+                      <span className="status-pill status-pill-critical">Locked</span>
                     ) : null}
                     <span
-                      className={`status-pill ${user.isActive ? "status-pill-positive" : "status-pill-retired"} rounded-md px-2 py-1 text-xs font-semibold`}
+                      className={`status-pill ${user.isActive ? "status-pill-positive" : "status-pill-retired"}`}
                     >
                       {user.isActive ? "Active" : "Inactive"}
                     </span>
@@ -255,7 +235,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   resetOnSuccess={false}
                   revision={user.updatedAt.toISOString()}
                   savedValues={{ role: user.role }}
-                  className="account-editor-grid divider mt-4 gap-4 border-t pt-5"
+                  className="account-grid divider mt-4 border-t pt-5"
                 >
                   <input type="hidden" name="id" value={user.id} />
                   <label>
@@ -302,15 +282,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     </label>
                     <RoleHint id={`role-hint-${user.id}`} />
                   </div>
-                  <label className="flex h-10 items-center gap-2 text-sm font-semibold">
-                    <input
-                      type="checkbox"
-                      name="isActive"
-                      defaultChecked={user.isActive}
-                      className="h-4 w-4"
-                    />{" "}
-                    Active
-                  </label>
                   <PasswordInput
                     label="New password"
                     minLength={8}
@@ -320,6 +291,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     autoComplete="new-password"
                     placeholder="Leave blank to keep"
                   />
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      name="isActive"
+                      defaultChecked={user.isActive}
+                      className="h-4 w-4"
+                    />
+                    Active
+                  </label>
                   <SubmitButton pendingLabel="Saving..." className="secondary-button">
                     Save account
                   </SubmitButton>

@@ -6,13 +6,14 @@ import { PageHeader } from "@/app/components/page-header";
 import { PrintButton } from "@/app/components/print-button";
 
 import { auditActionLabel, auditViewLabel, auditViews } from "@/lib/audit-trail";
-import { hardwareComponents, licenseFilters } from "@/lib/computer-directory";
+import { hardwareComponents, licenseFilterLabels, licenseFilters } from "@/lib/computer-directory";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { itemTypeLabel } from "@/lib/labels";
 import {
   borrowingReportStateLabel,
   borrowingReportStates,
+  exportPeriodLabels,
   exportPeriods,
   missingDetails,
   reportWindows,
@@ -22,7 +23,7 @@ import { missingDetailLabels } from "@/lib/reports/builders/item-filters";
 import { humanize } from "@/lib/reports/format";
 import { quickReports } from "@/lib/reports/kinds";
 import { ReportRequestError, type ReportModel } from "@/lib/reports/model";
-import { firstParam, type RawParam } from "@/lib/search-params";
+import { searchParameters, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { ReportBuilder, type ReportBuilderOptions } from "./report-builder";
@@ -32,24 +33,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Reports · CEIT Inventory" };
 
 type SearchParams = Record<string, RawParam>;
-
-const periodLabels: Record<(typeof exportPeriods)[number], string> = {
-  all: "All time",
-  today: "Today",
-  "last-7-days": "Last 7 days",
-  "last-30-days": "Last 30 days",
-  "this-month": "This month",
-  "this-year": "This year",
-};
-
-const licenseLabels: Record<(typeof licenseFilters)[number], string> = {
-  expired: "Expired",
-  expiring: "Ending within 30 days",
-  dated: "Has a license date",
-  none: "No license date",
-  licensed: "Marked licensed",
-  unlicensed: "Marked free or not licensed",
-};
 
 function options<T extends string>(values: readonly T[], label: (value: T) => string) {
   return values.map((value) => ({ value, label: label(value) }));
@@ -62,13 +45,7 @@ export default async function ReportsPage({
 }) {
   await requireInventoryAccess();
   const search = await searchParams;
-  const parameters = new URLSearchParams();
-  for (const [key, value] of Object.entries(search)) {
-    const selected = firstParam(value);
-    if (selected) {
-      parameters.set(key, selected);
-    }
-  }
+  const parameters = searchParameters(search);
   const generate = parameters.get("generate") === "1";
   parameters.delete("generate");
 
@@ -90,7 +67,7 @@ export default async function ReportsPage({
     conditions: options(Object.values(ItemCondition), humanize),
     inventoryStatuses: options(Object.values(ItemStatus), inventoryStatusLabel),
     itemTypes: options(Object.values(ItemType), itemTypeLabel),
-    licenses: options(licenseFilters, (value) => licenseLabels[value]),
+    licenses: options(licenseFilters, (value) => licenseFilterLabels[value]),
     locations: locations.map((entry) => ({ value: entry.id, label: entry.name })),
     maintenancePriorities: options(["LOW", "NORMAL", "HIGH", "URGENT"], humanize),
     maintenanceSources: [
@@ -101,7 +78,7 @@ export default async function ReportsPage({
       { value: "OPEN", label: "Open" },
       { value: "RESOLVED", label: "Resolved" },
     ],
-    periods: options(exportPeriods, (value) => periodLabels[value]),
+    periods: options(exportPeriods, (value) => exportPeriodLabels[value]),
     stockLevels: [
       { value: "low", label: "Running low or out" },
       { value: "out", label: "Out of stock only" },
@@ -174,11 +151,9 @@ export default async function ReportsPage({
           />
         ) : !problem ? (
           <section aria-labelledby="quick-reports-heading" className="space-y-3">
-            <div>
-              <h2 id="quick-reports-heading" className="text-lg font-semibold">
-                Quick reports
-              </h2>
-            </div>
+            <h2 id="quick-reports-heading" className="text-lg font-semibold">
+              Quick reports
+            </h2>
             <div className="card quick-reports-card">
               <ul className="quick-reports">
                 {quickReports.map((quick) => (

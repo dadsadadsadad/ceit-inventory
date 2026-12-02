@@ -153,7 +153,7 @@ test("global styles match the appearance options and themes", async ({ page }) =
       const label = getComputedStyle(document.querySelector(".login-panel .text-xs")!);
       return { background, captionSize: parseFloat(label.fontSize) };
     });
-    expect(surfaces.background).toBe(mode === "Light" ? "rgb(242, 237, 225)" : "rgb(19, 17, 16)");
+    expect(surfaces.background).toBe(mode === "Light" ? "rgb(244, 239, 230)" : "rgb(19, 17, 16)");
     expect(surfaces.captionSize).toBeGreaterThanOrEqual(14);
   }
   await panel.getByRole("button", { name: "Close appearance panel" }).click();

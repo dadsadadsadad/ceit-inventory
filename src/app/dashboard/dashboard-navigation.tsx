@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  BookOpen,
   ChevronDown,
   HandHelping,
   LayoutDashboard,
@@ -139,7 +140,12 @@ export function DashboardNavigation({
         ...(canManageInventory
           ? [{ label: "Audit trail", href: "/dashboard/activity", Icon: ScrollText }]
           : []),
-        ...(canManageUsers ? [{ label: "Users", href: "/dashboard/users", Icon: Users }] : []),
+        ...(canManageUsers
+          ? [
+              { label: "Users", href: "/dashboard/users", Icon: Users },
+              { label: "Admin guide", href: "/dashboard/admin-guide", Icon: BookOpen },
+            ]
+          : []),
         { label: "Settings", href: "/dashboard/settings", Icon: Settings },
       ],
     },

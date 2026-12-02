@@ -1,23 +1,33 @@
 import { ItemCondition, ItemStatus, ItemType } from "@prisma/client";
-import Link from "next/link";
 
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  CheckField,
+  FilterChip,
+  FilterFooter,
+  MoreFilters,
+  RoomField,
+  SearchField,
+  SelectField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 
-import { isUuid } from "@/lib/ids";
 import { inspectionIntervalDays, pcReplacementYears } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum, itemTypeLabel } from "@/lib/labels";
-import { isWarrantyFilter } from "@/lib/warranty";
+import { filledParams, linkTo } from "@/lib/search-params";
 
-import {
-  currentSort,
-  isItemCondition,
-  isItemStatus,
-  isItemType,
-  type SearchParams,
-} from "./inventory-query";
+import { currentSort, inventoryFilterParams, type SearchParams } from "./inventory-query";
 
 type Option = { id: string; name: string };
+
+const quickFilters: { label: string; name: keyof SearchParams; value: string }[] = [
+  { label: "Needs attention", name: "attention", value: "1" },
+  { label: "Ready to lend", name: "available", value: "1" },
+  { label: "Low stock", name: "stock", value: "low" },
+  { label: "Out of stock", name: "stock", value: "out" },
+  { label: "Warranty ending soon", name: "warranty", value: "ending" },
+  { label: `Not checked in ${inspectionIntervalDays}+ days`, name: "checked", value: "overdue" },
+];
 
 export function InventoryFilters({
   bulkMode,
@@ -31,213 +41,91 @@ export function InventoryFilters({
   search: SearchParams;
 }) {
   const sort = currentSort(search);
-  const reportQuery = new URLSearchParams({ kind: "inventory" });
-  for (const [key, value] of [
-    ["q", search.q?.trim().slice(0, 120) ?? ""],
-    ["inventoryStatus", isItemStatus(search.status) ? search.status : ""],
-    ["location", search.location && isUuid(search.location) ? search.location : ""],
-    ["category", search.category && isUuid(search.category) ? search.category : ""],
-    ["itemType", isItemType(search.itemType) ? search.itemType : ""],
-    ["condition", isItemCondition(search.condition) ? search.condition : ""],
-    ["attention", search.attention === "1" ? "1" : ""],
-    ["available", search.available === "1" ? "1" : ""],
-    ["stock", search.stock === "low" || search.stock === "out" ? search.stock : ""],
-    ["warranty", isWarrantyFilter(search.warranty) ? search.warranty : ""],
-    ["missing", search.checked === "overdue" ? "inspection" : ""],
-    ["oldPcs", search.age === "old" ? "1" : ""],
-  ]) {
-    if (value) {
-      reportQuery.set(key, value);
-    }
-  }
+  const active = Object.fromEntries(inventoryFilterParams(search)) as SearchParams;
+  const { age, checked, status, ...shared } = active;
+  const report = linkTo(
+    "/dashboard/reports",
+    filledParams({
+      kind: "inventory",
+      ...shared,
+      inventoryStatus: status,
+      missing: checked ? "inspection" : "",
+      oldPcs: age ? "1" : "",
+    }),
+  );
 
   return (
-    <>
-      <FilterForm
-        className="card grid gap-3 rounded-lg p-4 min-[360px]:grid-cols-2 xl:grid-cols-4 xl:items-end"
-        label="Inventory filters"
-      >
-        {bulkMode ? <input type="hidden" name="bulk" value="1" /> : null}
-        {search.view && search.view !== "list" ? (
-          <input type="hidden" name="view" value={search.view} />
-        ) : null}
-        {sort ? (
-          <>
-            <input type="hidden" name="sort" value={sort.field} />
-            <input type="hidden" name="direction" value={sort.direction} />
-          </>
-        ) : null}
-        <label className="min-[360px]:col-span-2">
-          <span className="field-label">Search</span>
-          <input
-            type="search"
-            enterKeyHint="search"
-            aria-keyshortcuts="/"
-            name="q"
-            defaultValue={search.q?.slice(0, 120) ?? ""}
-            maxLength={120}
-            className="field mt-2 w-full"
-            placeholder="Name, tag, serial or room"
+    <FilterForm className="filter-bar card rounded-lg" label="Inventory filters">
+      {bulkMode ? <input type="hidden" name="bulk" value="1" /> : null}
+      {search.view && search.view !== "list" ? (
+        <input type="hidden" name="view" value={search.view} />
+      ) : null}
+      {sort ? (
+        <>
+          <input type="hidden" name="sort" value={sort.field} />
+          <input type="hidden" name="direction" value={sort.direction} />
+        </>
+      ) : null}
+      <SearchField value={active.q ?? ""} placeholder="Name, tag, serial or room" />
+      <SelectField
+        blank="Any status"
+        label="Status"
+        name="status"
+        options={Object.values(ItemStatus).map((value) => ({
+          label: inventoryStatusLabel(value),
+          value,
+        }))}
+        value={status}
+      />
+      <RoomField rooms={locations} value={active.location} />
+      <div className="filter-chips filter-wide" aria-label="Quick filters">
+        {quickFilters.map((filter) => (
+          <FilterChip
+            key={filter.label}
+            {...filter}
+            checked={search[filter.name] === filter.value}
           />
-        </label>
-        <label>
-          <span className="field-label">Status</span>
-          <select
-            name="status"
-            defaultValue={isItemStatus(search.status) ? search.status : ""}
-            className="field mt-2 w-full"
-          >
-            <option value="">Any status</option>
-            {Object.values(ItemStatus).map((status) => (
-              <option key={status} value={status}>
-                {inventoryStatusLabel(status)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="field-label">Room</span>
-          <select
-            name="location"
-            defaultValue={search.location && isUuid(search.location) ? search.location : ""}
-            className="field mt-2 w-full"
-          >
-            <option value="">All rooms</option>
-            {locations.map((location) => (
-              <option key={location.id} value={location.id}>
-                {location.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div
-          className="filter-chips min-[360px]:col-span-2 xl:col-span-4"
-          aria-label="Quick filters"
+        ))}
+      </div>
+      <FilterFooter report={report}>
+        <MoreFilters
+          open={Boolean(active.category || active.itemType || active.condition || active.age)}
         >
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="attention"
-              value="1"
-              defaultChecked={search.attention === "1"}
-            />
-            <span>Needs attention</span>
-          </label>
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="available"
-              value="1"
-              defaultChecked={search.available === "1"}
-            />
-            <span>Ready to lend</span>
-          </label>
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="stock"
-              value="low"
-              defaultChecked={search.stock === "low"}
-            />
-            <span>Low stock</span>
-          </label>
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="stock"
-              value="out"
-              defaultChecked={search.stock === "out"}
-            />
-            <span>Out of stock</span>
-          </label>
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="warranty"
-              value="ending"
-              defaultChecked={search.warranty === "ending"}
-            />
-            <span>Warranty ending soon</span>
-          </label>
-          <label className="filter-chip">
-            <input
-              type="checkbox"
-              name="checked"
-              value="overdue"
-              defaultChecked={search.checked === "overdue"}
-            />
-            <span>{`Not checked in ${inspectionIntervalDays}+ days`}</span>
-          </label>
-          <label className="filter-chip">
-            <input type="checkbox" name="age" value="old" defaultChecked={search.age === "old"} />
-            <span>{`PCs ${pcReplacementYears}+ years old`}</span>
-          </label>
-        </div>
-        <div className="filter-footer">
-          <details
-            className="filter-disclosure"
-            open={Boolean(search.category || search.itemType || search.condition)}
-          >
-            <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
-            <div className="mt-3 grid gap-3 min-[360px]:grid-cols-2 xl:grid-cols-3">
-              <label>
-                <span className="field-label">Category</span>
-                <select
-                  name="category"
-                  defaultValue={search.category && isUuid(search.category) ? search.category : ""}
-                  className="field mt-2 w-full"
-                >
-                  <option value="">All categories</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="field-label">Type</span>
-                <select
-                  name="itemType"
-                  defaultValue={isItemType(search.itemType) ? search.itemType : ""}
-                  className="field mt-2 w-full"
-                >
-                  <option value="">Equipment and stock</option>
-                  {Object.values(ItemType).map((itemType) => (
-                    <option key={itemType} value={itemType}>
-                      {itemTypeLabel(itemType)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="field-label">Condition</span>
-                <select
-                  name="condition"
-                  defaultValue={isItemCondition(search.condition) ? search.condition : ""}
-                  className="field mt-2 w-full"
-                >
-                  <option value="">Any condition</option>
-                  {Object.values(ItemCondition).map((condition) => (
-                    <option key={condition} value={condition}>
-                      {humanizeEnum(condition)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
-          <div className="filter-actions">
-            <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
-            <Link
-              href={`/dashboard/reports?${reportQuery.toString()}`}
-              className="secondary-button"
-            >
-              Open as report
-            </Link>
-          </div>
-        </div>
-      </FilterForm>
-    </>
+          <SelectField
+            blank="All categories"
+            label="Category"
+            name="category"
+            options={categories.map((category) => ({ label: category.name, value: category.id }))}
+            value={active.category}
+          />
+          <SelectField
+            blank="Equipment and stock"
+            label="Type"
+            name="itemType"
+            options={Object.values(ItemType).map((value) => ({
+              label: itemTypeLabel(value),
+              value,
+            }))}
+            value={active.itemType}
+          />
+          <SelectField
+            blank="Any condition"
+            label="Condition"
+            name="condition"
+            options={Object.values(ItemCondition).map((value) => ({
+              label: humanizeEnum(value),
+              value,
+            }))}
+            value={active.condition}
+          />
+          <CheckField
+            checked={active.age === "old"}
+            label={`PCs ${pcReplacementYears}+ years old`}
+            name="age"
+            value="old"
+          />
+        </MoreFilters>
+      </FilterFooter>
+    </FilterForm>
   );
 }

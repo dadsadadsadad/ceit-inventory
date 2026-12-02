@@ -148,9 +148,7 @@
 .nav-link:has(.nav-progress) {
   background: var(--surface);
   border-color: var(--border);
-  box-shadow:
-    inset 3px 0 0 var(--accent),
-    0 1px 0 var(--border);
+  box-shadow: 0 1px 0 var(--border);
   color: var(--foreground);
 }
 
@@ -385,10 +383,7 @@
     flex-direction: column;
     height: 100dvh;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
     position: sticky;
-    scrollbar-width: thin;
     top: 0;
     width: 17rem;
   }
@@ -404,8 +399,19 @@
 
   .sidebar-content {
     display: flex;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-height: 0;
+  }
+
+  /* the links scroll, the account stays in reach */
+  .sidebar-content nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-bottom: 1rem;
+    scrollbar-width: thin;
   }
 
   .dashboard-nav-list {
@@ -414,7 +420,13 @@
 
   .sidebar-utilities {
     grid-template-columns: minmax(0, 1fr);
-    padding: 1rem 0.85rem 0.5rem;
+    padding: 0.5rem 0.85rem 0;
+  }
+
+  .dashboard-sidebar .sidebar-account {
+    border-top: 0;
+    margin-top: 0;
+    padding: 0.35rem 1.2rem 1.1rem;
   }
 
   .dashboard-sidebar .sidebar-account .truncate {
@@ -580,7 +592,7 @@
 /* page header */
 .page-inner > header:not(.card),
 .page-narrow > header:not(.card) {
-  border-bottom: 3px double color-mix(in srgb, var(--rule) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 24%, transparent);
   padding: 0 0 1.25rem;
 }
 

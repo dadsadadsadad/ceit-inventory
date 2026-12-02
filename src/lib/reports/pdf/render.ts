@@ -129,8 +129,8 @@ class Sheet {
 
   filters() {
     const { page, fonts, report } = this;
-    const labelSize = 7.5;
-    page.drawText("FILTERS", {
+    const labelSize = 7.8;
+    page.drawText("Filters", {
       x: margin,
       y: this.cursor - 9,
       size: labelSize,
@@ -398,15 +398,8 @@ class Sheet {
     const { fonts } = this;
     this.ensure(110);
     this.cursor -= 8;
-    this.page.drawRectangle({
-      x: margin,
-      y: this.cursor - 13,
-      width: 5,
-      height: 13,
-      color: pdfTheme.accent,
-    });
     this.page.drawText(pdfText(table.heading, 70), {
-      x: margin + 13,
+      x: margin,
       y: this.cursor - 11,
       size: 13,
       font: fonts.serif,
@@ -482,15 +475,15 @@ class Sheet {
       this.ensure(34);
       const headerHeight = 20;
       table.columns.forEach((column, index) => {
-        const label = pdfText(column.label.toUpperCase(), 30);
-        const labelWidth = fonts.bold.widthOfTextAtSize(label, 6.8);
+        const label = pdfText(column.label, 30);
+        const labelWidth = fonts.bold.widthOfTextAtSize(label, 7.8);
         this.page.drawText(label, {
           x:
             column.align === "right"
               ? xs[index] + widths[index] - cellPadding - labelWidth
               : xs[index] + cellPadding,
           y: this.cursor - 13,
-          size: 6.8,
+          size: 7.8,
           font: fonts.bold,
           color: pdfTheme.muted,
         });
@@ -498,7 +491,7 @@ class Sheet {
       this.page.drawLine({
         start: { x: margin, y: this.cursor - headerHeight },
         end: { x: margin + contentWidth, y: this.cursor - headerHeight },
-        thickness: 1.1,
+        thickness: 0.8,
         color: pdfTheme.ink,
       });
       this.cursor -= headerHeight;
@@ -524,24 +517,14 @@ class Sheet {
         });
       }
       const tone = table.tones?.[rowIndex];
-      if (tone) {
-        // rows that are fine only get the edge
-        if (!plainTones.has(tone)) {
-          this.page.drawRectangle({
-            x: margin,
-            y: this.cursor - height,
-            width: contentWidth,
-            height,
-            color: pdfChartTones[tone],
-            opacity: 0.09,
-          });
-        }
+      if (tone && !plainTones.has(tone)) {
         this.page.drawRectangle({
           x: margin,
           y: this.cursor - height,
-          width: 2.5,
+          width: contentWidth,
           height,
           color: pdfChartTones[tone],
+          opacity: 0.09,
         });
       }
       cells.forEach((lines, columnIndex) => {

@@ -2,7 +2,7 @@ import { BorrowStatus, ItemType, type Prisma } from "@prisma/client";
 
 import { borrowableInventoryStatuses } from "@/lib/borrow-availability";
 import { borrowStatusLabel } from "@/lib/borrow-status";
-import { dueTodayWhere } from "@/lib/loan-due";
+import { dueTodayWhere, outLoanStatuses } from "@/lib/loan-due";
 import { dayMs } from "@/lib/manila-date";
 import { plural } from "@/lib/plural";
 import { borrowSearchWhere } from "@/lib/record-search";
@@ -19,8 +19,6 @@ import { chips, dateRangeChip, formatPeso, formatReportDateTime } from "../forma
 import type { ReportChartTone, ReportModel } from "../model";
 import { loadCapped, monthlyCounts, namedItemCounts, type BuilderContext } from "./shared";
 
-const activeStatuses: BorrowStatus[] = [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED];
-
 type Request = {
   expectedReturnDate: Date;
   returnedAt: Date | null;
@@ -29,7 +27,7 @@ type Request = {
 
 // days late, until now if still out
 function daysLate(request: Request, now: Date) {
-  const end = request.returnedAt ?? (activeStatuses.includes(request.status) ? now : null);
+  const end = request.returnedAt ?? (outLoanStatuses.includes(request.status) ? now : null);
   if (!end || end <= request.expectedReturnDate) {
     return 0;
   }
@@ -103,11 +101,11 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
       count: () => prisma.borrowRequest.count({ where }),
     }),
     prisma.borrowRequest.count({
-      where: { AND: [where, { status: { in: activeStatuses } }] },
+      where: { AND: [where, { status: { in: outLoanStatuses } }] },
     }),
     prisma.borrowRequest.count({
       where: {
-        AND: [where, { status: { in: activeStatuses } }, { expectedReturnDate: { lt: now } }],
+        AND: [where, { status: { in: outLoanStatuses } }, { expectedReturnDate: { lt: now } }],
       },
     }),
     prisma.borrowRequest.count({ where: { AND: [where, { status: BorrowStatus.RETURNED }] } }),
@@ -122,14 +120,7 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
         _count: { _all: true },
         orderBy: { _count: { inventoryItemId: "desc" } },
       })
-      .then((groups) =>
-        namedItemCounts(
-          groups.map((group) => ({
-            inventoryItemId: group.inventoryItemId,
-            count: group._count._all,
-          })),
-        ),
-      ),
+      .then(namedItemCounts),
     // returned loans, for average length and on time rate
     prisma.borrowRequest.findMany({
       where: { AND: [where, { status: BorrowStatus.RETURNED, returnedAt: { not: null } }] },
@@ -246,12 +237,12 @@ export async function buildBorrowingReport(context: BuilderContext): Promise<Rep
         columns: [
           { label: "Item", width: 1.1, primary: true },
           { label: "Borrower", width: 1.1, primary: true },
-          { label: "Dates", width: 1.6 },
+          { label: "Dates", width: 1.85 },
           { label: "Status", width: 0.95 },
-          { label: "Notes", width: 1.3 },
+          { label: "Notes", width: 1.2 },
         ],
         tones: requests.map((request) =>
-          activeStatuses.includes(request.status) && daysLate(request, now)
+          outLoanStatuses.includes(request.status) && daysLate(request, now)
             ? "defective"
             : borrowTones[request.status],
         ),

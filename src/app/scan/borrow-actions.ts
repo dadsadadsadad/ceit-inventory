@@ -7,19 +7,21 @@ import { after } from "next/server";
 
 import { auditEventData } from "@/lib/audit-event";
 import { borrowPolicyFromEnvironment, type BorrowPolicy } from "@/lib/borrow-policy";
+import { borrowRequestEntity } from "@/lib/borrow-audit";
 import { isHoldLapsed, parseManilaDateTime, validateBorrowSchedule } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
 import { borrowerDataExpiresAt } from "@/lib/borrower-data-retention";
 import { normalizeContactNumber } from "@/lib/contact-number";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { optionalText, requiredText, textOfLength } from "@/lib/form-fields";
 import { assertFormToken } from "@/lib/form-token";
 import { checkLoanAvailability } from "@/lib/loan-availability";
+import { outLoanStatuses } from "@/lib/loan-due";
 import { notifyBorrowRequest, notifyReturnRequest } from "@/lib/notify-events";
 import { enforcePublicRequestRateLimit } from "@/lib/public-request-protection";
 import { isInventoryQrCode } from "@/lib/qr-code";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
-import { prisma } from "@/prisma";
 
 const studentNumberPattern = /^[a-z0-9][a-z0-9./-]*$/i;
 const maxBorrowQuantity = 1_000;
@@ -68,10 +70,6 @@ function itemUnavailable(): never {
   throw new FormError("This item can't be borrowed right now.");
 }
 
-function isSerializationFailure(error: unknown) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
-}
-
 // don't leak db errors
 function publicBorrowError(error: unknown) {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
@@ -100,142 +98,123 @@ type BorrowRequestInput = {
 };
 
 async function createBorrowRequest(input: BorrowRequestInput) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await prisma.$transaction(
-        async (tx) => {
-          const item = await tx.inventoryItem.findUnique({
-            where: { qrCode: input.qrCode },
-            select: {
-              id: true,
-              itemType: true,
-              quantity: true,
-              status: true,
-              category: { select: { isActive: true } },
-              location: { select: { isActive: true } },
-            },
-          });
-          if (!item) {
-            itemUnavailable();
-          }
-          if (
-            item.itemType !== ItemType.ASSET ||
-            !item.category.isActive ||
-            !item.location.isActive
-          ) {
-            itemUnavailable();
-          }
-
-          // lapsed requests don't count, students can't cancel them
-          const now = new Date();
-          const studentRequests = await tx.borrowRequest.findMany({
-            where: {
-              studentNumber: input.studentNumber,
-              status: {
-                in: [
-                  borrowStatus.REQUESTED,
-                  borrowStatus.RESERVED,
-                  borrowStatus.BORROWED,
-                  borrowStatus.RETURN_REQUESTED,
-                ],
-              },
-            },
-            select: {
-              inventoryItemId: true,
-              startsAt: true,
-              expectedReturnDate: true,
-              requestedQuantity: true,
-              requestedAt: true,
-              isReservation: true,
-              status: true,
-            },
-          });
-          const hasOverdueLoan = studentRequests.some(
-            (request) =>
-              (request.status === borrowStatus.BORROWED ||
-                request.status === borrowStatus.RETURN_REQUESTED) &&
-              request.expectedReturnDate <= now,
-          );
-          if (hasOverdueLoan) {
-            throw new FormError("You have overdue equipment. Return it first.");
-          }
-          const openRequests = studentRequests.filter(
-            (request) =>
-              !isHoldLapsed(request, now, input.policy) &&
-              (request.status === borrowStatus.BORROWED ||
-                request.status === borrowStatus.RETURN_REQUESTED ||
-                request.expectedReturnDate > now),
-          );
-          if (openRequests.length >= input.policy.maxActiveRequestsPerStudent) {
-            throw new FormError(
-              `You already have ${input.policy.maxActiveRequestsPerStudent} open requests or loans. Wait for those to finish first.`,
-            );
-          }
-          const overlapsExisting = openRequests.some(
-            (request) =>
-              request.inventoryItemId === item.id &&
-              request.startsAt < input.expectedReturnDate &&
-              request.expectedReturnDate > input.startsAt,
-          );
-          if (overlapsExisting) {
-            throw new FormError("You already have a request for this item.");
-          }
-
-          await checkLoanAvailability(
-            tx,
-            item.id,
-            input.startsAt,
-            input.expectedReturnDate,
-            input.requestedQuantity,
-          );
-
-          const request = await tx.borrowRequest.create({
-            data: {
-              inventoryItemId: item.id,
-              borrowerName: input.borrowerName,
-              studentNumber: input.studentNumber,
-              contact: input.contact,
-              purpose: input.purpose,
-              requestedQuantity: input.requestedQuantity,
-              expectedReturnDate: input.expectedReturnDate,
-              startsAt: input.startsAt,
-              isReservation: input.isReservation,
-              personalDataExpiresAt: borrowerDataExpiresAt(input.expectedReturnDate),
-              status: borrowStatus.REQUESTED,
-            },
-          });
-          await tx.inventoryAudit.create({
-            data: auditEventData({
-              action: "REQUESTED",
-              entity: {
-                id: request.id,
-                itemId: item.id,
-                label: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-                type: "borrow-request",
-              },
-              metadata: {
-                startsAt: input.startsAt.toISOString(),
-                isReservation: input.isReservation,
-                expectedReturnDate: input.expectedReturnDate.toISOString(),
-                quantity: input.requestedQuantity,
-                source: "public-qr",
-                transition: borrowStatus.REQUESTED,
-              },
-              summary: input.isReservation
-                ? "Reservation requested (QR)."
-                : "Borrow requested (QR).",
-            }),
-          });
+  try {
+    await runTransaction(async (tx) => {
+      const item = await tx.inventoryItem.findUnique({
+        where: { qrCode: input.qrCode },
+        select: {
+          id: true,
+          itemType: true,
+          quantity: true,
+          status: true,
+          category: { select: { isActive: true } },
+          location: { select: { isActive: true } },
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-      return;
-    } catch (error) {
-      if (attempt === 0 && isSerializationFailure(error)) {
-        continue;
+      });
+      if (!item) {
+        itemUnavailable();
       }
-      throw publicBorrowError(error);
-    }
+      if (item.itemType !== ItemType.ASSET || !item.category.isActive || !item.location.isActive) {
+        itemUnavailable();
+      }
+
+      // lapsed requests don't count, students can't cancel them
+      const now = new Date();
+      const studentRequests = await tx.borrowRequest.findMany({
+        where: {
+          studentNumber: input.studentNumber,
+          status: {
+            in: [
+              borrowStatus.REQUESTED,
+              borrowStatus.RESERVED,
+              borrowStatus.BORROWED,
+              borrowStatus.RETURN_REQUESTED,
+            ],
+          },
+        },
+        select: {
+          inventoryItemId: true,
+          startsAt: true,
+          expectedReturnDate: true,
+          requestedQuantity: true,
+          requestedAt: true,
+          isReservation: true,
+          status: true,
+        },
+      });
+      const hasOverdueLoan = studentRequests.some(
+        (request) =>
+          (request.status === borrowStatus.BORROWED ||
+            request.status === borrowStatus.RETURN_REQUESTED) &&
+          request.expectedReturnDate <= now,
+      );
+      if (hasOverdueLoan) {
+        throw new FormError("You have overdue equipment. Return it first.");
+      }
+      const openRequests = studentRequests.filter(
+        (request) =>
+          !isHoldLapsed(request, now, input.policy) &&
+          (request.status === borrowStatus.BORROWED ||
+            request.status === borrowStatus.RETURN_REQUESTED ||
+            request.expectedReturnDate > now),
+      );
+      if (openRequests.length >= input.policy.maxActiveRequestsPerStudent) {
+        throw new FormError(
+          `You already have ${input.policy.maxActiveRequestsPerStudent} open requests or loans. Wait for those to finish first.`,
+        );
+      }
+      const overlapsExisting = openRequests.some(
+        (request) =>
+          request.inventoryItemId === item.id &&
+          request.startsAt < input.expectedReturnDate &&
+          request.expectedReturnDate > input.startsAt,
+      );
+      if (overlapsExisting) {
+        throw new FormError("You already have a request for this item.");
+      }
+
+      await checkLoanAvailability(
+        tx,
+        item.id,
+        input.startsAt,
+        input.expectedReturnDate,
+        input.requestedQuantity,
+      );
+
+      const request = await tx.borrowRequest.create({
+        data: {
+          inventoryItemId: item.id,
+          borrowerName: input.borrowerName,
+          studentNumber: input.studentNumber,
+          contact: input.contact,
+          purpose: input.purpose,
+          requestedQuantity: input.requestedQuantity,
+          expectedReturnDate: input.expectedReturnDate,
+          startsAt: input.startsAt,
+          isReservation: input.isReservation,
+          personalDataExpiresAt: borrowerDataExpiresAt(input.expectedReturnDate),
+          status: borrowStatus.REQUESTED,
+        },
+      });
+      await tx.inventoryAudit.create({
+        data: auditEventData({
+          action: "REQUESTED",
+          entity: borrowRequestEntity(request),
+          metadata: {
+            borrowRequestId: request.id,
+            startsAt: input.startsAt.toISOString(),
+            isReservation: input.isReservation,
+            expectedReturnDate: input.expectedReturnDate.toISOString(),
+            quantity: input.requestedQuantity,
+            source: "public-qr",
+            transition: borrowStatus.REQUESTED,
+          },
+          summary: input.isReservation ? "Reservation requested (QR)." : "Borrow requested (QR).",
+        }),
+      });
+    });
+  } catch (error) {
+    throw publicBorrowError(error);
   }
 }
 
@@ -302,56 +281,54 @@ export async function submitReturnRequest(formData: FormData) {
     await enforcePublicRequestRateLimit(PublicRequestKind.RETURN);
 
     try {
-      await prisma.$transaction(
-        async (tx) => {
-          const candidates = await tx.borrowRequest.findMany({
-            where: {
-              studentNumber,
-              status: { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] },
-              inventoryItem: { is: { qrCode } },
-            },
-            select: { id: true, inventoryItemId: true, status: true, contact: true },
-          });
-          const request = candidates.find(
-            (candidate) =>
-              normalizeContactNumber(candidate.contact) === normalizeContactNumber(contact),
+      await runTransaction(async (tx) => {
+        const candidates = await tx.borrowRequest.findMany({
+          where: {
+            studentNumber,
+            status: { in: outLoanStatuses },
+            inventoryItem: { is: { qrCode } },
+          },
+          select: {
+            id: true,
+            contact: true,
+            inventoryItemId: true,
+            isReservation: true,
+            status: true,
+          },
+        });
+        const request = candidates.find(
+          (candidate) =>
+            normalizeContactNumber(candidate.contact) === normalizeContactNumber(contact),
+        );
+        if (!request) {
+          throw new FormError(
+            "No loan found for these details. Check your student and contact numbers.",
           );
-          if (!request) {
-            throw new FormError(
-              "No loan found for these details. Check your student and contact numbers.",
-            );
-          }
-          if (request.status === borrowStatus.RETURN_REQUESTED) {
-            throw new FormError("You already sent a return request for this.");
-          }
-          await tx.borrowRequest.update({
-            where: { id: request.id },
-            data: {
-              status: borrowStatus.RETURN_REQUESTED,
-              returnRequestedAt: new Date(),
-              returnRequestNotes: returnRequestNotes || null,
+        }
+        if (request.status === borrowStatus.RETURN_REQUESTED) {
+          throw new FormError("You already sent a return request for this.");
+        }
+        await tx.borrowRequest.update({
+          where: { id: request.id },
+          data: {
+            status: borrowStatus.RETURN_REQUESTED,
+            returnRequestedAt: new Date(),
+            returnRequestNotes: returnRequestNotes || null,
+          },
+        });
+        await tx.inventoryAudit.create({
+          data: auditEventData({
+            action: "REQUESTED",
+            entity: borrowRequestEntity(request),
+            metadata: {
+              borrowRequestId: request.id,
+              source: "public-qr",
+              transition: borrowStatus.RETURN_REQUESTED,
             },
-          });
-          await tx.inventoryAudit.create({
-            data: auditEventData({
-              action: "REQUESTED",
-              entity: {
-                id: request.id,
-                itemId: request.inventoryItemId,
-                label: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-                type: "borrow-request",
-              },
-              metadata: {
-                borrowRequestId: request.id,
-                source: "public-qr",
-                transition: borrowStatus.RETURN_REQUESTED,
-              },
-              summary: "Return requested (QR).",
-            }),
-          });
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+            summary: "Return requested (QR).",
+          }),
+        });
+      });
     } catch (error) {
       throw publicBorrowError(error);
     }

@@ -11,14 +11,12 @@ export function TagCodeInput({
   otherCode,
   defaultValue = "",
   required = false,
-  compact = false,
 }: {
   kind: "category" | "room";
   usedCodes: string[];
   otherCode: string;
   defaultValue?: string;
   required?: boolean;
-  compact?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [suggested, setSuggested] = useState("");
@@ -57,7 +55,7 @@ export function TagCodeInput({
         pattern={`[A-Za-z0-9]{${tagCodeLength.min},${tagCodeLength.max}}`}
         title={`${tagCodeLength.min} to ${tagCodeLength.max} letters or numbers.`}
         placeholder={suggested || "Auto"}
-        className={`field mt-2 w-full ${compact ? "py-2" : "py-2.5"} text-sm uppercase`}
+        className="field mt-2 w-full uppercase"
       />
       <span className="muted mt-1 block text-xs">
         Tags look like <code>{example}</code>.

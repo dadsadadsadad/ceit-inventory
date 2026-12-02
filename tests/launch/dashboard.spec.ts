@@ -441,3 +441,24 @@ test.describe("value and health reports", () => {
     }
   });
 });
+
+test.describe("admin guide", () => {
+  test("only admins can open the guide, and it never shows secrets", async ({ browser, page }) => {
+    await unlockAll();
+    await signIn(page);
+    await page.getByRole("link", { name: "Admin guide" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/admin-guide$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Admin guide" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
+    const html = await page.content();
+    expect(html).not.toContain(process.env.DATABASE_URL!);
+    expect(html).not.toContain(process.env.REQUEST_RATE_LIMIT_SECRET ?? "unset-secret");
+
+    const staff = await browser.newPage();
+    await signIn(staff, "launch.staff");
+    await expect(staff.getByRole("link", { name: "Admin guide" })).toHaveCount(0);
+    await staff.goto("/dashboard/admin-guide");
+    await expect(staff).toHaveURL(/\/dashboard$/);
+    await staff.close();
+  });
+});

@@ -5,6 +5,7 @@ import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-st
 import { Pager } from "@/app/components/pager";
 import { StockBadge } from "@/app/components/stock-badge";
 
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
 import { formatReportDay } from "@/lib/reports/format";
 
@@ -69,11 +70,7 @@ function SortableHeader({
   const marker = isActive ? (activeSort?.direction === "desc" ? "↓" : "↑") : "↕";
 
   return (
-    <th
-      scope="col"
-      aria-sort={isActive ? direction : "none"}
-      className="px-4 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
-    >
+    <th scope="col" aria-sort={isActive ? direction : "none"}>
       <Link
         href={sortLink(search, field)}
         className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
@@ -85,6 +82,46 @@ function SortableHeader({
         </span>
       </Link>
     </th>
+  );
+}
+
+// the whole row opens the record, see InventoryRowNavigation
+function rowProps(item: InventoryListItem) {
+  return {
+    "aria-label": `Open ${item.name}`,
+    "data-inventory-row-url": `/dashboard/inventory/${item.id}`,
+    "data-status": item.status,
+    tabIndex: 0,
+  };
+}
+
+function SelectBox({ className = "", item }: { className?: string; item: InventoryListItem }) {
+  return (
+    <input
+      value={item.id}
+      type="checkbox"
+      data-bulk-selection-item="true"
+      className={`h-4 w-4 ${className}`}
+      aria-label={`Select ${item.name}`}
+    />
+  );
+}
+
+function ItemLink({ className, item }: { className: string; item: InventoryListItem }) {
+  return (
+    <Link href={`/dashboard/inventory/${item.id}`} className={className}>
+      <OptimisticText entity={`item:${item.id}`} field="name">
+        {item.name}
+      </OptimisticText>
+    </Link>
+  );
+}
+
+function RoomName({ item }: { item: InventoryListItem }) {
+  return (
+    <OptimisticText entity={`item:${item.id}`} field="location">
+      {item.location.name}
+    </OptimisticText>
   );
 }
 
@@ -111,14 +148,13 @@ export function InventoryRecords({
   totalRecords: number;
   view: InventoryView;
 }) {
-  const inventoryItems = items;
-
   return (
     <>
       <section className="card overflow-hidden rounded-lg" aria-label="Inventory records">
         <div className="divider flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
           <p className="muted text-sm">
-            {plural(totalRecords, "record")} · Page {currentPage} of {totalPages}
+            {plural(totalRecords, "record")}
+            {pageOf(currentPage, totalPages)}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <InventorySort
@@ -154,15 +190,8 @@ export function InventoryRecords({
 
         {view === "cards" ? (
           <ul className="record-grid" aria-label="Inventory cards">
-            {inventoryItems.map((item) => (
-              <li
-                key={item.id}
-                data-inventory-row-url={`/dashboard/inventory/${item.id}`}
-                data-status={item.status}
-                tabIndex={0}
-                aria-label={`Open ${item.name}`}
-                className="record-tile"
-              >
+            {items.map((item) => (
+              <li key={item.id} {...rowProps(item)} className="record-tile">
                 <div className="record-tile-head">
                   <ItemSymbol
                     itemId={item.id}
@@ -170,24 +199,9 @@ export function InventoryRecords({
                     isComputer={Boolean(item.computer)}
                   />
                   <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
-                  {bulkMode ? (
-                    <input
-                      value={item.id}
-                      type="checkbox"
-                      data-bulk-selection-item="true"
-                      className="record-tile-select h-4 w-4"
-                      aria-label={`Select ${item.name}`}
-                    />
-                  ) : null}
+                  {bulkMode ? <SelectBox item={item} className="record-tile-select" /> : null}
                 </div>
-                <Link
-                  href={`/dashboard/inventory/${item.id}`}
-                  className="accent-link record-name record-tile-name"
-                >
-                  <OptimisticText entity={`item:${item.id}`} field="name">
-                    {item.name}
-                  </OptimisticText>
-                </Link>
+                <ItemLink item={item} className="accent-link record-name record-tile-name" />
                 <p className="muted text-sm">
                   {item.category.name}
                   {item.computer ? " · PC" : ""}
@@ -200,9 +214,7 @@ export function InventoryRecords({
                   <div>
                     <dt>Room</dt>
                     <dd>
-                      <OptimisticText entity={`item:${item.id}`} field="location">
-                        {item.location.name}
-                      </OptimisticText>
+                      <RoomName item={item} />
                     </dd>
                   </div>
                   <div>
@@ -222,37 +234,13 @@ export function InventoryRecords({
           </ul>
         ) : view === "compact" ? (
           <ul className="record-compact" aria-label="Inventory compact list">
-            {inventoryItems.map((item) => (
-              <li
-                key={item.id}
-                data-inventory-row-url={`/dashboard/inventory/${item.id}`}
-                data-status={item.status}
-                tabIndex={0}
-                aria-label={`Open ${item.name}`}
-                className="record-compact-row"
-              >
-                {bulkMode ? (
-                  <input
-                    value={item.id}
-                    type="checkbox"
-                    data-bulk-selection-item="true"
-                    className="h-4 w-4"
-                    aria-label={`Select ${item.name}`}
-                  />
-                ) : null}
-                <Link
-                  href={`/dashboard/inventory/${item.id}`}
-                  className="accent-link record-name record-compact-name"
-                >
-                  <OptimisticText entity={`item:${item.id}`} field="name">
-                    {item.name}
-                  </OptimisticText>
-                </Link>
+            {items.map((item) => (
+              <li key={item.id} {...rowProps(item)} className="record-compact-row">
+                {bulkMode ? <SelectBox item={item} /> : null}
+                <ItemLink item={item} className="accent-link record-name record-compact-name" />
                 <span className="muted asset-code record-compact-tag">{item.assetTag ?? "-"}</span>
                 <span className="muted record-compact-room">
-                  <OptimisticText entity={`item:${item.id}`} field="location">
-                    {item.location.name}
-                  </OptimisticText>
+                  <RoomName item={item} />
                 </span>
                 <span className="stock-cell record-compact-stock">
                   <span className="muted">{item.quantity.toLocaleString()}</span>
@@ -267,62 +255,40 @@ export function InventoryRecords({
         ) : (
           <>
             <div className="record-cards inventory-narrow divide-y">
-              {inventoryItems.map((item) => {
-                return (
-                  <article
-                    key={item.id}
-                    data-inventory-row-url={`/dashboard/inventory/${item.id}`}
-                    data-status={item.status}
-                    tabIndex={0}
-                    aria-label={`Open ${item.name}`}
-                    className="cursor-pointer space-y-3 p-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <Link
-                          href={`/dashboard/inventory/${item.id}`}
-                          className="accent-link record-name font-semibold"
-                        >
-                          <OptimisticText entity={`item:${item.id}`} field="name">
-                            {item.name}
-                          </OptimisticText>
-                        </Link>
-                        <p className="muted mt-1 text-xs">
-                          {item.category.name}
-                          {item.computer ? " · PC" : ""}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
-                        {bulkMode ? (
-                          <input
-                            value={item.id}
-                            type="checkbox"
-                            data-bulk-selection-item="true"
-                            className="h-4 w-4"
-                            aria-label={`Select ${item.name}`}
-                          />
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <p className="muted asset-code">{item.assetTag ?? "No asset tag"}</p>
-                      <p className="text-right">
-                        <OptimisticText entity={`item:${item.id}`} field="location">
-                          {item.location.name}
-                        </OptimisticText>
-                      </p>
-                      <p className="muted">
-                        {item.itemType === "SUPPLY" ? `${item.quantity} in stock` : "1 unit"} ·{" "}
-                        {lastCheckedLabel(item.lastCheckedAt)}
-                      </p>
-                      <p className="text-right">
-                        <StockBadge item={item} />
+              {items.map((item) => (
+                <article
+                  key={item.id}
+                  {...rowProps(item)}
+                  className="cursor-pointer space-y-3 p-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <ItemLink item={item} className="accent-link record-name font-semibold" />
+                      <p className="muted mt-1 text-xs">
+                        {item.category.name}
+                        {item.computer ? " · PC" : ""}
                       </p>
                     </div>
-                  </article>
-                );
-              })}
+                    <div className="flex items-center gap-2">
+                      <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
+                      {bulkMode ? <SelectBox item={item} /> : null}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <p className="muted asset-code">{item.assetTag ?? "No asset tag"}</p>
+                    <p className="text-right">
+                      <RoomName item={item} />
+                    </p>
+                    <p className="muted">
+                      {item.itemType === "SUPPLY" ? `${item.quantity} in stock` : "1 unit"} ·{" "}
+                      {lastCheckedLabel(item.lastCheckedAt)}
+                    </p>
+                    <p className="text-right">
+                      <StockBadge item={item} />
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
 
             <div className="record-table inventory-wide overflow-x-auto">
@@ -343,73 +309,56 @@ export function InventoryRecords({
                   </tr>
                 </thead>
                 <tbody>
-                  {inventoryItems.map((item) => {
-                    return (
-                      <tr
-                        key={item.id}
-                        data-inventory-row-url={`/dashboard/inventory/${item.id}`}
-                        data-status={item.status}
-                        tabIndex={0}
-                        aria-label={`Open ${item.name}`}
-                        className="table-row cursor-pointer border-b last:border-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
-                      >
-                        {bulkMode ? (
-                          <td className="select-cell px-3 py-4">
-                            <input
-                              value={item.id}
-                              type="checkbox"
-                              data-bulk-selection-item="true"
-                              className="h-4 w-4"
-                              aria-label={`Select ${item.name}`}
-                            />
-                          </td>
-                        ) : null}
-                        <td className="record-tag muted asset-code px-4 py-4 text-sm">
-                          {item.assetTag ?? "-"}
+                  {items.map((item) => (
+                    <tr
+                      key={item.id}
+                      {...rowProps(item)}
+                      className="table-row cursor-pointer border-b last:border-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
+                    >
+                      {bulkMode ? (
+                        <td className="select-cell px-3 py-4">
+                          <SelectBox item={item} />
                         </td>
-                        <td className="record-item px-4 py-4 text-sm">
-                          <div className="record-identity">
-                            <ItemSymbol
-                              itemId={item.id}
-                              photoId={item.photos[0]?.id}
-                              isComputer={Boolean(item.computer)}
+                      ) : null}
+                      <td className="record-tag muted asset-code px-4 py-4 text-sm">
+                        {item.assetTag ?? "-"}
+                      </td>
+                      <td className="record-item px-4 py-4 text-sm">
+                        <div className="record-identity">
+                          <ItemSymbol
+                            itemId={item.id}
+                            photoId={item.photos[0]?.id}
+                            isComputer={Boolean(item.computer)}
+                          />
+                          <div>
+                            <ItemLink
+                              item={item}
+                              className="accent-link record-name font-semibold"
                             />
-                            <div>
-                              <Link
-                                href={`/dashboard/inventory/${item.id}`}
-                                className="accent-link record-name font-semibold"
-                              >
-                                <OptimisticText entity={`item:${item.id}`} field="name">
-                                  {item.name}
-                                </OptimisticText>
-                              </Link>
-                              <div className="muted mt-1 text-xs">
-                                {item.category.name}
-                                {item.computer ? " · PC" : ""}
-                              </div>
+                            <div className="muted mt-1 text-xs">
+                              {item.category.name}
+                              {item.computer ? " · PC" : ""}
                             </div>
                           </div>
-                        </td>
-                        <td className="record-location muted px-4 py-4 text-sm">
-                          <OptimisticText entity={`item:${item.id}`} field="location">
-                            {item.location.name}
-                          </OptimisticText>
-                        </td>
-                        <td className="px-4 py-4 text-sm">
-                          <span className="stock-cell">
-                            <span className="muted">{item.quantity.toLocaleString()}</span>
-                            <StockBadge item={item} />
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
-                        </td>
-                        <td className="record-checked muted px-4 py-4 text-sm">
-                          {lastCheckedLabel(item.lastCheckedAt)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        </div>
+                      </td>
+                      <td className="record-location muted px-4 py-4 text-sm">
+                        <RoomName item={item} />
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="stock-cell">
+                          <span className="muted">{item.quantity.toLocaleString()}</span>
+                          <StockBadge item={item} />
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <OptimisticStatus entity={`item:${item.id}`} value={item.status} />
+                      </td>
+                      <td className="record-checked muted px-4 py-4 text-sm">
+                        {lastCheckedLabel(item.lastCheckedAt)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

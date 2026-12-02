@@ -2,7 +2,7 @@
 
 ## Before a release
 
-1. Back up the database and check the backup restores.
+1. Back up the database with `npm run db:backup` and check that it restores into a spare database (`npm run db:restore`).
 2. Run `npm ci`, `npm run test:unit`, `npm run test:e2e` and `npm run verify`.
 3. On a dev database run `npm run test:launch:setup` then `npm run test:launch`.
 4. Run `npm run db:migrate:deploy` with the migration connection, then `npm run test:db`. Migrations go in **before** the code that needs them. After that, `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` should print nothing.

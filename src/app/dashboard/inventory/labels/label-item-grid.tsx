@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 
 import { plural } from "@/lib/plural";
 
-export type LabelGridItem = {
+type LabelGridItem = {
   assetTag: string | null;
   category: string;
   id: string;

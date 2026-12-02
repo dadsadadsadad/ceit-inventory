@@ -290,6 +290,7 @@ test("every route has a readable mobile and desktop view in both themes", async 
     ["settings", "/dashboard/settings"],
     ["setup", "/dashboard/inventory/setup"],
     ["users", "/dashboard/users"],
+    ["admin-guide", "/dashboard/admin-guide"],
     ["scanner", "/scan"],
     ["public-item", "/scan/ceit-launch-item-24?view=public"],
     ["scanned-item", `/dashboard/inventory/${item.id}?edit=1&scanned=1`],

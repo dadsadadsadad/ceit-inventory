@@ -1,4 +1,13 @@
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  DateField,
+  FilterChip,
+  FilterFooter,
+  MoreFilters,
+  SearchField,
+  SelectField,
+  TextField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 
 import {
   auditActionLabel,
@@ -9,15 +18,7 @@ import {
   exportPeriods,
   type AuditTrailFilters,
 } from "@/lib/audit-trail";
-
-const periodLabels: Record<(typeof exportPeriods)[number], string> = {
-  all: "All time",
-  today: "Today",
-  "last-7-days": "Last 7 days",
-  "last-30-days": "Last 30 days",
-  "this-month": "This month",
-  "this-year": "This year",
-};
+import { exportPeriodLabels } from "@/lib/report-export-filters";
 
 export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
   const advancedOpen = Boolean(
@@ -25,95 +26,54 @@ export function AuditFilters({ filters }: { filters: AuditTrailFilters }) {
   );
 
   return (
-    <FilterForm label="Audit trail filters" className="card space-y-4 rounded-lg p-4 sm:p-5">
-      <label className="block">
-        <span className="field-label">Search</span>
-        <input
-          type="search"
-          enterKeyHint="search"
-          aria-keyshortcuts="/"
-          name="q"
-          defaultValue={filters.query ?? ""}
-          maxLength={120}
-          className="field mt-2 w-full"
-          placeholder="Item, person or change"
-        />
-      </label>
-
-      <fieldset className="filter-chips" aria-label="Kind of activity">
+    <FilterForm label="Audit trail filters" className="filter-bar card rounded-lg">
+      <SearchField value={filters.query ?? ""} placeholder="Item, person or change" />
+      <fieldset className="filter-chips filter-wide" aria-label="Kind of activity">
         <legend className="sr-only">Kind of activity</legend>
         {auditViews.map((view) => (
-          <label key={view} className="filter-chip" title={auditViewDescription(view)}>
-            <input type="radio" name="view" value={view} defaultChecked={filters.view === view} />
-            <span>{auditViewLabel(view)}</span>
-          </label>
+          <FilterChip
+            key={view}
+            type="radio"
+            name="view"
+            value={view}
+            label={auditViewLabel(view)}
+            title={auditViewDescription(view)}
+            checked={filters.view === view}
+          />
         ))}
       </fieldset>
-      <p className="muted mt-2 text-sm">{auditViewDescription(filters.view)}</p>
-
-      <div className="filter-footer">
-        <details className="filter-disclosure" open={advancedOpen}>
-          <summary className="cursor-pointer text-sm font-semibold">More filters</summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
-            <label>
-              <span className="field-label">Person</span>
-              <input
-                name="actor"
-                defaultValue={filters.actor ?? ""}
-                maxLength={120}
-                className="field mt-2 w-full"
-                placeholder="Name or email"
-              />
-            </label>
-            <label>
-              <span className="field-label">Type of event</span>
-              <select
-                name="action"
-                defaultValue={filters.action ?? ""}
-                className="field mt-2 w-full"
-              >
-                <option value="">Any type</option>
-                {auditActions.map((action) => (
-                  <option key={action} value={action}>
-                    {auditActionLabel(action)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="field-label">Timeframe</span>
-              <select name="period" defaultValue={filters.period} className="field mt-2 w-full">
-                {exportPeriods.map((period) => (
-                  <option key={period} value={period}>
-                    {periodLabels[period]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="field-label">From</span>
-              <input
-                type="date"
-                name="from"
-                defaultValue={filters.from ?? ""}
-                className="field mt-2 w-full"
-              />
-            </label>
-            <label>
-              <span className="field-label">To</span>
-              <input
-                type="date"
-                name="to"
-                defaultValue={filters.to ?? ""}
-                className="field mt-2 w-full"
-              />
-            </label>
-          </div>
-        </details>
-        <div className="filter-actions">
-          <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
-        </div>
-      </div>
+      <p className="filter-wide muted text-sm">{auditViewDescription(filters.view)}</p>
+      <FilterFooter>
+        <MoreFilters open={advancedOpen}>
+          <TextField
+            label="Person"
+            name="actor"
+            value={filters.actor ?? ""}
+            placeholder="Name or email"
+          />
+          <SelectField
+            blank="Any type"
+            label="Type of event"
+            name="action"
+            options={auditActions.map((action) => ({
+              label: auditActionLabel(action),
+              value: action,
+            }))}
+            value={filters.action}
+          />
+          <SelectField
+            label="Timeframe"
+            name="period"
+            options={exportPeriods.map((period) => ({
+              label: exportPeriodLabels[period],
+              value: period,
+            }))}
+            value={filters.period}
+          />
+          <DateField label="From" name="from" value={filters.from ?? ""} />
+          <DateField label="To" name="to" value={filters.to ?? ""} />
+        </MoreFilters>
+      </FilterFooter>
     </FilterForm>
   );
 }

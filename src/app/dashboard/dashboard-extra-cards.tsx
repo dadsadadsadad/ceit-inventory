@@ -18,7 +18,7 @@ import { dayMs, formatManilaDate } from "@/lib/manila-date";
 import { plural } from "@/lib/plural";
 import { formatPesoShort } from "@/lib/reports/format";
 import { lowStockWhere } from "@/lib/stock-queries";
-import { warrantyWhere } from "@/lib/warranty";
+import { warrantyEndingSoonWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
 
 import { Bars } from "./dashboard-charts";
@@ -255,7 +255,7 @@ export async function OpenRepairsCard() {
 
 export async function WarrantyListCard() {
   const items = await prisma.inventoryItem.findMany({
-    where: { AND: [warrantyWhere("ending"), inServiceWhere] },
+    where: warrantyEndingSoonWhere(),
     select: { id: true, name: true, warrantyEndsAt: true },
     orderBy: { warrantyEndsAt: "asc" },
     take: shown,

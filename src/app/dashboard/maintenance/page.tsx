@@ -3,7 +3,14 @@ import Link from "next/link";
 
 import { EmptyState } from "@/app/components/empty-state";
 import { FeedbackForm } from "@/app/components/feedback-form";
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  DateField,
+  FilterFooter,
+  MoreFilters,
+  SearchField,
+  SelectField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 import { ItemPicker } from "@/app/components/item-picker";
 import { OptimisticStatus, OptimisticText } from "@/app/components/optimistic-state";
 import { PageHeader } from "@/app/components/page-header";
@@ -16,11 +23,12 @@ import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum, maintenanceStatusLabel } from "@/lib/labels";
 import { countDuePlans } from "@/lib/maintenance-plan-queries";
 import { manilaCalendarDate } from "@/lib/manila-date";
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
 import { maintenanceSearchWhere } from "@/lib/record-search";
 import { lenientDateRange, reportDateFilter } from "@/lib/report-export-filters";
 import { formatReportDay } from "@/lib/reports/format";
-import { firstParam, pageParam } from "@/lib/search-params";
+import { filledParams, firstParam, linkTo, pageParam } from "@/lib/search-params";
 import { searchTerms } from "@/lib/search-terms";
 import { prisma } from "@/prisma";
 
@@ -91,30 +99,12 @@ export default async function MaintenancePage({
     ...(searchTerms(query).length ? { AND: maintenanceSearchWhere(query) } : {}),
   };
   const requestedPage = pageParam(search.page);
+  const filters = { q: query, status, priority, source, from: fromDate, to: toDate };
   function pageHref(next: number) {
-    const params = new URLSearchParams({ page: String(next) });
-    if (source) {
-      params.set("source", source);
-    }
-    if (status) {
-      params.set("status", status);
-    }
-    if (query) {
-      params.set("q", query);
-    }
-    if (priority) {
-      params.set("priority", priority);
-    }
-    if (fromDate) {
-      params.set("from", fromDate);
-    }
-    if (toDate) {
-      params.set("to", toDate);
-    }
-    if (selectedItem) {
-      params.set("item", selectedItem);
-    }
-    return `/dashboard/maintenance?${params}`;
+    return linkTo(
+      "/dashboard/maintenance",
+      filledParams({ ...filters, item: selectedItem, page: String(next) }),
+    );
   }
   const loadTickets = (page: number) =>
     prisma.maintenanceTicket.findMany({
@@ -293,81 +283,59 @@ export default async function MaintenancePage({
               </section>
             ) : null}
 
-            <FilterForm className="filter-spread card rounded-lg p-4" label="Maintenance filters">
+            <FilterForm className="filter-bar card rounded-lg" label="Maintenance filters">
               {selectedItem ? <input type="hidden" name="item" value={selectedItem} /> : null}
-              <label className="min-w-0 flex-1">
-                <span className="field-label">Search</span>
-                <input
-                  type="search"
-                  enterKeyHint="search"
-                  aria-keyshortcuts="/"
-                  name="q"
-                  defaultValue={query}
-                  maxLength={120}
-                  placeholder="Issue, item or tag"
-                  className="field mt-2 w-full"
-                />
-              </label>
-              <label>
-                <span className="field-label">Source</span>
-                <select name="source" defaultValue={source ?? ""} className="field mt-2 block">
-                  <option value="">Any source</option>
-                  <option value="QR">QR issue reports</option>
-                  <option value="STAFF">Staff reports</option>
-                </select>
-              </label>
-              <label>
-                <span className="field-label">Status</span>
-                <select name="status" defaultValue={status ?? ""} className="field mt-2">
-                  <option value="">Any status</option>
-                  {Object.values(MaintenanceStatus).map((value) => (
-                    <option key={value} value={value}>
-                      {maintenanceStatusLabel(value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="field-label">Priority</span>
-                <select name="priority" defaultValue={priority ?? ""} className="field mt-2">
-                  <option value="">Any priority</option>
-                  {Object.values(MaintenancePriority).map((value) => (
-                    <option key={value} value={value}>
-                      {humanizeEnum(value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="field-label">Reported from</span>
-                <input type="date" name="from" defaultValue={fromDate} className="field mt-2" />
-              </label>
-              <label>
-                <span className="field-label">Reported to</span>
-                <input type="date" name="to" defaultValue={toDate} className="field mt-2" />
-              </label>
-              <div className="flex flex-wrap items-center gap-4">
-                <ClearFiltersButton className="secondary-button">
-                  Clear all filters
-                </ClearFiltersButton>
-                <Link
-                  href={`/dashboard/reports?${new URLSearchParams(
-                    Object.entries({
-                      kind: "maintenance",
-                      q: query || (filterItem?.assetTag ?? ""),
-                      maintenanceSource: source ?? "",
-                      maintenanceStatus: status ?? "",
-                      maintenancePriority: priority ?? "",
-                      from: fromDate,
-                      to: toDate,
-                      generate: "1",
-                    }).filter(([, value]) => value),
-                  )}`}
-                  className="secondary-button"
-                >
-                  Open as report
-                </Link>
-              </div>
+              <SearchField value={query} placeholder="Issue, item or tag" />
+              <SelectField
+                blank="Any status"
+                label="Status"
+                name="status"
+                options={Object.values(MaintenanceStatus).map((value) => ({
+                  label: maintenanceStatusLabel(value),
+                  value,
+                }))}
+                value={status}
+              />
+              <SelectField
+                blank="Any priority"
+                label="Priority"
+                name="priority"
+                options={Object.values(MaintenancePriority).map((value) => ({
+                  label: humanizeEnum(value),
+                  value,
+                }))}
+                value={priority}
+              />
+              <FilterFooter
+                report={linkTo(
+                  "/dashboard/reports",
+                  filledParams({
+                    kind: "maintenance",
+                    q: query || filterItem?.assetTag,
+                    maintenanceSource: source,
+                    maintenanceStatus: status,
+                    maintenancePriority: priority,
+                    from: fromDate,
+                    to: toDate,
+                    generate: "1",
+                  }),
+                )}
+              >
+                <MoreFilters open={Boolean(source || fromDate || toDate)}>
+                  <SelectField
+                    blank="Any source"
+                    label="Source"
+                    name="source"
+                    options={[
+                      { label: "QR issue reports", value: "QR" },
+                      { label: "Staff reports", value: "STAFF" },
+                    ]}
+                    value={source}
+                  />
+                  <DateField label="Reported from" name="from" value={fromDate} />
+                  <DateField label="Reported to" name="to" value={toDate} />
+                </MoreFilters>
+              </FilterFooter>
             </FilterForm>
 
             <section className="space-y-4" aria-label="Repairs">
@@ -380,8 +348,8 @@ export default async function MaintenancePage({
                       for <strong>{filterItem.name}</strong>
                       {filterItem.assetTag ? ` (${filterItem.assetTag})` : ""}
                     </>
-                  ) : null}{" "}
-                  · Page {page} of {totalPages}
+                  ) : null}
+                  {pageOf(page, totalPages)}
                 </p>
                 {selectedItem ? (
                   <Link href="/dashboard/maintenance" className="accent-link text-sm font-semibold">
@@ -405,7 +373,7 @@ export default async function MaintenancePage({
                             kind="maintenance"
                           />
                           <span
-                            className="priority-chip card-muted rounded-md px-2.5 py-1 text-xs font-semibold"
+                            className="priority-chip plain-pill"
                             data-priority={ticket.priority}
                           >
                             <OptimisticText entity={`ticket:${ticket.id}`} field="priority">
@@ -414,9 +382,7 @@ export default async function MaintenancePage({
                             priority
                           </span>
                           {ticket.source === "QR" ? (
-                            <span className="card-muted rounded-md px-2.5 py-1 text-xs font-semibold">
-                              QR issue report
-                            </span>
+                            <span className="plain-pill">QR issue report</span>
                           ) : null}
                         </div>
                         <h2 className="mt-3 text-lg font-semibold">{ticket.title}</h2>
@@ -445,7 +411,8 @@ export default async function MaintenancePage({
                         ) : null}
                         {ticket.resolutionNotes ? (
                           <p className="ticket-staff-note mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6">
-                            <strong>Staff notes</strong> {ticket.resolutionNotes}
+                            <strong>Staff notes</strong>
+                            {ticket.resolutionNotes}
                           </p>
                         ) : null}
                       </div>

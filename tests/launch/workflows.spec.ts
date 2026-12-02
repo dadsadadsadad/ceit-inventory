@@ -238,6 +238,10 @@ test("reservations hold a time without checking out equipment, reject overlap, a
   );
   expect(await csv.text()).toContain("TEST-RESERVE-1");
   await page.goto("/dashboard/borrowing?q=TEST-RESERVE-1");
+  await page
+    .locator("summary", { hasText: "Cancel reservation" })
+    .filter({ visible: true })
+    .click();
   await page.getByLabel("Cancellation reason").filter({ visible: true }).fill("Class cancelled");
   await page
     .getByRole("button", { name: "Cancel reservation", exact: true })

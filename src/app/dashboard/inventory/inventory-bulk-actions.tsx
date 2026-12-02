@@ -1,35 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { SubmitButton } from "@/app/components/submit-button";
 
 import { maxLabelCount } from "@/lib/label-sheet";
 import { plural } from "@/lib/plural";
 
-import {
-  addSelectionChangeListener,
-  isSelectionChangeForKey,
-  notifySelectionChange,
-  saveSelectedItemIds,
-  selectedItemIds,
-  syncVisibleItemSelection,
-} from "./inventory-selection";
+import { setSelection, useSelectedItems } from "./inventory-selection";
 
 type BulkAction = "condition" | "delete" | "inspect" | "location" | "remove" | "status";
 type SelectOption = { label: string; value: string };
 
 export function InventoryBulkActions({
   allItemIds,
-  clearSelectionOnLoad = false,
   conditions,
   locations,
   selectionKey,
   statuses,
 }: {
   allItemIds: string[];
-  clearSelectionOnLoad?: boolean;
   conditions: SelectOption[];
   locations: SelectOption[];
   selectionKey: string;
@@ -37,37 +28,7 @@ export function InventoryBulkActions({
 }) {
   const [action, setAction] = useState<BulkAction>("status");
   const [removalConfirmation, setRemovalConfirmation] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  useEffect(() => {
-    const syncSelection = () => {
-      const eligibleIds = new Set(allItemIds);
-      const itemIds = selectedItemIds(selectionKey).filter((itemId) => eligibleIds.has(itemId));
-      if (itemIds.length !== selectedItemIds(selectionKey).length) {
-        saveSelectedItemIds(selectionKey, itemIds);
-      }
-      syncVisibleItemSelection(itemIds);
-      setSelectedIds(itemIds);
-    };
-    const handleSelectionChange = (event: Event) => {
-      if (isSelectionChangeForKey(event, selectionKey)) {
-        syncSelection();
-      }
-    };
-
-    if (clearSelectionOnLoad) {
-      saveSelectedItemIds(selectionKey, []);
-      notifySelectionChange(selectionKey);
-    }
-    syncSelection();
-    return addSelectionChangeListener(handleSelectionChange);
-  }, [allItemIds, clearSelectionOnLoad, selectionKey]);
-
-  function clearSelection() {
-    saveSelectedItemIds(selectionKey, []);
-    syncVisibleItemSelection([]);
-    notifySelectionChange(selectionKey);
-  }
+  const selectedIds = useSelectedItems(allItemIds, selectionKey);
 
   if (!selectedIds.length) {
     return null;
@@ -113,7 +74,11 @@ export function InventoryBulkActions({
           ) : (
             <p className="muted text-xs">Select up to {maxLabelCount} items to print labels.</p>
           )}
-          <button type="button" onClick={clearSelection} className="secondary-button px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setSelection(selectionKey, [])}
+            className="secondary-button px-3 py-2"
+          >
             Clear selection
           </button>
         </div>

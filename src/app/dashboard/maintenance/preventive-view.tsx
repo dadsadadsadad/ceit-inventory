@@ -16,6 +16,7 @@ import {
 import { dayMs } from "@/lib/manila-date";
 import { plural } from "@/lib/plural";
 import { formatReportDay } from "@/lib/reports/format";
+import { filledParams, linkTo } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import {
@@ -35,14 +36,10 @@ function scopeHref(plan: {
   if (plan.itemId) {
     return `/dashboard/inventory/${plan.itemId}`;
   }
-  const params = new URLSearchParams();
-  if (plan.locationId) {
-    params.set("location", plan.locationId);
-  }
-  if (plan.categoryId) {
-    params.set("category", plan.categoryId);
-  }
-  return `/dashboard/inventory?${params}`;
+  return linkTo(
+    "/dashboard/inventory",
+    filledParams({ location: plan.locationId, category: plan.categoryId }),
+  );
 }
 
 export async function PreventiveView({
@@ -162,19 +159,11 @@ export async function PreventiveView({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {plan.isActive ? (
-                        <span
-                          className={`${planDueClass(dueState.state)} rounded-md px-2.5 py-1 text-xs font-semibold`}
-                        >
-                          {dueState.label}
-                        </span>
+                        <span className={planDueClass(dueState.state)}>{dueState.label}</span>
                       ) : (
-                        <span className="status-pill status-pill-retired rounded-md px-2.5 py-1 text-xs font-semibold">
-                          Paused
-                        </span>
+                        <span className="status-pill status-pill-retired">Paused</span>
                       )}
-                      <span className="card-muted rounded-md px-2.5 py-1 text-xs font-semibold">
-                        {intervalLabel(plan.intervalDays)}
-                      </span>
+                      <span className="plain-pill">{intervalLabel(plan.intervalDays)}</span>
                     </div>
                     <h2 className="mt-3 text-lg font-semibold">{plan.title}</h2>
                     <Link
@@ -203,7 +192,7 @@ export async function PreventiveView({
                         </summary>
                         <ol className="mt-2 space-y-2">
                           {plan.logs.map((log) => (
-                            <li key={log.id} className="divider border-l pl-3 text-sm">
+                            <li key={log.id} className="text-sm">
                               <span className="font-semibold">{formatReportDay(log.doneAt)}</span>
                               <span className="muted">
                                 {" "}

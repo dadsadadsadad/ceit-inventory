@@ -1,13 +1,22 @@
 import Link from "next/link";
 
 import { EmptyState } from "@/app/components/empty-state";
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  CheckField,
+  FilterFooter,
+  RoomField,
+  SearchField,
+  SelectField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
 
 import {
   groupSoftware,
   isLicenseFilter,
+  licenseFilterLabels,
+  licenseFilters,
   licenseState,
   licenseStateLabel,
   sortSoftwareGroups,
@@ -18,13 +27,22 @@ import {
 import { loadSoftware } from "@/lib/computer-queries";
 import { isUuid } from "@/lib/ids";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
+import { loadRooms } from "@/lib/record-options";
 import { formatReportDay } from "@/lib/reports/format";
-import { firstParam, pageParam, textParam, type RawParam } from "@/lib/search-params";
-import { prisma } from "@/prisma";
+import {
+  filledParams,
+  firstParam,
+  linkTo,
+  pageParam,
+  textParam,
+  type RawParam,
+} from "@/lib/search-params";
 
 import { InventoryTabs } from "../inventory-tabs";
 import { PcChips } from "../pc-chips";
+import { PcPageActions } from "../pc-page-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Software · CEIT Inventory" };
@@ -35,15 +53,10 @@ const sorts: { label: string; value: SoftwareSort }[] = [
   { value: "installs", label: "Most installed" },
   { value: "expiry", label: "License expiry" },
 ];
-const licenseOptions = [
-  { value: "", label: "Any license" },
-  { value: "expired", label: "Expired" },
-  { value: "expiring", label: "Expiring within 30 days" },
-  { value: "dated", label: "Has a license date" },
-  { value: "none", label: "No license date" },
-  { value: "licensed", label: "Marked licensed" },
-  { value: "unlicensed", label: "Marked free or not licensed" },
-];
+const licenseOptions = licenseFilters.map((value) => ({
+  label: licenseFilterLabels[value],
+  value,
+}));
 
 type SearchParams = {
   license?: RawParam;
@@ -66,7 +79,7 @@ function LicensePill({ group, now }: { group: SoftwareGroup; now: Date }) {
     return <span className="muted text-sm">No license date</span>;
   }
   return (
-    <span className={`${stateClass[group.state]} rounded-md px-2.5 py-1 text-xs font-semibold`}>
+    <span className={stateClass[group.state]}>
       {group.state === "expired" || group.state === "expiring" ? (
         `${licenseStateLabel(group.state)} · ${formatReportDay(group.soonestExpiry)}`
       ) : (
@@ -102,12 +115,8 @@ export default async function SoftwarePage({
     : "name";
   const requestedPage = pageParam(raw.page);
 
-  const [locations, loaded] = await Promise.all([
-    prisma.location.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+  const [rooms, loaded] = await Promise.all([
+    loadRooms(),
     loadSoftware({ q, location, license, includeRetired }, now),
   ]);
   const groups = sortSoftwareGroups(groupSoftware(loaded.entries, now), sort);
@@ -117,38 +126,21 @@ export default async function SoftwarePage({
   const expiring = groups.filter((group) => group.state === "expiring").length;
   const expired = groups.filter((group) => group.state === "expired").length;
 
+  const filters = { q, location, license, retired: includeRetired ? "1" : "" };
+
   function href(overrides: { license?: string; page?: number } = {}) {
-    const query = new URLSearchParams();
-    const licenseValue = overrides.license ?? license ?? "";
-    for (const [key, value] of [
-      ["q", q],
-      ["location", location],
-      ["license", licenseValue],
-      ["sort", sort === "name" ? "" : sort],
-      ["retired", includeRetired ? "1" : ""],
-    ]) {
-      if (value) {
-        query.set(key, value);
-      }
-    }
-    if (overrides.page && overrides.page > 1) {
-      query.set("page", String(overrides.page));
-    }
-    const text = query.toString();
-    return text ? `/dashboard/inventory/software?${text}` : "/dashboard/inventory/software";
+    return linkTo(
+      "/dashboard/inventory/software",
+      filledParams({
+        ...filters,
+        license: overrides.license ?? filters.license,
+        sort: sort === "name" ? "" : sort,
+        page: overrides.page && overrides.page > 1 ? String(overrides.page) : "",
+      }),
+    );
   }
 
-  const reportQuery = new URLSearchParams({ kind: "software" });
-  for (const [key, value] of [
-    ["q", q],
-    ["location", location],
-    ["license", license ?? ""],
-    ["retired", includeRetired ? "1" : ""],
-  ]) {
-    if (value) {
-      reportQuery.set(key, value);
-    }
-  }
+  const reportLink = linkTo("/dashboard/reports", filledParams({ kind: "software", ...filters }));
 
   return (
     <div className="page directory-page">
@@ -156,24 +148,7 @@ export default async function SoftwarePage({
         <PageHeader
           title="Software"
           description="Software across all PCs."
-          actions={
-            <>
-              <Link
-                href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
-                className="secondary-button"
-              >
-                Print PC labels
-              </Link>
-              {canManage ? (
-                <Link
-                  href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
-                  className="primary-button"
-                >
-                  Update many PCs
-                </Link>
-              ) : null}
-            </>
-          }
+          actions={<PcPageActions canManage={canManage} location={location} />}
         />
 
         <InventoryTabs current="software" />
@@ -213,74 +188,24 @@ export default async function SoftwarePage({
           </div>
         </section>
 
-        <FilterForm label="Software filters" className="filter-spread card rounded-lg p-4">
-          <label>
-            <span className="field-label">Search</span>
-            <input
-              type="search"
-              enterKeyHint="search"
-              aria-keyshortcuts="/"
-              name="q"
-              defaultValue={q}
-              maxLength={120}
-              className="field mt-2 w-full"
-              placeholder="Software, PC or room"
+        <FilterForm label="Software filters" className="filter-bar card rounded-lg">
+          <SearchField value={q} placeholder="Software, PC or room" />
+          <RoomField rooms={rooms} value={location} />
+          <SelectField
+            blank="Any license"
+            label="License"
+            name="license"
+            options={licenseOptions}
+            value={license}
+          />
+          <SelectField label="Sort by" name="sort" options={sorts} value={sort} />
+          <FilterFooter report={reportLink}>
+            <CheckField
+              name="retired"
+              label="Include retired and lost PCs"
+              checked={includeRetired}
             />
-          </label>
-          <label>
-            <span className="field-label">Room</span>
-            <select name="location" defaultValue={location} className="field mt-2 w-full">
-              <option value="">All rooms</option>
-              {locations.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">License</span>
-            <select name="license" defaultValue={license ?? ""} className="field mt-2 w-full">
-              {licenseOptions.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">Sort by</span>
-            <select name="sort" defaultValue={sort} className="field mt-2 w-full">
-              {sorts.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <label className="filter-check flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="retired"
-                value="1"
-                defaultChecked={includeRetired}
-                className="h-4 w-4"
-              />
-              Include retired and lost PCs
-            </label>
-            <div className="flex flex-wrap gap-3 sm:ml-auto">
-              <ClearFiltersButton className="secondary-button">
-                Clear all filters
-              </ClearFiltersButton>
-              <Link
-                href={`/dashboard/reports?${reportQuery.toString()}`}
-                className="secondary-button"
-              >
-                Open as report
-              </Link>
-            </div>
-          </div>
+          </FilterFooter>
         </FilterForm>
 
         {loaded.truncated ? (
@@ -302,7 +227,8 @@ export default async function SoftwarePage({
           <section className="card overflow-hidden rounded-lg" aria-label="Installed software">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {plural(groups.length, "title")} · Page {currentPage} of {totalPages}
+                {plural(groups.length, "title")}
+                {pageOf(currentPage, totalPages)}
               </p>
             </div>
             <ul className="directory-list">
@@ -354,12 +280,14 @@ export default async function SoftwarePage({
                             {install.licenseExpiresAt ? (
                               <div className="mt-1.5 flex flex-wrap gap-2">
                                 <span
-                                  className={`${stateClass[licenseState(install.licenseExpiresAt, now)]} rounded-md px-2 py-0.5 text-xs font-semibold`}
+                                  className={
+                                    stateClass[licenseState(install.licenseExpiresAt, now)]
+                                  }
                                 >
                                   License ends {formatReportDay(install.licenseExpiresAt)}
                                 </span>
                                 {install.isLicensed === false ? (
-                                  <span className="status-pill status-pill-pending rounded-md px-2 py-0.5 text-xs font-semibold">
+                                  <span className="status-pill status-pill-pending">
                                     Marked not licensed but has an end date
                                   </span>
                                 ) : null}

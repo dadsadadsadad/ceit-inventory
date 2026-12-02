@@ -8,7 +8,7 @@ import { intervalChoices, maxIntervalDays } from "@/lib/maintenance-plans";
 
 type Option = { id: string; name: string; isActive: boolean };
 
-export type PlanValues = {
+type PlanValues = {
   title: string;
   notes: string | null;
   intervalDays: number;

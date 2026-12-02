@@ -1,24 +1,20 @@
 "use server";
 
-import {
-  AuditAction,
-  BorrowStatus,
-  ItemCondition,
-  ItemStatus,
-  ItemType,
-  Prisma,
-} from "@prisma/client";
+import { AuditAction, ItemCondition, ItemStatus, ItemType, Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { nextInventoryAssetTag } from "@/lib/asset-tag";
-import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { auditActor, auditEventData } from "@/lib/audit-event";
 import { auditFieldLabel } from "@/lib/audit-trail";
+import { isDatabaseError } from "@/lib/database-error";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { isSingleTrackedAsset } from "@/lib/inventory-pc";
 import { maxNotesLength } from "@/lib/item-notes";
 import { maxLabelCount } from "@/lib/label-sheet";
+import { outLoanStatuses } from "@/lib/loan-due";
 import { notifyLowStock } from "@/lib/notify-events";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
 import { stockGotWorse } from "@/lib/stock-level";
@@ -94,64 +90,62 @@ export async function createInventoryItem(formData: FormData) {
     const inlineField = readInlineCustomField(formData);
     const baseName = requiredText(formData, "name", 255);
 
-    const created: string[] = [];
+    let created: string[];
     try {
-      await prisma.$transaction(
-        async (tx) => {
-          const customFields = withInlineAnswers(
-            baseCustomFields,
-            inlineField ? await addInlineCustomField(tx, inlineField, actor) : {},
-          );
-          for (let unit = 1; unit <= units; unit += 1) {
-            const assetTag = isEquipment
-              ? (suppliedAssetTag ?? (await nextInventoryAssetTag(tx, { categoryId, locationId })))
-              : suppliedAssetTag;
-            const item = await tx.inventoryItem.create({
-              data: {
-                name: units > 1 ? `${baseName} #${unit}`.slice(0, 255) : baseName,
-                assetTag,
-                categoryId,
-                locationId,
-                itemType,
-                isComputer,
-                quantity,
-                lowStockThreshold: readLowStockThreshold(formData, itemType),
-                status,
-                condition,
-                manufacturer: optionalText(formData, "manufacturer", 255),
-                model: optionalText(formData, "model", 255),
-                serialNumber,
-                purchaseDate: optionalDate(formData, "purchaseDate"),
-                purchasePrice: optionalPurchasePrice(formData),
-                warrantyEndsAt: optionalDate(formData, "warrantyEndsAt"),
-                customFields,
-                notes: optionalText(formData, "notes", maxNotesLength),
-                lastCheckedAt,
-                computer: isComputer
-                  ? { create: { ...computerData(formData), lastCheckedAt } }
-                  : undefined,
-                auditEvents: {
-                  create: {
-                    action: AuditAction.CREATED,
-                    summary: "Item added.",
-                    actorId: actor.id,
-                    actorName: auditActorName(actor),
-                    metadata: {
-                      source: "manual",
-                      activityKind: "record-create",
-                      assetTagGenerated: !suppliedAssetTag,
-                      ...(units > 1 ? { unit, units } : {}),
-                    },
+      created = await runTransaction(async (tx) => {
+        const ids: string[] = [];
+        const customFields = withInlineAnswers(
+          baseCustomFields,
+          inlineField ? await addInlineCustomField(tx, inlineField, actor) : {},
+        );
+        for (let unit = 1; unit <= units; unit += 1) {
+          const assetTag = isEquipment
+            ? (suppliedAssetTag ?? (await nextInventoryAssetTag(tx, { categoryId, locationId })))
+            : suppliedAssetTag;
+          const item = await tx.inventoryItem.create({
+            data: {
+              name: units > 1 ? `${baseName} #${unit}`.slice(0, 255) : baseName,
+              assetTag,
+              categoryId,
+              locationId,
+              itemType,
+              isComputer,
+              quantity,
+              lowStockThreshold: readLowStockThreshold(formData, itemType),
+              status,
+              condition,
+              manufacturer: optionalText(formData, "manufacturer", 255),
+              model: optionalText(formData, "model", 255),
+              serialNumber,
+              purchaseDate: optionalDate(formData, "purchaseDate"),
+              purchasePrice: optionalPurchasePrice(formData),
+              warrantyEndsAt: optionalDate(formData, "warrantyEndsAt"),
+              customFields,
+              notes: optionalText(formData, "notes", maxNotesLength),
+              lastCheckedAt,
+              computer: isComputer
+                ? { create: { ...computerData(formData), lastCheckedAt } }
+                : undefined,
+              auditEvents: {
+                create: {
+                  action: AuditAction.CREATED,
+                  summary: "Item added.",
+                  ...auditActor(actor),
+                  metadata: {
+                    source: "manual",
+                    activityKind: "record-create",
+                    assetTagGenerated: !suppliedAssetTag,
+                    ...(units > 1 ? { unit, units } : {}),
                   },
                 },
               },
-              select: { id: true },
-            });
-            created.push(item.id);
-          }
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+            },
+            select: { id: true },
+          });
+          ids.push(item.id);
+        }
+        return ids;
+      });
     } catch (error) {
       throw inventoryWriteError(error);
     }
@@ -222,82 +216,78 @@ export async function updateInventoryItem(formData: FormData) {
       ),
     };
     try {
-      await prisma.$transaction(
-        async (tx) => {
-          const liveItem = await tx.inventoryItem.findUniqueOrThrow({ where: { id } });
-          if (liveItem.updatedAt.getTime() !== existing.updatedAt.getTime()) {
-            throw new FormError("Someone else changed this item. Refresh and try again.");
-          }
-          const outstanding = await tx.borrowRequest.count({
-            where: {
-              inventoryItemId: id,
-              status: { in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED] },
-            },
+      await runTransaction(async (tx) => {
+        const liveItem = await tx.inventoryItem.findUniqueOrThrow({ where: { id } });
+        if (liveItem.updatedAt.getTime() !== existing.updatedAt.getTime()) {
+          throw new FormError("Someone else changed this item. Refresh and try again.");
+        }
+        const outstanding = await tx.borrowRequest.count({
+          where: {
+            inventoryItemId: id,
+            status: { in: outLoanStatuses },
+          },
+        });
+        if (
+          outstanding &&
+          (itemType !== existing.itemType ||
+            quantity !== existing.quantity ||
+            ((status === ItemStatus.OK || status === ItemStatus.WORKING) &&
+              status !== existing.status))
+        ) {
+          throw new FormError("This item is still borrowed. Mark it returned first.");
+        }
+        if (status === ItemStatus.RETIRED && existing.status !== ItemStatus.RETIRED) {
+          const activeBorrowingCount = await tx.borrowRequest.count({
+            where: { inventoryItemId: id, status: { in: activeBorrowRequestStatuses } },
           });
-          if (
-            outstanding &&
-            (itemType !== existing.itemType ||
-              quantity !== existing.quantity ||
-              ((status === ItemStatus.OK || status === ItemStatus.WORKING) &&
-                status !== existing.status))
-          ) {
-            throw new FormError("This item is still borrowed. Mark it returned first.");
+          if (activeBorrowingCount) {
+            throw openBorrowingError(activeBorrowingCount);
           }
-          if (status === ItemStatus.RETIRED && existing.status !== ItemStatus.RETIRED) {
-            const activeBorrowingCount = await tx.borrowRequest.count({
-              where: { inventoryItemId: id, status: { in: activeBorrowRequestStatuses } },
-            });
-            if (activeBorrowingCount) {
-              throw openBorrowingError(activeBorrowingCount);
-            }
-          }
-          const resolvedData = {
-            ...data,
-            customFields: withInlineAnswers(
-              data.customFields,
-              inlineField ? await addInlineCustomField(tx, inlineField, actor) : {},
-            ),
-            assetTag:
-              itemType === ItemType.ASSET && !data.assetTag
-                ? await nextInventoryAssetTag(tx, { categoryId, locationId })
-                : data.assetTag,
-          };
-          const changes = updatedFields(existing, resolvedData);
-          const action =
-            Object.keys(changes).length === 1 && "locationId" in changes
-              ? AuditAction.MOVED
-              : Object.keys(changes).length === 1 && "status" in changes
-                ? AuditAction.STATUS_CHANGED
-                : AuditAction.UPDATED;
-          await tx.inventoryItem.update({
-            where: { id },
-            data: {
-              ...resolvedData,
-              auditEvents: {
-                create: {
-                  action,
-                  summary: Object.keys(changes).length
-                    ? `Updated ${Object.keys(changes)
-                        .map((key) => auditFieldLabel(key).toLowerCase())
-                        .join(", ")}.`
-                    : "Saved, nothing changed.",
-                  actorId: actor.id,
-                  actorName: auditActorName(actor),
-                  metadata: { changes, activityKind: "record-edit" },
-                },
+        }
+        const resolvedData = {
+          ...data,
+          customFields: withInlineAnswers(
+            data.customFields,
+            inlineField ? await addInlineCustomField(tx, inlineField, actor) : {},
+          ),
+          assetTag:
+            itemType === ItemType.ASSET && !data.assetTag
+              ? await nextInventoryAssetTag(tx, { categoryId, locationId })
+              : data.assetTag,
+        };
+        const changes = updatedFields(existing, resolvedData);
+        const action =
+          Object.keys(changes).length === 1 && "locationId" in changes
+            ? AuditAction.MOVED
+            : Object.keys(changes).length === 1 && "status" in changes
+              ? AuditAction.STATUS_CHANGED
+              : AuditAction.UPDATED;
+        await tx.inventoryItem.update({
+          where: { id },
+          data: {
+            ...resolvedData,
+            auditEvents: {
+              create: {
+                action,
+                summary: Object.keys(changes).length
+                  ? `Updated ${Object.keys(changes)
+                      .map((key) => auditFieldLabel(key).toLowerCase())
+                      .join(", ")}.`
+                  : "Saved, nothing changed.",
+                ...auditActor(actor),
+                metadata: { changes, activityKind: "record-edit" },
               },
             },
+          },
+        });
+        if ("lastCheckedAt" in changes) {
+          // keep the pc profile's inspection date in sync
+          await tx.computer.updateMany({
+            where: { itemId: id },
+            data: { lastCheckedAt: resolvedData.lastCheckedAt },
           });
-          if ("lastCheckedAt" in changes) {
-            // keep the pc profile's inspection date in sync
-            await tx.computer.updateMany({
-              where: { itemId: id },
-              data: { lastCheckedAt: resolvedData.lastCheckedAt },
-            });
-          }
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+        }
+      });
     } catch (error) {
       throw inventoryWriteError(error);
     }
@@ -328,50 +318,46 @@ export async function adjustStockQuantity(formData: FormData) {
     const note = optionalText(formData, "note", 200);
     let droppedLow = false;
 
-    await prisma.$transaction(
-      async (tx) => {
-        const item = await tx.inventoryItem.findUnique({
-          where: { id },
-          select: { itemType: true, lowStockThreshold: true, quantity: true, status: true },
-        });
-        if (!item || item.itemType !== ItemType.SUPPLY) {
-          throw new FormError("Only stock has a quantity.");
-        }
-        if (item.status === ItemStatus.RETIRED) {
-          throw new FormError("This item is retired. Restore it first.");
-        }
-        // new count after the change
-        const next = direction === "add" ? item.quantity + amount : item.quantity - amount;
-        if (next < 0) {
-          throw new FormError(`Only ${item.quantity} left, so ${amount} cannot be used.`);
-        }
-        if (next > 1_000_000) {
-          throw new FormError("That quantity is too large.");
-        }
-        droppedLow = stockGotWorse(item, { ...item, quantity: next });
-        await tx.inventoryItem.update({
-          where: { id },
-          data: {
-            quantity: next,
-            auditEvents: {
-              create: {
-                action: AuditAction.UPDATED,
-                summary: `Stock ${direction === "add" ? "added" : "used"}: ${item.quantity} to ${next}${note ? `. ${note}` : "."}`,
-                actorId: actor.id,
-                actorName: auditActorName(actor),
-                metadata: {
-                  activityKind: "stock-adjust",
-                  changes: { quantity: next },
-                  previousQuantity: item.quantity,
-                  ...(note ? { note } : {}),
-                },
+    await runTransaction(async (tx) => {
+      const item = await tx.inventoryItem.findUnique({
+        where: { id },
+        select: { itemType: true, lowStockThreshold: true, quantity: true, status: true },
+      });
+      if (!item || item.itemType !== ItemType.SUPPLY) {
+        throw new FormError("Only stock has a quantity.");
+      }
+      if (item.status === ItemStatus.RETIRED) {
+        throw new FormError("This item is retired. Restore it first.");
+      }
+      // new count after the change
+      const next = direction === "add" ? item.quantity + amount : item.quantity - amount;
+      if (next < 0) {
+        throw new FormError(`Only ${item.quantity} left, so ${amount} cannot be used.`);
+      }
+      if (next > 1_000_000) {
+        throw new FormError("That quantity is too large.");
+      }
+      droppedLow = stockGotWorse(item, { ...item, quantity: next });
+      await tx.inventoryItem.update({
+        where: { id },
+        data: {
+          quantity: next,
+          auditEvents: {
+            create: {
+              action: AuditAction.UPDATED,
+              summary: `Stock ${direction === "add" ? "added" : "used"}: ${item.quantity} to ${next}${note ? `. ${note}` : "."}`,
+              ...auditActor(actor),
+              metadata: {
+                activityKind: "stock-adjust",
+                changes: { quantity: next },
+                previousQuantity: item.quantity,
+                ...(note ? { note } : {}),
               },
             },
           },
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+        },
+      });
+    });
 
     if (droppedLow) {
       after(() => notifyLowStock(id));
@@ -384,42 +370,38 @@ export async function retireInventoryItem(formData: FormData) {
   return formAction(async () => {
     const actor = await requireWriteAccess();
     const id = requiredId(formData, "id");
-    await prisma.$transaction(
-      async (tx) => {
-        // can't retire something that's borrowed or reserved
-        const [item, activeBorrowingCount] = await Promise.all([
-          tx.inventoryItem.findUnique({ where: { id }, select: { status: true } }),
-          tx.borrowRequest.count({
-            where: { inventoryItemId: id, status: { in: activeBorrowRequestStatuses } },
-          }),
-        ]);
-        if (!item) {
-          throw new FormError("This item no longer exists.");
-        }
-        if (activeBorrowingCount) {
-          throw openBorrowingError(activeBorrowingCount);
-        }
+    await runTransaction(async (tx) => {
+      // can't retire something that's borrowed or reserved
+      const [item, activeBorrowingCount] = await Promise.all([
+        tx.inventoryItem.findUnique({ where: { id }, select: { status: true } }),
+        tx.borrowRequest.count({
+          where: { inventoryItemId: id, status: { in: activeBorrowRequestStatuses } },
+        }),
+      ]);
+      if (!item) {
+        throw new FormError("This item no longer exists.");
+      }
+      if (activeBorrowingCount) {
+        throw openBorrowingError(activeBorrowingCount);
+      }
 
-        if (item.status !== ItemStatus.RETIRED) {
-          await tx.inventoryItem.update({
-            where: { id },
-            data: {
-              status: ItemStatus.RETIRED,
-              auditEvents: {
-                create: {
-                  action: AuditAction.STATUS_CHANGED,
-                  summary: "Retired.",
-                  actorId: actor.id,
-                  actorName: auditActorName(actor),
-                  metadata: { previousStatus: item.status, status: ItemStatus.RETIRED },
-                },
+      if (item.status !== ItemStatus.RETIRED) {
+        await tx.inventoryItem.update({
+          where: { id },
+          data: {
+            status: ItemStatus.RETIRED,
+            auditEvents: {
+              create: {
+                action: AuditAction.STATUS_CHANGED,
+                summary: "Retired.",
+                ...auditActor(actor),
+                metadata: { previousStatus: item.status, status: ItemStatus.RETIRED },
               },
             },
-          });
-        }
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+          },
+        });
+      }
+    });
 
     refreshInventoryViews(id);
     redirect(`/dashboard/inventory/${id}`);
@@ -455,95 +437,90 @@ export async function splitGroupedAsset(formData: FormData) {
 
     let unitIds: string[] = [];
     try {
-      unitIds = await prisma.$transaction(
-        async (tx) => {
-          const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id } });
-          if (item.quantity <= 1 || item.isComputer) {
-            throw new FormError("This item changed. Refresh and try again.");
-          }
-          // check again inside the transaction in case a request came in
-          if (await tx.borrowRequest.count({ where: { inventoryItemId: id } })) {
-            throw new FormError("This item has a borrowing request now and can't be split.");
-          }
-          const unitCount = item.quantity;
-          await tx.inventoryItem.update({
-            where: { id },
+      unitIds = await runTransaction(async (tx) => {
+        const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id } });
+        if (item.quantity <= 1 || item.isComputer) {
+          throw new FormError("This item changed. Refresh and try again.");
+        }
+        // check again inside the transaction in case a request came in
+        if (await tx.borrowRequest.count({ where: { inventoryItemId: id } })) {
+          throw new FormError("This item has a borrowing request now and can't be split.");
+        }
+        const unitCount = item.quantity;
+        await tx.inventoryItem.update({
+          where: { id },
+          data: {
+            quantity: 1,
+            name: `${item.name} (unit 1)`,
+            // stock turns into a single asset with its own tag
+            itemType: ItemType.ASSET,
+            lowStockThreshold: null,
+            assetTag:
+              item.assetTag ??
+              (await nextInventoryAssetTag(tx, {
+                categoryId: item.categoryId,
+                locationId: item.locationId,
+              })),
+            auditEvents: {
+              create: {
+                action: AuditAction.UPDATED,
+                summary: `Split into ${unitCount} units.`,
+                ...auditActor(actor),
+                metadata: {
+                  source: "grouped-asset-split",
+                  originalQuantity: unitCount,
+                  activityKind: "record-edit",
+                },
+              },
+            },
+          },
+        });
+        const created = [id];
+        for (let unitNumber = 2; unitNumber <= unitCount; unitNumber += 1) {
+          const assetTag = await nextInventoryAssetTag(tx, {
+            categoryId: item.categoryId,
+            locationId: item.locationId,
+          });
+          const unit = await tx.inventoryItem.create({
+            select: { id: true },
             data: {
-              quantity: 1,
-              name: `${item.name} (unit 1)`,
-              // stock turns into a single asset with its own tag
+              name: `${item.name} (unit ${unitNumber})`,
+              assetTag,
+              categoryId: item.categoryId,
+              locationId: item.locationId,
               itemType: ItemType.ASSET,
-              lowStockThreshold: null,
-              assetTag:
-                item.assetTag ??
-                (await nextInventoryAssetTag(tx, {
-                  categoryId: item.categoryId,
-                  locationId: item.locationId,
-                })),
+              quantity: 1,
+              status: item.status,
+              condition: item.condition,
+              manufacturer: item.manufacturer,
+              model: item.model,
+              purchaseDate: item.purchaseDate,
+              purchasePrice: item.purchasePrice,
+              // copy warranty and custom fields to the new units
+              warrantyEndsAt: item.warrantyEndsAt,
+              customFields: (item.customFields ?? undefined) as Prisma.InputJsonValue | undefined,
+              notes: item.notes,
+              lastCheckedAt: item.lastCheckedAt,
               auditEvents: {
                 create: {
-                  action: AuditAction.UPDATED,
-                  summary: `Split into ${unitCount} units.`,
-                  actorId: actor.id,
-                  actorName: auditActorName(actor),
+                  action: AuditAction.CREATED,
+                  summary: `Split from grouped record: unit ${unitNumber} of ${unitCount}.`,
+                  ...auditActor(actor),
                   metadata: {
                     source: "grouped-asset-split",
-                    originalQuantity: unitCount,
-                    activityKind: "record-edit",
+                    sourceItemId: item.id,
+                    unitNumber,
+                    unitCount,
+                    activityKind: "record-create",
                   },
                 },
               },
             },
           });
-          const created = [id];
-          for (let unitNumber = 2; unitNumber <= unitCount; unitNumber += 1) {
-            const assetTag = await nextInventoryAssetTag(tx, {
-              categoryId: item.categoryId,
-              locationId: item.locationId,
-            });
-            const unit = await tx.inventoryItem.create({
-              select: { id: true },
-              data: {
-                name: `${item.name} (unit ${unitNumber})`,
-                assetTag,
-                categoryId: item.categoryId,
-                locationId: item.locationId,
-                itemType: ItemType.ASSET,
-                quantity: 1,
-                status: item.status,
-                condition: item.condition,
-                manufacturer: item.manufacturer,
-                model: item.model,
-                purchaseDate: item.purchaseDate,
-                purchasePrice: item.purchasePrice,
-                // copy warranty and custom fields to the new units
-                warrantyEndsAt: item.warrantyEndsAt,
-                customFields: (item.customFields ?? undefined) as Prisma.InputJsonValue | undefined,
-                notes: item.notes,
-                lastCheckedAt: item.lastCheckedAt,
-                auditEvents: {
-                  create: {
-                    action: AuditAction.CREATED,
-                    summary: `Split from grouped record: unit ${unitNumber} of ${unitCount}.`,
-                    actorId: actor.id,
-                    actorName: auditActorName(actor),
-                    metadata: {
-                      source: "grouped-asset-split",
-                      sourceItemId: item.id,
-                      unitNumber,
-                      unitCount,
-                      activityKind: "record-create",
-                    },
-                  },
-                },
-              },
-            });
-            created.push(unit.id);
-          }
-          return created;
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+          created.push(unit.id);
+        }
+        return created;
+      });
     } catch (error) {
       throw inventoryWriteError(error);
     }
@@ -572,8 +549,7 @@ export async function markInventoryItemChecked(formData: FormData) {
           itemId: id,
           action: AuditAction.UPDATED,
           summary: "Checked.",
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { source: "inspection", checkedAt: checkedAt.toISOString() },
         },
       }),
@@ -602,7 +578,7 @@ export async function deleteInventoryItem(formData: FormData) {
     }
 
     try {
-      await prisma.$transaction(async (tx) => {
+      await runTransaction(async (tx) => {
         const item = await tx.inventoryItem.findUnique({
           where: { id },
           select: { assetTag: true, id: true, name: true },
@@ -627,10 +603,10 @@ export async function deleteInventoryItem(formData: FormData) {
         await tx.inventoryItem.delete({ where: { id } });
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      if (isDatabaseError(error, "P2003")) {
         throw new FormError("This item has history now. Retire it instead.");
       }
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      if (isDatabaseError(error, "P2025")) {
         throw new FormError("This item no longer exists.");
       }
       throw error;

@@ -1,10 +1,3 @@
-import {
-  BorrowStatus,
-  ItemCondition,
-  ItemStatus,
-  MaintenancePriority,
-  MaintenanceStatus,
-} from "@prisma/client";
 import { ArrowRight, CircleCheck, LayoutGrid } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,33 +6,16 @@ import type { ReactNode } from "react";
 
 import { BrandMark } from "@/app/components/brand-mark";
 
-import { auditSubjectLabel, auditViewWhere } from "@/lib/audit-trail";
-import { readyToLendWhere } from "@/lib/borrow-availability";
+import { auditSubjectLabel } from "@/lib/audit-trail";
 import { purgeExpiredBorrowerDataIfDue } from "@/lib/borrower-data-retention";
 import { loadCalendarMonth } from "@/lib/calendar-queries";
 import { layoutFor, type WidgetId } from "@/lib/dashboard-layout";
-import {
-  inServiceWhere,
-  inspectionIntervalDays,
-  inventoryAttentionWhere,
-  overdueInspectionWhere,
-  pcReplacementYears,
-  replacementDueWhere,
-} from "@/lib/inventory-attention";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { humanizeEnum } from "@/lib/labels";
-import { dueTodayWhere } from "@/lib/loan-due";
-import { countDuePlans, loadUpcomingPlans } from "@/lib/maintenance-plan-queries";
 import { planDue, planDueClass, planScopeLabel } from "@/lib/maintenance-plans";
-import { dayMs, formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
-import { personName } from "@/lib/person";
+import { formatManilaDate, manilaCalendarDate, manilaHour } from "@/lib/manila-date";
 import { plural } from "@/lib/plural";
-import { namedItemCounts } from "@/lib/reports/builders/shared";
-import { recentMonths } from "@/lib/reports/charts";
 import { formatPesoShort } from "@/lib/reports/format";
-import { lowStockWhere, outOfStockWhere } from "@/lib/stock-queries";
-import { warrantyWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
 
 import { DashboardCalendar } from "./dashboard-calendar";
@@ -59,267 +35,21 @@ import {
 } from "./dashboard-extra-cards";
 import { DashboardGrid } from "./dashboard-grid";
 import { DashboardNoteForm } from "./dashboard-note-form";
+import { type Breakdown, type DashboardData, getDashboardData } from "./dashboard-query";
+import {
+  attentionRows,
+  borrowingRows,
+  type GlanceRow,
+  repairRows,
+  type Tone,
+  todoRows,
+} from "./dashboard-rows";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard · CEIT Inventory" };
 
-type Tone = "critical" | "pending" | "positive" | "deployed" | "retired";
-type GlanceRow = { label: string; count: number; href: string; tone: Tone };
-type Breakdown = { id: string; name: string; count: number }[];
-
 // the rest of the to do list folds away
-const todoShown = 7;
-
-const statusOrder: ItemStatus[] = [
-  "OK",
-  "WORKING",
-  "DEPLOYED",
-  "NOT_TESTED",
-  "DEFECTIVE",
-  "LOST",
-  "RETIRED",
-];
-
-function breakdown(
-  names: { id: string; name: string }[],
-  groups: { count: number; id: string | null }[],
-): Breakdown {
-  return groups
-    .filter((group): group is { count: number; id: string } => Boolean(group.id && group.count))
-    .map((group) => ({
-      id: group.id,
-      name: names.find((entry) => entry.id === group.id)?.name ?? "Inactive",
-      count: group.count,
-    }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-}
-
-async function getDashboardData(extras: Set<WidgetId>, today: string) {
-  const now = new Date();
-  const months = recentMonths(now, 6);
-  const [
-    inventory,
-    locations,
-    categories,
-    byLocation,
-    byCategory,
-    value,
-    readyToLend,
-    dashboardNote,
-    openByPriority,
-    borrowing,
-    overdueLoans,
-    attentionCount,
-    poorConditionCount,
-    uncheckedCount,
-    replacementCount,
-    lowStockCount,
-    outOfStockCount,
-    warrantyEndingCount,
-    dueTodayCount,
-    requestDates,
-    recentActivity,
-    topBorrowed,
-    pcDates,
-    fixedTickets,
-    duePlans,
-    upcomingPlans,
-  ] = await Promise.all([
-    prisma.inventoryItem.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.location.findMany({ where: { isActive: true }, select: { id: true, name: true } }),
-    prisma.category.findMany({ select: { id: true, name: true } }),
-    prisma.inventoryItem.groupBy({ by: ["locationId"], _count: { _all: true } }),
-    prisma.inventoryItem.groupBy({ by: ["categoryId"], _count: { _all: true } }),
-    prisma.inventoryItem.aggregate({ _sum: { purchasePrice: true } }),
-    prisma.inventoryItem.count({ where: readyToLendWhere }),
-    prisma.dashboardNote.findUnique({ where: { scope: "shared-dashboard" } }),
-    prisma.maintenanceTicket.groupBy({
-      by: ["priority"],
-      where: { status: MaintenanceStatus.OPEN },
-      _count: { _all: true },
-    }),
-    prisma.borrowRequest.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-      where: {
-        OR: [
-          {
-            status: {
-              in: [BorrowStatus.REQUESTED, BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED],
-            },
-          },
-          { status: BorrowStatus.RESERVED, expectedReturnDate: { gt: now } },
-        ],
-      },
-    }),
-    prisma.borrowRequest.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-      where: {
-        status: { in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED] },
-        expectedReturnDate: { lt: now },
-      },
-    }),
-    prisma.inventoryItem.count({ where: inventoryAttentionWhere }),
-    prisma.inventoryItem.count({
-      where: {
-        ...inServiceWhere,
-        condition: { in: [ItemCondition.POOR, ItemCondition.FOR_REPAIR] },
-      },
-    }),
-    prisma.inventoryItem.count({ where: overdueInspectionWhere(now) }),
-    prisma.inventoryItem.count({ where: replacementDueWhere(now) }),
-    prisma.inventoryItem.count({ where: lowStockWhere() }),
-    prisma.inventoryItem.count({ where: outOfStockWhere() }),
-    prisma.inventoryItem.count({ where: warrantyWhere("ending", now) }),
-    prisma.borrowRequest.count({ where: dueTodayWhere(now) }),
-    prisma.borrowRequest.findMany({
-      where: { requestedAt: { gte: months[0].start } },
-      select: { requestedAt: true },
-    }),
-    extras.has("activity")
-      ? prisma.inventoryAudit.findMany({
-          where: auditViewWhere("important"),
-          select: {
-            id: true,
-            summary: true,
-            entityLabel: true,
-            entityType: true,
-            createdAt: true,
-            item: { select: { id: true, name: true } },
-          },
-          orderBy: { createdAt: "desc" },
-          take: 6,
-        })
-      : Promise.resolve([]),
-    extras.has("mostBorrowed")
-      ? prisma.borrowRequest
-          .groupBy({
-            by: ["inventoryItemId"],
-            where: {
-              status: {
-                in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED, BorrowStatus.RETURNED],
-              },
-              requestedAt: { gte: new Date(now.getTime() - 90 * dayMs) },
-            },
-            _count: { _all: true },
-            orderBy: { _count: { inventoryItemId: "desc" } },
-            take: 5,
-          })
-          .then((groups) =>
-            namedItemCounts(
-              groups.map((group) => ({
-                inventoryItemId: group.inventoryItemId,
-                count: group._count._all,
-              })),
-            ),
-          )
-      : Promise.resolve([]),
-    extras.has("pcAge")
-      ? prisma.inventoryItem.findMany({
-          where: { isComputer: true, ...inServiceWhere },
-          select: { purchaseDate: true },
-        })
-      : Promise.resolve([]),
-    extras.has("repairs")
-      ? prisma.maintenanceTicket.findMany({
-          where: { resolvedAt: { gte: new Date(now.getTime() - 90 * dayMs) } },
-          select: { openedAt: true, resolvedAt: true },
-        })
-      : Promise.resolve([]),
-    countDuePlans(today),
-    extras.has("preventive") ? loadUpcomingPlans(today) : Promise.resolve([]),
-  ]);
-  // old notes saved the email, show the username
-  const noteAuthor = dashboardNote?.updatedByName ?? null;
-  const noteAuthorName = noteAuthor?.includes("@")
-    ? ((await prisma.user.findFirst({ where: { email: noteAuthor }, select: { username: true } }))
-        ?.username ?? noteAuthor)
-    : personName(noteAuthor);
-  const count = (status: BorrowStatus) =>
-    borrowing.find((entry) => entry.status === status)?._count._all ?? 0;
-  const overdueCount = (status: BorrowStatus) =>
-    overdueLoans.find((entry) => entry.status === status)?._count._all ?? 0;
-  const statusCount = (status: ItemStatus) =>
-    inventory.find((entry) => entry.status === status)?._count._all ?? 0;
-
-  return {
-    statusCounts: statusOrder.map((status) => ({ status, count: statusCount(status) })),
-    itemCount: inventory.reduce((total, entry) => total + entry._count._all, 0),
-    totalValue: Number(value._sum.purchasePrice ?? 0),
-    readyToLend,
-    byLocation: breakdown(
-      locations,
-      byLocation.map((entry) => ({ id: entry.locationId, count: entry._count._all })),
-    ),
-    byCategory: breakdown(
-      categories,
-      byCategory.map((entry) => ({ id: entry.categoryId, count: entry._count._all })),
-    ),
-    defectiveCount: statusCount(ItemStatus.DEFECTIVE),
-    notTestedCount: statusCount(ItemStatus.NOT_TESTED),
-    poorConditionCount,
-    uncheckedCount,
-    replacementCount,
-    attentionCount,
-    dueTodayCount,
-    lowStockCount,
-    outOfStockCount,
-    warrantyEndingCount,
-    dashboardNote,
-    noteAuthorName,
-    openTicketCount: openByPriority.reduce((sum, entry) => sum + entry._count._all, 0),
-    urgentTicketCount: openByPriority
-      .filter(
-        (entry) =>
-          entry.priority === MaintenancePriority.URGENT ||
-          entry.priority === MaintenancePriority.HIGH,
-      )
-      .reduce((sum, entry) => sum + entry._count._all, 0),
-    requestsPerMonth: months.map((month) => ({
-      label: month.label,
-      value: requestDates.filter(
-        (request) => request.requestedAt >= month.start && request.requestedAt < month.end,
-      ).length,
-    })),
-    recentActivity,
-    topBorrowed,
-    pcAges: [
-      { label: "Under 2 years", min: 0, max: 2 },
-      { label: "2 to 4 years", min: 2, max: 4 },
-      { label: `4 to ${pcReplacementYears} years`, min: 4, max: pcReplacementYears },
-      { label: `${pcReplacementYears}+ years`, min: pcReplacementYears, max: Infinity },
-    ].map((bucket) => ({
-      label: bucket.label,
-      value: pcDates.filter((pc) => {
-        const years = pc.purchaseDate
-          ? (now.getTime() - pc.purchaseDate.getTime()) / (365.25 * dayMs)
-          : -1;
-        return years >= bucket.min && years < bucket.max;
-      }).length,
-    })),
-    pcNoDate: pcDates.filter((pc) => !pc.purchaseDate).length,
-    fixDays: fixedTickets.length
-      ? fixedTickets.reduce(
-          (sum, ticket) => sum + (ticket.resolvedAt!.getTime() - ticket.openedAt.getTime()) / dayMs,
-          0,
-        ) / fixedTickets.length
-      : null,
-    openByPriority: Object.values(MaintenancePriority)
-      .reverse()
-      .map((priority) => ({
-        priority,
-        count: openByPriority.find((entry) => entry.priority === priority)?._count._all ?? 0,
-      })),
-    pendingBorrowCount: count(BorrowStatus.REQUESTED),
-    checkedOutCount: count(BorrowStatus.BORROWED) + count(BorrowStatus.RETURN_REQUESTED),
-    reservationCount: count(BorrowStatus.RESERVED),
-    returnCount: count(BorrowStatus.RETURN_REQUESTED),
-    overdueCount: overdueCount(BorrowStatus.BORROWED) + overdueCount(BorrowStatus.RETURN_REQUESTED),
-    duePlans,
-    upcomingPlans,
-  };
-}
+const todoShown = 9;
 
 function GlanceList({ rows }: { rows: GlanceRow[] }) {
   return (
@@ -375,9 +105,7 @@ function GroupCard({
     <article className="card glance-card rounded-lg">
       <div className="section-heading">
         <h2>{title}</h2>
-        <span className="muted text-sm">
-          {entries.length} {entries.length === 1 ? noun[0] : noun[1]}
-        </span>
+        <span className="muted text-sm">{plural(entries.length, ...noun)}</span>
       </div>
       <Bars
         columns
@@ -416,7 +144,7 @@ export default async function DashboardPage({
   });
   const fullLayout = layoutFor(saved?.dashboardLayout, canManage);
   const shown = new Set(fullLayout.filter((widget) => widget.visible).map((widget) => widget.id));
-  let dashboard: Awaited<ReturnType<typeof getDashboardData>> | null = null;
+  let dashboard: DashboardData | null = null;
   try {
     dashboard = await getDashboardData(shown, today);
   } catch (error) {
@@ -439,197 +167,8 @@ export default async function DashboardPage({
     );
   }
 
-  const attentionRows: GlanceRow[] = [
-    {
-      label: "Defective",
-      count: dashboard.defectiveCount,
-      href: "/dashboard/inventory?status=DEFECTIVE",
-      tone: "critical",
-    },
-    {
-      label: "Not tested",
-      count: dashboard.notTestedCount,
-      href: "/dashboard/inventory?status=NOT_TESTED",
-      tone: "pending",
-    },
-    {
-      label: "Poor or for repair",
-      count: dashboard.poorConditionCount,
-      href: "/dashboard/inventory?attention=1",
-      tone: "pending",
-    },
-    {
-      label: `PCs ${pcReplacementYears}+ years old`,
-      count: dashboard.replacementCount,
-      href: "/dashboard/inventory?age=old",
-      tone: "pending",
-    },
-    {
-      label: `Not checked in ${inspectionIntervalDays}+ days`,
-      count: dashboard.uncheckedCount,
-      href: "/dashboard/inventory?checked=overdue",
-      tone: "retired",
-    },
-    {
-      label: "Warranty ending soon",
-      count: dashboard.warrantyEndingCount,
-      href: "/dashboard/inventory?warranty=ending",
-      tone: "pending",
-    },
-    {
-      label: "Low stock",
-      count: dashboard.lowStockCount,
-      href: "/dashboard/inventory?stock=low",
-      tone: "pending",
-    },
-    {
-      label: "Out of stock",
-      count: dashboard.outOfStockCount,
-      href: "/dashboard/inventory?stock=out",
-      tone: "critical",
-    },
-  ];
-  const borrowingRows: GlanceRow[] = [
-    {
-      label: "Requests to review",
-      count: dashboard.pendingBorrowCount,
-      href: "/dashboard/borrowing?status=REQUESTED",
-      tone: "pending",
-    },
-    {
-      label: "Overdue",
-      count: dashboard.overdueCount,
-      href: "/dashboard/borrowing?status=OVERDUE",
-      tone: "critical",
-    },
-    {
-      label: "Due back today",
-      count: dashboard.dueTodayCount,
-      href: "/dashboard/borrowing?status=DUE_TODAY",
-      tone: "pending",
-    },
-    {
-      label: "Returns to confirm",
-      count: dashboard.returnCount,
-      href: "/dashboard/borrowing?status=RETURN_REQUESTED",
-      tone: "pending",
-    },
-    {
-      label: "Reservations",
-      count: dashboard.reservationCount,
-      href: "/dashboard/borrowing?status=RESERVED",
-      tone: "positive",
-    },
-  ];
   const plansDue = dashboard.duePlans.overdue + dashboard.duePlans.dueToday;
-  // most urgent first, only what needs someone
-  const allTodo: (GlanceRow & { manage?: boolean })[] = [
-    {
-      label: "Overdue loans",
-      count: dashboard.overdueCount,
-      href: "/dashboard/borrowing?status=OVERDUE",
-      tone: "critical",
-      manage: true,
-    },
-    {
-      label: "Requests to review",
-      count: dashboard.pendingBorrowCount,
-      href: "/dashboard/borrowing?status=REQUESTED",
-      tone: "pending",
-      manage: true,
-    },
-    {
-      label: "Returns to confirm",
-      count: dashboard.returnCount,
-      href: "/dashboard/borrowing?status=RETURN_REQUESTED",
-      tone: "pending",
-      manage: true,
-    },
-    {
-      label: "Maintenance overdue",
-      count: dashboard.duePlans.overdue,
-      href: "/dashboard/maintenance?view=preventive",
-      tone: "critical",
-      manage: true,
-    },
-    {
-      label: "High or urgent repairs",
-      count: dashboard.urgentTicketCount,
-      href: "/dashboard/maintenance?status=OPEN",
-      tone: "critical",
-      manage: true,
-    },
-    {
-      label: "Defective items",
-      count: dashboard.defectiveCount,
-      href: "/dashboard/inventory?status=DEFECTIVE",
-      tone: "critical",
-    },
-    {
-      label: "Out of stock",
-      count: dashboard.outOfStockCount,
-      href: "/dashboard/inventory?stock=out",
-      tone: "critical",
-    },
-    {
-      label: "Due back today",
-      count: dashboard.dueTodayCount,
-      href: "/dashboard/borrowing?status=DUE_TODAY",
-      tone: "pending",
-      manage: true,
-    },
-    {
-      label: "Maintenance due this week",
-      count: dashboard.duePlans.dueToday + dashboard.duePlans.soon,
-      href: "/dashboard/maintenance?view=preventive",
-      tone: "pending",
-      manage: true,
-    },
-    {
-      label: "Other open repairs",
-      count: dashboard.openTicketCount - dashboard.urgentTicketCount,
-      href: "/dashboard/maintenance?status=OPEN",
-      tone: "pending",
-      manage: true,
-    },
-    {
-      label: "Low stock",
-      count: dashboard.lowStockCount,
-      href: "/dashboard/inventory?stock=low",
-      tone: "pending",
-    },
-    {
-      label: "Not tested",
-      count: dashboard.notTestedCount,
-      href: "/dashboard/inventory?status=NOT_TESTED",
-      tone: "pending",
-    },
-    {
-      label: "Poor or for repair",
-      count: dashboard.poorConditionCount,
-      href: "/dashboard/inventory?attention=1",
-      tone: "pending",
-    },
-    {
-      label: "Warranty ending soon",
-      count: dashboard.warrantyEndingCount,
-      href: "/dashboard/inventory?warranty=ending",
-      tone: "pending",
-    },
-    {
-      label: `PCs ${pcReplacementYears}+ years old`,
-      count: dashboard.replacementCount,
-      href: "/dashboard/inventory?age=old",
-      tone: "retired",
-    },
-    {
-      label: `Not checked in ${inspectionIntervalDays}+ days`,
-      count: dashboard.uncheckedCount,
-      href: "/dashboard/inventory?checked=overdue",
-      tone: "retired",
-    },
-  ];
-  const todoRows = allTodo.filter((row) => row.count > 0 && (canManage || !row.manage));
+  const todo = todoRows(dashboard, canManage);
   const waiting =
     dashboard.attentionCount +
     (canManage
@@ -726,7 +265,7 @@ export default async function DashboardPage({
             View all
           </Link>
         </div>
-        <GlanceList rows={borrowingRows} />
+        <GlanceList rows={borrowingRows(dashboard)} />
         <p className="viz-caption">Requests per month</p>
         <Columns unit="requests" data={dashboard.requestsPerMonth} />
       </article>
@@ -736,18 +275,18 @@ export default async function DashboardPage({
         <div className="section-heading">
           <h2 id="todo-heading">To do</h2>
           <span className="muted text-sm">
-            {todoRows.length ? "Most urgent first" : "Nothing waiting"}
+            {todo.length ? "Most urgent first" : "Nothing waiting"}
           </span>
         </div>
-        {todoRows.length ? (
+        {todo.length ? (
           <>
-            <GlanceList rows={todoRows.slice(0, todoShown)} />
-            {todoRows.length > todoShown ? (
+            <GlanceList rows={todo.slice(0, todoShown)} />
+            {todo.length > todoShown ? (
               <details className="todo-more">
                 <summary className="accent-link cursor-pointer text-sm font-semibold">
-                  Show {todoRows.length - todoShown} more
+                  Show {todo.length - todoShown} more
                 </summary>
-                <GlanceList rows={todoRows.slice(todoShown)} />
+                <GlanceList rows={todo.slice(todoShown)} />
               </details>
             ) : null}
           </>
@@ -781,11 +320,7 @@ export default async function DashboardPage({
                       <strong>{plan.title}</strong>
                       <small className="muted">{planScopeLabel(plan)}</small>
                     </span>
-                    <span
-                      className={`${planDueClass(due.state)} rounded-md px-2 py-0.5 text-xs font-semibold`}
-                    >
-                      {due.label}
-                    </span>
+                    <span className={planDueClass(due.state)}>{due.label}</span>
                   </Link>
                 </li>
               );
@@ -822,7 +357,7 @@ export default async function DashboardPage({
             View all
           </Link>
         </div>
-        <GlanceList rows={attentionRows} />
+        <GlanceList rows={attentionRows(dashboard)} />
       </article>
     ),
     byCategory: (
@@ -849,14 +384,7 @@ export default async function DashboardPage({
             View all
           </Link>
         </div>
-        <GlanceList
-          rows={dashboard.openByPriority.map(({ priority, count }) => ({
-            label: `${humanizeEnum(priority)} priority`,
-            count,
-            href: "/dashboard/maintenance?status=OPEN",
-            tone: priority === "URGENT" || priority === "HIGH" ? "critical" : "pending",
-          }))}
-        />
+        <GlanceList rows={repairRows(dashboard)} />
         <p className="viz-caption">
           {dashboard.fixDays === null
             ? "Nothing fixed in the last 90 days."
@@ -904,7 +432,9 @@ export default async function DashboardPage({
           }))}
         />
         {dashboard.pcNoDate ? (
-          <p className="viz-caption">{dashboard.pcNoDate} PCs have no purchase date.</p>
+          <p className="viz-caption">
+            {plural(dashboard.pcNoDate, "PC has", "PCs have")} no purchase date.
+          </p>
         ) : null}
       </article>
     ),
@@ -920,7 +450,6 @@ export default async function DashboardPage({
       <div className="card dashboard-note-card rounded-lg">
         <div className="section-heading">
           <h2>Department note</h2>
-          <span className="note-corner" aria-hidden="true" />
         </div>
         {canManage ? (
           <DashboardNoteForm

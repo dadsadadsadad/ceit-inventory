@@ -10,8 +10,8 @@ import { plural } from "@/lib/plural";
 
 import { updateManyPcs } from "./actions/pc-bulk";
 
-export type BulkPc = { id: string; name: string; assetTag: string | null; software: string[] };
-export type BulkRoom = { id: string; name: string; pcs: BulkPc[] };
+type BulkPc = { id: string; name: string; assetTag: string | null; software: string[] };
+type BulkRoom = { id: string; name: string; pcs: BulkPc[] };
 
 const choices = [
   { value: "install", label: "Add or update software" },
@@ -61,9 +61,9 @@ export function PcBulkForm({
     >
       <section aria-labelledby="pick-heading">
         <div className="section-heading">
-          <h2 id="pick-heading" className="text-lg font-semibold">
+          <h3 id="pick-heading" className="font-semibold">
             1. Pick PCs
-          </h2>
+          </h3>
           <span className="muted text-sm">{picked.size} selected</span>
         </div>
         <div className="pc-pick-rooms mt-4">
@@ -113,9 +113,9 @@ export function PcBulkForm({
       </section>
 
       <section className="divider border-t pt-6" aria-labelledby="change-heading">
-        <h2 id="change-heading" className="text-lg font-semibold">
+        <h3 id="change-heading" className="font-semibold">
           2. Choose the change
-        </h2>
+        </h3>
         <div className="pc-bulk-choices mt-4" role="radiogroup" aria-label="Change">
           {choices.map((choice) => (
             <label key={choice.value} className="pc-bulk-choice">
@@ -131,7 +131,7 @@ export function PcBulkForm({
           ))}
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {action === "install" ? (
             <>
               <label>
@@ -165,7 +165,7 @@ export function PcBulkForm({
                 <span className="text-sm font-semibold">Installed on</span>
                 <input name="installedAt" type="date" className={field} />
               </label>
-              <p className="muted text-sm sm:col-span-2">
+              <p className="muted text-sm sm:col-span-full">
                 PCs that already have it keep anything you leave blank.
               </p>
               <datalist id="bulk-software">
@@ -193,7 +193,7 @@ export function PcBulkForm({
           {action === "hardware" ? (
             <>
               <PcHardwareFields bulk suggestions={suggestions} />
-              <p className="muted text-sm sm:col-span-2">
+              <p className="muted text-sm sm:col-span-full">
                 Only the parts you fill in change, the rest stays as it is.
               </p>
             </>

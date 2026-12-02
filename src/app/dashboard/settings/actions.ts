@@ -1,17 +1,17 @@
 "use server";
 
-import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { accountWriteError, newPassword } from "@/lib/account-fields";
 import { isAccountLocked, recordFailedPassword } from "@/lib/account-lock";
 import { auditEventData } from "@/lib/audit-event";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { requiredEmail, requiredUsername } from "@/lib/form-fields";
 import {
   clearSession,
   hashPassword,
-  passwordValidationMessage,
   requireInventoryAccess,
   verifyPassword,
 } from "@/lib/inventory-auth";
@@ -25,34 +25,12 @@ function currentPassword(formData: FormData) {
   return password;
 }
 
-function newPassword(formData: FormData) {
-  const password = String(formData.get("newPassword") ?? "");
-  if (!password) {
-    return null;
-  }
-  if (password.length > 256) {
-    throw new FormError("Password is too long.");
-  }
-  const message = passwordValidationMessage(password);
-  if (message) {
-    throw new FormError(message);
-  }
-  return password;
-}
-
-function accountWriteError(error: unknown) {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-    return new FormError("That email or username is already taken.");
-  }
-  return error;
-}
-
 export async function updateOwnAccount(formData: FormData) {
   return formAction(async () => {
     const actor = await requireInventoryAccess();
     const email = requiredEmail(formData);
     const username = requiredUsername(formData);
-    const password = newPassword(formData);
+    const password = newPassword(formData, "newPassword");
     const confirmation = String(formData.get("confirmPassword") ?? "");
     const current = currentPassword(formData);
 
@@ -88,43 +66,40 @@ export async function updateOwnAccount(formData: FormData) {
     }
 
     try {
-      await prisma.$transaction(
-        async (tx) => {
-          const updatedAccount = await tx.user.update({
-            where: { id: actor.id },
-            data: {
-              email,
-              username,
-              ...(password ? { passwordHash: await hashPassword(password) } : {}),
+      await runTransaction(async (tx) => {
+        const updatedAccount = await tx.user.update({
+          where: { id: actor.id },
+          data: {
+            email,
+            username,
+            ...(password ? { passwordHash: await hashPassword(password) } : {}),
+          },
+        });
+        if (password) {
+          await tx.userSession.deleteMany({ where: { userId: actor.id } });
+        }
+        await tx.inventoryAudit.create({
+          data: auditEventData({
+            action: "UPDATED",
+            actor,
+            entity: {
+              id: updatedAccount.id,
+              label: `${updatedAccount.username} | ${updatedAccount.email}`,
+              type: "account",
             },
-          });
-          if (password) {
-            await tx.userSession.deleteMany({ where: { userId: actor.id } });
-          }
-          await tx.inventoryAudit.create({
-            data: auditEventData({
-              action: "UPDATED",
-              actor,
-              entity: {
-                id: updatedAccount.id,
-                label: `${updatedAccount.username} | ${updatedAccount.email}`,
-                type: "account",
+            metadata: {
+              activityKind: "account",
+              changes: {
+                email: account.email !== email ? email : undefined,
+                passwordUpdated: Boolean(password),
+                username: account.username !== username ? username : undefined,
               },
-              metadata: {
-                activityKind: "account",
-                changes: {
-                  email: account.email !== email ? email : undefined,
-                  passwordUpdated: Boolean(password),
-                  username: account.username !== username ? username : undefined,
-                },
-                sessionsRevoked: Boolean(password),
-              },
-              summary: "Account settings updated.",
-            }),
-          });
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+              sessionsRevoked: Boolean(password),
+            },
+            summary: "Account settings updated.",
+          }),
+        });
+      });
     } catch (error) {
       throw accountWriteError(error);
     }

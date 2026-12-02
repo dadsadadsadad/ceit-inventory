@@ -1,8 +1,9 @@
 "use server";
 
-import { AuditAction, Prisma } from "@prisma/client";
+import { AuditAction } from "@prisma/client";
 
-import { auditActorName } from "@/lib/audit-event";
+import { auditActor } from "@/lib/audit-event";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
@@ -74,45 +75,41 @@ export async function uploadInventoryItemPhoto(formData: FormData) {
       throw new FormError("That file isn't a valid image.");
     }
 
-    await prisma.$transaction(
-      async (tx) => {
-        const [item, photoCount] = await Promise.all([
-          tx.inventoryItem.findUnique({ where: { id: itemId }, select: { id: true } }),
-          tx.inventoryItemPhoto.count({ where: { inventoryItemId: itemId } }),
-        ]);
-        if (!item) {
-          throw new FormError("This item no longer exists.");
-        }
-        if (photoCount >= maxItemPhotos) {
-          throw new FormError(`Each item can have up to ${maxItemPhotos} photos.`);
-        }
-        await tx.inventoryItemPhoto.create({
-          data: {
-            inventoryItemId: itemId,
-            fileName: photoFileName(file.name),
+    await runTransaction(async (tx) => {
+      const [item, photoCount] = await Promise.all([
+        tx.inventoryItem.findUnique({ where: { id: itemId }, select: { id: true } }),
+        tx.inventoryItemPhoto.count({ where: { inventoryItemId: itemId } }),
+      ]);
+      if (!item) {
+        throw new FormError("This item no longer exists.");
+      }
+      if (photoCount >= maxItemPhotos) {
+        throw new FormError(`Each item can have up to ${maxItemPhotos} photos.`);
+      }
+      await tx.inventoryItemPhoto.create({
+        data: {
+          inventoryItemId: itemId,
+          fileName: photoFileName(file.name),
+          contentType: file.type,
+          byteSize: bytes.byteLength,
+          data: Buffer.from(bytes),
+        },
+      });
+      await tx.inventoryAudit.create({
+        data: {
+          itemId,
+          action: AuditAction.UPDATED,
+          summary: "Photo added.",
+          ...auditActor(actor),
+          metadata: {
+            source: "photo-upload",
             contentType: file.type,
             byteSize: bytes.byteLength,
-            data: Buffer.from(bytes),
           },
-        });
-        await tx.inventoryAudit.create({
-          data: {
-            itemId,
-            action: AuditAction.UPDATED,
-            summary: "Photo added.",
-            actorId: actor.id,
-            actorName: auditActorName(actor),
-            metadata: {
-              source: "photo-upload",
-              contentType: file.type,
-              byteSize: bytes.byteLength,
-            },
-          },
-        });
-        // serializable so two uploads can't both pass the photo limit
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+        },
+      });
+      // serializable so two uploads can't both pass the photo limit
+    });
 
     refreshInventoryViews(itemId);
   });
@@ -138,8 +135,7 @@ export async function deleteInventoryItemPhoto(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: `Photo removed: ${photo.fileName}.`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { source: "photo-delete" },
         },
       }),

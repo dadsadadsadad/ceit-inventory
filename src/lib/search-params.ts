@@ -17,3 +17,26 @@ export function pageParam(value: RawParam, max = 10_000) {
 export function textParam(value: RawParam, maxLength = 120) {
   return firstParam(value)?.trim().slice(0, maxLength) ?? "";
 }
+
+// the page's own params, first value of each
+export function searchParameters(search: Record<string, RawParam>) {
+  return filledParams(
+    Object.fromEntries(Object.entries(search).map(([key, value]) => [key, firstParam(value)])),
+  );
+}
+
+// leaves out blank values
+export function filledParams(values: Record<string, string | number | null | undefined>) {
+  const parameters = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value) {
+      parameters.set(key, String(value));
+    }
+  }
+  return parameters;
+}
+
+export function linkTo(path: string, parameters: URLSearchParams) {
+  const query = parameters.toString();
+  return query ? `${path}?${query}` : path;
+}

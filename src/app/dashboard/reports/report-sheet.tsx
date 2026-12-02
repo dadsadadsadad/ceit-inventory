@@ -176,13 +176,14 @@ export function ReportSheet({ actions, report }: { actions: ReactNode; report: R
             <div key={metric.label} className="report-metric" data-tone={metric.tone}>
               <dt>{metric.label}</dt>
               <dd
+                className="report-metric-value"
                 data-length={
                   metric.value.length > 12 ? "longer" : metric.value.length > 8 ? "long" : undefined
                 }
               >
                 {metric.value}
               </dd>
-              {metric.note ? <small className="muted">{metric.note}</small> : null}
+              {metric.note ? <dd className="muted text-sm">{metric.note}</dd> : null}
             </div>
           ))}
         </dl>

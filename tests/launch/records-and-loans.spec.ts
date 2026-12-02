@@ -184,10 +184,10 @@ test("search matches every word and the needs-attention filter shares one defini
     await expect(
       page.getByRole("link", { name: "Lab equipment 12", exact: true }).first(),
     ).toBeVisible();
-    await expect(page.getByText("1 record ·")).toBeVisible();
+    await expect(page.getByText("1 record", { exact: true })).toBeVisible();
 
     await page.goto("/dashboard/inventory?attention=1");
-    await expect(page.getByText("2 records ·")).toBeVisible();
+    await expect(page.getByText("2 records", { exact: true })).toBeVisible();
     await expect(page.locator(".record-table")).toContainText("Lab equipment 8");
     await expect(page.locator(".record-table")).toContainText("Lab equipment 10");
     await expect(page.locator(".record-table")).not.toContainText("Lab equipment 9");
@@ -228,7 +228,7 @@ test("bulk inspection records today's check for selected equipment", async ({ pa
   await query('DELETE FROM "InventoryAudit" WHERE "itemId"=$1', [id]);
   await signIn(page);
   await page.goto("/dashboard/inventory?q=equipment%2027&checked=overdue");
-  await expect(page.getByText("1 record ·")).toBeVisible();
+  await expect(page.getByText("1 record", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Select items", exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Select Lab equipment 27", exact: true })

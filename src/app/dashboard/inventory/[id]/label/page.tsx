@@ -60,7 +60,7 @@ export default async function ItemLabelPage({
   const qrDataUrl = scanUrl ? await qrWithLogo(scanUrl, 900) : null;
 
   return (
-    <main className="page label-page">
+    <div className="page label-page">
       <div className="page-narrow space-y-6">
         <div className="no-print flex items-center justify-between gap-4">
           <Link
@@ -74,7 +74,7 @@ export default async function ItemLabelPage({
         {scanUrl ? (
           <FilterForm
             label="Label size filters"
-            className="no-print card flex flex-wrap items-end justify-between gap-4 rounded-lg p-5"
+            className="no-print card flex flex-wrap items-end gap-x-6 gap-y-2 rounded-lg p-5"
           >
             <label className="min-w-56">
               <span className="block text-sm font-semibold">Label size</span>
@@ -108,7 +108,7 @@ export default async function ItemLabelPage({
         ) : null}
         {scanUrl && qrDataUrl ? (
           <article className={`print-label print-label-${size} mx-auto rounded-lg p-7 text-center`}>
-            <p className="eyebrow">CEIT inventory</p>
+            <p className="text-sm font-semibold">CEIT Inventory</p>
             <h1 className="mt-3 text-2xl font-bold">{item.name}</h1>
             <p className="print-label-meta mt-2 text-sm">
               {item.assetTag ?? "No asset tag"} · {item.location.name}
@@ -132,6 +132,6 @@ export default async function ItemLabelPage({
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

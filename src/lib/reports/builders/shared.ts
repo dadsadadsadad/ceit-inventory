@@ -93,7 +93,9 @@ export async function monthlyCounts(
   return periods.map((period, index): [string, number] => [period.label, values[index]]);
 }
 
-export async function namedItemCounts(groups: { count: number; inventoryItemId: string }[]) {
+type ItemGroup = { _count: { _all: number }; inventoryItemId: string };
+
+export async function namedItemCounts(groups: ItemGroup[]) {
   const items = await prisma.inventoryItem.findMany({
     where: { id: { in: groups.map((group) => group.inventoryItemId) } },
     select: { id: true, name: true, assetTag: true },
@@ -110,6 +112,6 @@ export async function namedItemCounts(groups: { count: number; inventoryItemId: 
   );
   return groups.map((group): [string, number] => [
     names.get(group.inventoryItemId) ?? "Removed item",
-    group.count,
+    group._count._all,
   ]);
 }

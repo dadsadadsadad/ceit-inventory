@@ -1,30 +1,37 @@
 import Link from "next/link";
 
 import { EmptyState } from "@/app/components/empty-state";
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  DateField,
+  FilterFooter,
+  MoreFilters,
+  SearchField,
+  SelectField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 import { OptimisticStatus } from "@/app/components/optimistic-state";
 import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
 
 import { borrowStatusLabel } from "@/lib/borrow-status";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
-import { personName } from "@/lib/person";
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
-import { formatReportDateTime } from "@/lib/reports/format";
 import { firstParam, pageParam, textParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { BorrowingActions } from "./borrowing-actions-panel";
-import { BorrowSchedule, BorrowerDetails, inventoryAvailabilityLabel } from "./borrowing-details";
+import {
+  BorrowerDetails,
+  BorrowSchedule,
+  HistoryLine,
+  inventoryAvailabilityLabel,
+} from "./borrowing-details";
 import {
   borrowRequestWhere,
   borrowingListTiers,
   dueTodayFilter,
-  isBorrowStatus,
-  isDueTodayFilter,
   isOverdue,
-  isOnLoanFilter,
-  isOverdueFilter,
   lapsedLabel,
   onLoanFilter,
   overdueFilter,
@@ -111,85 +118,36 @@ export default async function BorrowingPage({
           description="Requests, reservations, checkouts and returns."
         />
 
-        <FilterForm className="filter-spread card rounded-lg p-4" label="Borrowing request filters">
-          <label>
-            <span className="field-label">Search</span>
-            <input
-              type="search"
-              enterKeyHint="search"
-              aria-keyshortcuts="/"
-              name="q"
-              defaultValue={textParam(search.q)}
-              maxLength={120}
-              className="field mt-2 w-full"
-              placeholder="Name, student no., item or tag"
-            />
-          </label>
-          <label>
-            <span className="field-label">Request status</span>
-            <select
-              name="status"
-              defaultValue={
-                isBorrowStatus(search.status) ||
-                isOverdueFilter(search.status) ||
-                isDueTodayFilter(search.status) ||
-                isOnLoanFilter(search.status)
-                  ? firstParam(search.status)
-                  : ""
-              }
-              className="field mt-2 w-full"
-            >
-              <option value="">Any status</option>
-              <option value={onLoanFilter}>On loan (out now)</option>
-              <option value={overdueFilter}>Overdue (past return time)</option>
-              <option value={dueTodayFilter}>Due back today</option>
-              {statuses.map((status) => (
-                <option key={status} value={status}>
-                  {borrowStatusLabel(status)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">Kind</span>
-            <select
-              name="type"
-              defaultValue={
-                firstParam(search.type) === "reservation" || firstParam(search.type) === "now"
-                  ? firstParam(search.type)
-                  : ""
-              }
-              className="field mt-2 w-full"
-            >
-              <option value="">Any kind</option>
-              <option value="reservation">Reservations</option>
-              <option value="now">Borrow now</option>
-            </select>
-          </label>
-          <label>
-            <span className="field-label">Requested from</span>
-            <input
-              type="date"
-              name="from"
-              defaultValue={textParam(search.from)}
-              className="field mt-2 w-full"
-            />
-          </label>
-          <label>
-            <span className="field-label">Requested to</span>
-            <input
-              type="date"
-              name="to"
-              defaultValue={textParam(search.to)}
-              className="field mt-2 w-full"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-4 sm:col-span-2 xl:col-span-5">
-            <ClearFiltersButton className="secondary-button">Clear all filters</ClearFiltersButton>
-            <Link href={reportHref(search)} className="secondary-button">
-              Open as report
-            </Link>
-          </div>
+        <FilterForm className="filter-bar card rounded-lg" label="Borrowing request filters">
+          <SearchField value={textParam(search.q)} placeholder="Name, student no., item or tag" />
+          <SelectField
+            blank="Any status"
+            label="Request status"
+            name="status"
+            options={[
+              { label: "On loan (out now)", value: onLoanFilter },
+              { label: "Overdue (past return time)", value: overdueFilter },
+              { label: "Due back today", value: dueTodayFilter },
+              ...statuses.map((status) => ({ label: borrowStatusLabel(status), value: status })),
+            ]}
+            value={firstParam(search.status)}
+          />
+          <SelectField
+            blank="Any kind"
+            label="Kind"
+            name="type"
+            options={[
+              { label: "Reservations", value: "reservation" },
+              { label: "Borrow now", value: "now" },
+            ]}
+            value={firstParam(search.type)}
+          />
+          <FilterFooter report={reportHref(search)}>
+            <MoreFilters open={Boolean(textParam(search.from) || textParam(search.to))}>
+              <DateField label="Requested from" name="from" value={textParam(search.from)} />
+              <DateField label="Requested to" name="to" value={textParam(search.to)} />
+            </MoreFilters>
+          </FilterFooter>
         </FilterForm>
 
         {databaseError ? (
@@ -215,7 +173,8 @@ export default async function BorrowingPage({
           <section className="card overflow-hidden rounded-lg" aria-label="Borrowing requests">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {plural(totalRecords, "request")} · Page {currentPage} of {totalPages}
+                {plural(totalRecords, "request")}
+                {pageOf(currentPage, totalPages)}
               </p>
             </div>
 
@@ -245,16 +204,12 @@ export default async function BorrowingPage({
                           · {inventoryAvailabilityLabel(request.inventoryItem)}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {overdue ? (
-                          <span className="status-pill status-pill-critical rounded-md px-2.5 py-1 text-xs font-semibold">
-                            Overdue
-                          </span>
+                          <span className="status-pill status-pill-critical">Overdue</span>
                         ) : null}
                         {lapsed ? (
-                          <span className="status-pill status-pill-pending rounded-md px-2.5 py-1 text-xs font-semibold">
-                            {lapsed}
-                          </span>
+                          <span className="status-pill status-pill-pending">{lapsed}</span>
                         ) : null}
                         <OptimisticStatus
                           entity={`borrow:${request.id}`}
@@ -265,11 +220,11 @@ export default async function BorrowingPage({
                     </header>
 
                     <div className="request-card-grid">
-                      <section aria-label="Borrower">
+                      <div>
                         <p className="request-label">Borrower</p>
                         <BorrowerDetails request={request} />
-                      </section>
-                      <section aria-label="Request">
+                      </div>
+                      <div>
                         <p className="request-label">Request</p>
                         {request.requestedQuantity > 1 ? (
                           <p className="text-sm">{request.requestedQuantity} units requested</p>
@@ -288,37 +243,31 @@ export default async function BorrowingPage({
                             Borrower return note: {request.returnRequestNotes}
                           </p>
                         ) : null}
-                      </section>
-                      <section aria-label="History">
+                      </div>
+                      <div>
                         <p className="request-label">History</p>
                         <ul className="request-history">
-                          <li>Requested {formatReportDateTime(request.requestedAt)}</li>
-                          {request.returnRequestedAt ? (
-                            <li>
-                              Return requested {formatReportDateTime(request.returnRequestedAt)}
-                            </li>
-                          ) : null}
-                          {request.processedByName ? (
-                            <li>
-                              Processed by {personName(request.processedByName)}
-                              {request.processedAt
-                                ? ` · ${formatReportDateTime(request.processedAt)}`
-                                : ""}
-                            </li>
-                          ) : null}
-                          {request.returnedByName ? (
-                            <li>
-                              Returned by {personName(request.returnedByName)}
-                              {request.returnedAt
-                                ? ` · ${formatReportDateTime(request.returnedAt)}`
-                                : ""}
-                            </li>
-                          ) : null}
-                          {request.remindedAt ? (
-                            <li>Reminded {formatReportDateTime(request.remindedAt)}</li>
-                          ) : null}
+                          <HistoryLine label="Requested" at={request.requestedAt} />
+                          <HistoryLine
+                            label="Approved"
+                            at={request.approvedAt}
+                            by={request.approvedByName}
+                          />
+                          <HistoryLine
+                            label="Processed"
+                            at={request.processedAt}
+                            by={request.processedByName}
+                          />
+                          <HistoryLine label="Return requested" at={request.returnRequestedAt} />
+                          <HistoryLine
+                            label="Returned"
+                            at={request.returnedAt}
+                            by={request.returnedByName}
+                          />
+                          <HistoryLine label="Cancelled" at={request.cancelledAt} />
+                          <HistoryLine label="Reminded" at={request.remindedAt} />
                         </ul>
-                      </section>
+                      </div>
                     </div>
 
                     <footer className="request-card-actions">

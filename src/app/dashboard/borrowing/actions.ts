@@ -1,13 +1,14 @@
 "use server";
 
-import { AuditAction, ItemStatus, ItemType } from "@prisma/client";
+import { AuditAction, ItemStatus, ItemType, Prisma } from "@prisma/client";
 
-import { auditActorName } from "@/lib/audit-event";
+import { type AuditActor, auditEventData } from "@/lib/audit-event";
 import {
   borrowableInventoryStatuses,
   canBorrowInventoryStatus,
   usesIndividualAssetCheckout,
 } from "@/lib/borrow-availability";
+import { borrowRequestEntity } from "@/lib/borrow-audit";
 import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, parseManilaDateTime } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
@@ -17,6 +18,7 @@ import { FormError, formAction } from "@/lib/form-action";
 import { requiredUuid } from "@/lib/form-fields";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { checkLoanAvailability, checkLoanExtension } from "@/lib/loan-availability";
+import { outLoanStatuses } from "@/lib/loan-due";
 import { dayMs, formatManilaDate, manilaCalendarDate } from "@/lib/manila-date";
 import { plural } from "@/lib/plural";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
@@ -36,6 +38,28 @@ function staffNotes(formData: FormData) {
     );
   }
   return value || null;
+}
+
+async function findRequest(tx: Prisma.TransactionClient, id: string) {
+  const request = await tx.borrowRequest.findUnique({ where: { id } });
+  if (!request) {
+    throw new FormError("This request no longer exists.");
+  }
+  return request;
+}
+
+function requestAudit(
+  actor: AuditActor,
+  request: { id: string; inventoryItemId: string; isReservation: boolean },
+  event: { action: AuditAction; summary: string; metadata: Prisma.InputJsonObject },
+) {
+  return auditEventData({
+    action: event.action,
+    actor,
+    entity: borrowRequestEntity(request),
+    metadata: { borrowRequestId: request.id, ...event.metadata },
+    summary: event.summary,
+  });
 }
 
 export async function markBorrowed(formData: FormData) {
@@ -107,7 +131,7 @@ export async function markBorrowed(formData: FormData) {
       const outstandingQuantityLoans = await tx.borrowRequest.count({
         where: {
           inventoryItemId: request.inventoryItemId,
-          status: { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] },
+          status: { in: outLoanStatuses },
           checkedOutItemStatus: null,
         },
       });
@@ -142,26 +166,19 @@ export async function markBorrowed(formData: FormData) {
         },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.BORROWED,
           summary: individualAssetCheckout
             ? "Checked out."
             : `Checked out (${plural(request.requestedQuantity, "unit")}).`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: request.id,
-          entityLabel: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-          entityType: "borrow-request",
           metadata: {
-            borrowRequestId: request.id,
             transition: borrowStatus.BORROWED,
             quantity: request.requestedQuantity,
             idChecked: true,
             checkoutMode: individualAssetCheckout ? "asset-status" : "quantity",
             previousItemStatus: individualAssetCheckout ? request.inventoryItem.status : null,
           },
-        },
+        }),
       });
 
       return request.inventoryItemId;
@@ -179,13 +196,7 @@ export async function declineBorrowRequest(formData: FormData) {
     const notes = staffNotes(formData);
 
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({
-        where: { id },
-        select: { id: true, inventoryItemId: true, requestedQuantity: true, status: true },
-      });
-      if (!request) {
-        throw new FormError("This request no longer exists.");
-      }
+      const request = await findRequest(tx, id);
       if (request.status !== borrowStatus.REQUESTED) {
         throw new FormError("Only pending requests can be declined.");
       }
@@ -200,21 +211,14 @@ export async function declineBorrowRequest(formData: FormData) {
         },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.DECLINED,
           summary: "Request declined.",
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: request.id,
-          entityLabel: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-          entityType: "borrow-request",
           metadata: {
-            borrowRequestId: request.id,
             transition: borrowStatus.DECLINED,
             quantity: request.requestedQuantity,
           },
-        },
+        }),
       });
 
       return request.inventoryItemId;
@@ -231,23 +235,8 @@ export async function returnBorrowRequest(formData: FormData) {
     const notes = staffNotes(formData);
 
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({
-        where: { id },
-        select: {
-          checkedOutItemStatus: true,
-          id: true,
-          inventoryItemId: true,
-          requestedQuantity: true,
-          status: true,
-        },
-      });
-      if (!request) {
-        throw new FormError("This request no longer exists.");
-      }
-      if (
-        request.status !== borrowStatus.BORROWED &&
-        request.status !== borrowStatus.RETURN_REQUESTED
-      ) {
+      const request = await findRequest(tx, id);
+      if (!outLoanStatuses.includes(request.status)) {
         throw new FormError("Only checked out items can be returned.");
       }
 
@@ -276,27 +265,20 @@ export async function returnBorrowRequest(formData: FormData) {
         },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.RETURNED,
           summary: request.checkedOutItemStatus
             ? restoredIndividualStatus
               ? "Returned."
               : "Returned. Status was left as is."
             : `Returned (${plural(request.requestedQuantity, "unit")}).`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: request.id,
-          entityLabel: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-          entityType: "borrow-request",
           metadata: {
-            borrowRequestId: request.id,
             transition: borrowStatus.RETURNED,
             quantity: request.requestedQuantity,
             checkoutMode: request.checkedOutItemStatus ? "asset-status" : "quantity",
             restoredItemStatus: restoredIndividualStatus ? request.checkedOutItemStatus : null,
           },
-        },
+        }),
       });
 
       return request.inventoryItemId;
@@ -313,8 +295,8 @@ export async function approveReservation(formData: FormData) {
     const id = requestId(formData);
     const notes = staffNotes(formData);
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({ where: { id } });
-      if (!request || !request.isReservation || request.status !== borrowStatus.REQUESTED) {
+      const request = await findRequest(tx, id);
+      if (!request.isReservation || request.status !== borrowStatus.REQUESTED) {
         throw new FormError("Only pending reservations can be approved.");
       }
       if (
@@ -343,21 +325,15 @@ export async function approveReservation(formData: FormData) {
         },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.UPDATED,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: id,
-          entityType: "borrow-request",
-          entityLabel: `Reservation ${id.slice(0, 8).toUpperCase()}`,
           summary: "Reservation approved.",
           metadata: {
             transition: borrowStatus.RESERVED,
             startsAt: request.startsAt.toISOString(),
             expectedReturnDate: request.expectedReturnDate.toISOString(),
           },
-        },
+        }),
       });
       return request.inventoryItemId;
     });
@@ -375,8 +351,8 @@ export async function cancelReservation(formData: FormData) {
       throw new FormError("Add a reason for cancelling.");
     }
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({ where: { id } });
-      if (!request || request.status !== borrowStatus.RESERVED) {
+      const request = await findRequest(tx, id);
+      if (request.status !== borrowStatus.RESERVED) {
         throw new FormError("Only approved reservations can be cancelled.");
       }
       await tx.borrowRequest.update({
@@ -384,17 +360,11 @@ export async function cancelReservation(formData: FormData) {
         data: { status: borrowStatus.CANCELLED, cancelledAt: new Date(), staffNotes: notes },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.UPDATED,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: id,
-          entityType: "borrow-request",
-          entityLabel: `Reservation ${id.slice(0, 8).toUpperCase()}`,
           summary: "Reservation cancelled.",
           metadata: { transition: borrowStatus.CANCELLED },
-        },
+        }),
       });
       return request.inventoryItemId;
     });
@@ -425,14 +395,8 @@ export async function extendBorrowRequest(formData: FormData) {
     }
 
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({ where: { id } });
-      if (!request) {
-        throw new FormError("This request no longer exists.");
-      }
-      if (
-        request.status !== borrowStatus.BORROWED &&
-        request.status !== borrowStatus.RETURN_REQUESTED
-      ) {
+      const request = await findRequest(tx, id);
+      if (!outLoanStatuses.includes(request.status)) {
         throw new FormError("Only checked out items can get a new return time.");
       }
       // return was requested but never happened, put it back on loan
@@ -471,22 +435,15 @@ export async function extendBorrowRequest(formData: FormData) {
         },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.UPDATED,
           summary: `${keepsOnLoan ? "Kept on loan, return" : "Return"} time changed to ${formatReportDateTime(newReturn)}.`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: id,
-          entityLabel: `Borrow request ${id.slice(0, 8).toUpperCase()}`,
-          entityType: "borrow-request",
           metadata: {
-            borrowRequestId: id,
             transition: keepsOnLoan ? "RETURN_REQUEST_WITHDRAWN" : "RETURN_TIME_CHANGED",
             previousReturn: request.expectedReturnDate.toISOString(),
             newReturn: newReturn.toISOString(),
           },
-        },
+        }),
       });
       return request.inventoryItemId;
     });
@@ -501,17 +458,8 @@ export async function markReminded(formData: FormData) {
     const id = requestId(formData);
 
     const itemId = await runTransaction(async (tx) => {
-      const request = await tx.borrowRequest.findUnique({
-        where: { id },
-        select: { id: true, inventoryItemId: true, status: true },
-      });
-      if (!request) {
-        throw new FormError("This request no longer exists.");
-      }
-      if (
-        request.status !== borrowStatus.BORROWED &&
-        request.status !== borrowStatus.RETURN_REQUESTED
-      ) {
+      const request = await findRequest(tx, id);
+      if (!outLoanStatuses.includes(request.status)) {
         throw new FormError("This item isn't out right now.");
       }
       await tx.borrowRequest.update({
@@ -519,17 +467,11 @@ export async function markReminded(formData: FormData) {
         data: { remindedAt: new Date() },
       });
       await tx.inventoryAudit.create({
-        data: {
-          itemId: request.inventoryItemId,
+        data: requestAudit(actor, request, {
           action: AuditAction.UPDATED,
           summary: "Borrower reminded.",
-          actorId: actor.id,
-          actorName: auditActorName(actor),
-          entityId: request.id,
-          entityLabel: `Borrow request ${request.id.slice(0, 8).toUpperCase()}`,
-          entityType: "borrow-request",
-          metadata: { borrowRequestId: request.id, activityKind: "borrow-reminder" },
-        },
+          metadata: { activityKind: "borrow-reminder" },
+        }),
       });
       return request.inventoryItemId;
     });

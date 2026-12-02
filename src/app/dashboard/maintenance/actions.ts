@@ -1,15 +1,10 @@
 "use server";
 
-import {
-  AuditAction,
-  ItemStatus,
-  MaintenancePriority,
-  MaintenanceStatus,
-  Prisma,
-} from "@prisma/client";
+import { AuditAction, ItemStatus, MaintenancePriority, MaintenanceStatus } from "@prisma/client";
 import { redirect } from "next/navigation";
 
 import { auditEventData } from "@/lib/audit-event";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import {
   enumValue,
@@ -21,7 +16,6 @@ import {
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { maintenanceStatusLabel } from "@/lib/labels";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
-import { prisma } from "@/prisma";
 
 function id(formData: FormData, key: string) {
   return requiredUuid(formData, key, "Invalid maintenance record.");
@@ -59,62 +53,59 @@ export async function createMaintenanceTicket(formData: FormData) {
     );
     const markDefective = formData.get("markDefective") === "on";
 
-    await prisma.$transaction(
-      async (tx) => {
-        const item = await tx.inventoryItem.findUnique({
+    await runTransaction(async (tx) => {
+      const item = await tx.inventoryItem.findUnique({
+        where: { id: itemId },
+        select: { id: true, assetTag: true, name: true, status: true },
+      });
+      if (!item || item.status === ItemStatus.RETIRED) {
+        throw new FormError("Pick an active item.");
+      }
+      const ticket = await tx.maintenanceTicket.create({
+        data: {
+          inventoryItemId: itemId,
+          title,
+          description,
+          priority,
+          reportedByName: actor.username,
+        },
+      });
+      const itemWasMarkedDefective = markDefective && item.status !== ItemStatus.DEFECTIVE;
+      if (itemWasMarkedDefective) {
+        await tx.inventoryItem.update({
           where: { id: itemId },
-          select: { id: true, assetTag: true, name: true, status: true },
+          data: { status: ItemStatus.DEFECTIVE },
         });
-        if (!item || item.status === ItemStatus.RETIRED) {
-          throw new FormError("Pick an active item.");
-        }
-        const ticket = await tx.maintenanceTicket.create({
-          data: {
-            inventoryItemId: itemId,
-            title,
-            description,
-            priority,
-            reportedByName: actor.username,
-          },
-        });
-        const itemWasMarkedDefective = markDefective && item.status !== ItemStatus.DEFECTIVE;
-        if (itemWasMarkedDefective) {
-          await tx.inventoryItem.update({
-            where: { id: itemId },
-            data: { status: ItemStatus.DEFECTIVE },
-          });
-          await tx.inventoryAudit.create({
-            data: auditEventData({
-              action: AuditAction.STATUS_CHANGED,
-              actor,
-              entity: {
-                id: itemId,
-                itemId,
-                label: item.assetTag ?? item.name,
-                type: "inventory-item",
-              },
-              metadata: {
-                source: "maintenance-request",
-                maintenanceTicketId: ticket.id,
-                previousStatus: item.status,
-                status: ItemStatus.DEFECTIVE,
-              },
-              summary: "Marked defective (maintenance).",
-            }),
-          });
-        }
         await tx.inventoryAudit.create({
           data: auditEventData({
-            action: "CREATED",
+            action: AuditAction.STATUS_CHANGED,
             actor,
-            entity: { id: ticket.id, itemId, label: title, type: "maintenance-ticket" },
-            metadata: { markDefective: itemWasMarkedDefective, priority, source: "maintenance" },
-            summary: `Issue reported: ${title}.`,
+            entity: {
+              id: itemId,
+              itemId,
+              label: item.assetTag ?? item.name,
+              type: "inventory-item",
+            },
+            metadata: {
+              source: "maintenance-request",
+              maintenanceTicketId: ticket.id,
+              previousStatus: item.status,
+              status: ItemStatus.DEFECTIVE,
+            },
+            summary: "Marked defective (maintenance).",
           }),
         });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      }
+      await tx.inventoryAudit.create({
+        data: auditEventData({
+          action: "CREATED",
+          actor,
+          entity: { id: ticket.id, itemId, label: title, type: "maintenance-ticket" },
+          metadata: { markDefective: itemWasMarkedDefective, priority, source: "maintenance" },
+          summary: `Issue reported: ${title}.`,
+        }),
+      });
+    });
 
     refreshInventoryViews(itemId);
     redirect("/dashboard/maintenance?created=1");
@@ -130,117 +121,112 @@ export async function updateMaintenanceTicket(formData: FormData) {
     const itemStatus = resolutionItemStatus(formData);
     const priority = requiredEnum(formData, "priority", Object.values(MaintenancePriority));
 
-    const ticket = await prisma.$transaction(
-      async (tx) => {
-        const existing = await tx.maintenanceTicket.findUnique({
-          where: { id: ticketId },
-          select: {
-            id: true,
-            inventoryItemId: true,
-            inventoryItem: { select: { assetTag: true, id: true, name: true, status: true } },
-            resolutionNotes: true,
-            resolvedAt: true,
-            status: true,
-            title: true,
-            priority: true,
-            updatedAt: true,
+    const ticket = await runTransaction(async (tx) => {
+      const existing = await tx.maintenanceTicket.findUnique({
+        where: { id: ticketId },
+        select: {
+          id: true,
+          inventoryItemId: true,
+          inventoryItem: { select: { assetTag: true, id: true, name: true, status: true } },
+          resolutionNotes: true,
+          resolvedAt: true,
+          status: true,
+          title: true,
+          priority: true,
+          updatedAt: true,
+        },
+      });
+      if (!existing) {
+        throw new FormError("This request no longer exists.");
+      }
+      // someone else saved since the form was opened
+      const submittedVersion = String(formData.get("updatedAt") ?? "");
+      if (submittedVersion && submittedVersion !== existing.updatedAt.toISOString()) {
+        throw new FormError("Someone else changed this repair. Refresh and try again.");
+      }
+      if (itemStatus && existing.inventoryItem.status === ItemStatus.RETIRED) {
+        throw new FormError("Restore this item first.");
+      }
+      if (itemStatus === ItemStatus.OK || itemStatus === ItemStatus.WORKING) {
+        const outstanding = await tx.borrowRequest.count({
+          where: {
+            inventoryItemId: existing.inventoryItemId,
+            status: { in: ["BORROWED", "RETURN_REQUESTED"] },
           },
         });
-        if (!existing) {
-          throw new FormError("This request no longer exists.");
+        if (outstanding) {
+          throw new FormError("Mark it returned first.");
         }
-        // someone else saved since the form was opened
-        const submittedVersion = String(formData.get("updatedAt") ?? "");
-        if (submittedVersion && submittedVersion !== existing.updatedAt.toISOString()) {
-          throw new FormError("Someone else changed this repair. Refresh and try again.");
-        }
-        if (itemStatus && existing.inventoryItem.status === ItemStatus.RETIRED) {
-          throw new FormError("Restore this item first.");
-        }
-        if (itemStatus === ItemStatus.OK || itemStatus === ItemStatus.WORKING) {
-          const outstanding = await tx.borrowRequest.count({
-            where: {
-              inventoryItemId: existing.inventoryItemId,
-              status: { in: ["BORROWED", "RETURN_REQUESTED"] },
-            },
-          });
-          if (outstanding) {
-            throw new FormError("Mark it returned first.");
-          }
-        }
+      }
 
-        // keep the first resolved date if it was already resolved
-        const resolvedAt =
-          status === MaintenanceStatus.RESOLVED
-            ? existing.status === MaintenanceStatus.RESOLVED
-              ? (existing.resolvedAt ?? new Date())
-              : new Date()
-            : null;
-        await tx.maintenanceTicket.update({
-          where: { id: ticketId },
-          data: { status, resolutionNotes, resolvedAt, priority },
+      // keep the first resolved date if it was already resolved
+      const resolvedAt =
+        status === MaintenanceStatus.RESOLVED
+          ? existing.status === MaintenanceStatus.RESOLVED
+            ? (existing.resolvedAt ?? new Date())
+            : new Date()
+          : null;
+      await tx.maintenanceTicket.update({
+        where: { id: ticketId },
+        data: { status, resolutionNotes, resolvedAt, priority },
+      });
+      const itemStatusChanged = Boolean(itemStatus && itemStatus !== existing.inventoryItem.status);
+      if (itemStatusChanged && itemStatus) {
+        await tx.inventoryItem.update({
+          where: { id: existing.inventoryItem.id },
+          data: { status: itemStatus },
         });
-        const itemStatusChanged = Boolean(
-          itemStatus && itemStatus !== existing.inventoryItem.status,
-        );
-        if (itemStatusChanged && itemStatus) {
-          await tx.inventoryItem.update({
-            where: { id: existing.inventoryItem.id },
-            data: { status: itemStatus },
-          });
-          await tx.inventoryAudit.create({
-            data: auditEventData({
-              action: AuditAction.STATUS_CHANGED,
-              actor,
-              entity: {
-                id: existing.inventoryItem.id,
-                itemId: existing.inventoryItem.id,
-                label: existing.inventoryItem.assetTag ?? existing.inventoryItem.name,
-                type: "inventory-item",
-              },
-              metadata: {
-                source: "maintenance-resolution",
-                maintenanceTicketId: existing.id,
-                previousStatus: existing.inventoryItem.status,
-                status: itemStatus,
-              },
-              summary: `Status changed from maintenance: ${existing.title}.`,
-            }),
-          });
-        }
         await tx.inventoryAudit.create({
           data: auditEventData({
-            action: "UPDATED",
+            action: AuditAction.STATUS_CHANGED,
             actor,
             entity: {
-              id: existing.id,
-              itemId: existing.inventoryItemId,
-              label: existing.title,
-              type: "maintenance-ticket",
+              id: existing.inventoryItem.id,
+              itemId: existing.inventoryItem.id,
+              label: existing.inventoryItem.assetTag ?? existing.inventoryItem.name,
+              type: "inventory-item",
             },
             metadata: {
-              changes: {
-                itemStatus: itemStatusChanged
-                  ? { from: existing.inventoryItem.status, to: itemStatus }
-                  : undefined,
-                resolutionNotesChanged: existing.resolutionNotes !== resolutionNotes,
-                priority:
-                  existing.priority === priority
-                    ? undefined
-                    : { from: existing.priority, to: priority },
-                status:
-                  existing.status === status ? undefined : { from: existing.status, to: status },
-              },
+              source: "maintenance-resolution",
               maintenanceTicketId: existing.id,
-              source: "maintenance",
+              previousStatus: existing.inventoryItem.status,
+              status: itemStatus,
             },
-            summary: `Issue updated: ${existing.title} (${maintenanceStatusLabel(status).toLowerCase()}).`,
+            summary: `Status changed from maintenance: ${existing.title}.`,
           }),
         });
-        return existing;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      }
+      await tx.inventoryAudit.create({
+        data: auditEventData({
+          action: "UPDATED",
+          actor,
+          entity: {
+            id: existing.id,
+            itemId: existing.inventoryItemId,
+            label: existing.title,
+            type: "maintenance-ticket",
+          },
+          metadata: {
+            changes: {
+              itemStatus: itemStatusChanged
+                ? { from: existing.inventoryItem.status, to: itemStatus }
+                : undefined,
+              resolutionNotesChanged: existing.resolutionNotes !== resolutionNotes,
+              priority:
+                existing.priority === priority
+                  ? undefined
+                  : { from: existing.priority, to: priority },
+              status:
+                existing.status === status ? undefined : { from: existing.status, to: status },
+            },
+            maintenanceTicketId: existing.id,
+            source: "maintenance",
+          },
+          summary: `Issue updated: ${existing.title} (${maintenanceStatusLabel(status).toLowerCase()}).`,
+        }),
+      });
+      return existing;
+    });
 
     refreshInventoryViews(ticket.inventoryItemId);
   });

@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import {
-  addSelectionChangeListener,
   clearInventorySelections,
-  isSelectionChangeForKey,
   itemSelector,
-  notifySelectionChange,
-  saveSelectedItemIds,
   selectedItemIds,
-  syncVisibleItemSelection,
+  setSelection,
   updateSelectedItem,
+  useSelectedItems,
 } from "./inventory-selection";
 
 export function ClearInventorySelection() {
@@ -30,54 +27,24 @@ export function BulkSelectionToggle({
   selectionKey: string;
   totalRecords: number;
 }) {
-  const [selectedCount, setSelectedCount] = useState(0);
+  const selectedCount = useSelectedItems(allItemIds, selectionKey).length;
 
   useEffect(() => {
-    const syncSelection = () => {
-      const eligibleIds = new Set(allItemIds);
-      const itemIds = selectedItemIds(selectionKey).filter((itemId) => eligibleIds.has(itemId));
-      if (itemIds.length !== selectedItemIds(selectionKey).length) {
-        saveSelectedItemIds(selectionKey, itemIds);
-      }
-      syncVisibleItemSelection(itemIds);
-      setSelectedCount(itemIds.length);
-    };
     const handleChange = (event: Event) => {
       if (event.target instanceof HTMLInputElement && event.target.matches(itemSelector)) {
         updateSelectedItem(selectionKey, event.target.value, event.target.checked);
       }
     };
-    const handleSelectionChange = (event: Event) => {
-      if (isSelectionChangeForKey(event, selectionKey)) {
-        syncSelection();
-      }
-    };
-
-    syncSelection();
     document.addEventListener("change", handleChange);
-    const removeSelectionChangeListener = addSelectionChangeListener(handleSelectionChange);
-    return () => {
-      document.removeEventListener("change", handleChange);
-      removeSelectionChangeListener();
-    };
-  }, [allItemIds, selectionKey]);
-
-  function setAllSelection(checked: boolean) {
-    const itemIds = checked ? allItemIds : [];
-    saveSelectedItemIds(selectionKey, itemIds);
-    syncVisibleItemSelection(itemIds);
-    notifySelectionChange(selectionKey);
-  }
+    return () => document.removeEventListener("change", handleChange);
+  }, [selectionKey]);
 
   // just the rows on this page, added to what is already picked
   function selectPage() {
     const pageIds = [...document.querySelectorAll<HTMLInputElement>(itemSelector)].map(
       (input) => input.value,
     );
-    const itemIds = [...new Set([...selectedItemIds(selectionKey), ...pageIds])];
-    saveSelectedItemIds(selectionKey, itemIds);
-    syncVisibleItemSelection(itemIds);
-    notifySelectionChange(selectionKey);
+    setSelection(selectionKey, [...selectedItemIds(selectionKey), ...pageIds]);
   }
 
   const allSelected = allItemIds.length > 0 && selectedCount === allItemIds.length;
@@ -102,7 +69,7 @@ export function BulkSelectionToggle({
         </button>
         <button
           type="button"
-          onClick={() => setAllSelection(true)}
+          onClick={() => setSelection(selectionKey, allItemIds)}
           disabled={!allItemIds.length || allSelected}
           className="secondary-button px-3 py-2"
           aria-label={`Select all ${allItemIds.length} matching inventory records`}
@@ -113,7 +80,7 @@ export function BulkSelectionToggle({
         </button>
         <button
           type="button"
-          onClick={() => setAllSelection(false)}
+          onClick={() => setSelection(selectionKey, [])}
           disabled={!selectedCount}
           className="secondary-button px-3 py-2"
           aria-label={`Clear all ${selectedCount} selected inventory records`}

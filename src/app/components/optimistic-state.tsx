@@ -102,11 +102,7 @@ export function OptimisticStatus({
                 : "pending"
         }`;
   return (
-    <span
-      className={`${tone} rounded-md px-2.5 py-1 text-xs font-semibold`}
-      data-optimistic={pending || undefined}
-      aria-live="polite"
-    >
+    <span className={tone} data-optimistic={pending || undefined} aria-live="polite">
       {label}
       {pending && <span className="optimistic-saving"> · Saving...</span>}
     </span>

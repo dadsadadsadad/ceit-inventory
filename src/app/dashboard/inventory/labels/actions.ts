@@ -2,7 +2,7 @@
 
 import { AuditAction } from "@prisma/client";
 
-import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { auditActor, auditEventData } from "@/lib/audit-event";
 import { isUuid } from "@/lib/ids";
 import { requireInventoryAccess } from "@/lib/inventory-auth";
 import { maxAllLabels } from "@/lib/label-sheet";
@@ -27,8 +27,7 @@ export async function recordInventoryLabelPrinted(itemId: string) {
       itemId: item.id,
       action: AuditAction.EXPORTED,
       summary: "Label printed.",
-      actorId: actor.id,
-      actorName: auditActorName(actor),
+      ...auditActor(actor),
       metadata: { activityKind: "qr-code-print", source: "qr-code" },
     },
   });

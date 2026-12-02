@@ -5,7 +5,8 @@ import { BorrowStatus } from "@prisma/client";
 import { prisma } from "@/prisma";
 
 import { monthBounds, type CalendarEntry } from "./calendar";
-import { inServiceWhere, outOfServiceStatuses } from "./inventory-attention";
+import { inServiceWhere } from "./inventory-attention";
+import { outLoanStatuses } from "./loan-due";
 import { loadPlansDueBetween } from "./maintenance-plan-queries";
 import { planScopeLabel } from "./maintenance-plans";
 import { manilaCalendarDate } from "./manila-date";
@@ -27,7 +28,7 @@ export async function loadCalendarMonth(month: string, now = new Date()): Promis
   const [returns, pickups, licenses, warranties, events, plans] = await Promise.all([
     prisma.borrowRequest.findMany({
       where: {
-        status: { in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED] },
+        status: { in: outLoanStatuses },
         expectedReturnDate: { gte: start, lt: end },
       },
       select: {
@@ -72,7 +73,7 @@ export async function loadCalendarMonth(month: string, now = new Date()): Promis
     prisma.inventoryItem.findMany({
       where: {
         warrantyEndsAt: { gte: startDay, lt: endDay },
-        status: { notIn: outOfServiceStatuses },
+        ...inServiceWhere,
       },
       select: { id: true, name: true, assetTag: true, warrantyEndsAt: true },
       orderBy: { warrantyEndsAt: "asc" },

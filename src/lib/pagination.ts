@@ -23,3 +23,8 @@ export function paginationEntries(totalPages: number, currentPage: number) {
     index > 0 && page - sortedPages[index - 1] > 1 ? [null, page] : [page],
   );
 }
+
+// shown after a count, left out when everything fits on one page
+export function pageOf(page: number, pages: number) {
+  return pages > 1 ? ` · Page ${page} of ${pages}` : "";
+}

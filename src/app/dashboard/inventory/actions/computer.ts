@@ -3,7 +3,7 @@
 import { AuditAction } from "@prisma/client";
 import { redirect } from "next/navigation";
 
-import { auditActorName } from "@/lib/audit-event";
+import { auditActor } from "@/lib/audit-event";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { canHaveComputerDetails } from "@/lib/inventory-pc";
@@ -45,8 +45,7 @@ export async function addComputerDetails(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: "PC details added.",
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { source: "manual" },
         },
       }),
@@ -77,8 +76,7 @@ export async function updateComputerDetails(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: "PC details updated.",
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { changes },
         },
       }),
@@ -102,6 +100,14 @@ async function assertNewSoftwareName(computerId: string, name: string, exceptId?
   if (existing) {
     throw new FormError(`This PC already has ${existing.name}. Edit that entry instead.`);
   }
+}
+
+async function requireSoftware(id: string, computerId: string) {
+  const software = await prisma.computerSoftware.findFirst({ where: { id, computerId } });
+  if (!software) {
+    throw new FormError("This software entry no longer exists.");
+  }
+  return software;
 }
 
 export async function addComputerSoftware(formData: FormData) {
@@ -128,8 +134,7 @@ export async function addComputerSoftware(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: `Software added: ${name}.`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { software: name },
         },
       }),
@@ -145,12 +150,8 @@ export async function updateComputerSoftware(formData: FormData) {
     const actor = await requireWriteAccess();
     const itemId = requiredId(formData, "itemId");
     const computerId = requiredId(formData, "computerId");
-    const id = requiredId(formData, "id");
     await requireComputerForItem(itemId, computerId);
-    const software = await prisma.computerSoftware.findFirst({ where: { id, computerId } });
-    if (!software) {
-      throw new FormError("This software entry no longer exists.");
-    }
+    const software = await requireSoftware(requiredId(formData, "id"), computerId);
     const data = {
       name: requiredText(formData, "name", 255),
       version: optionalText(formData, "version", 255),
@@ -166,8 +167,7 @@ export async function updateComputerSoftware(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: `Software updated: ${data.name}.`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { changes: updatedFields(software, data) },
         },
       }),
@@ -183,12 +183,8 @@ export async function removeComputerSoftware(formData: FormData) {
     const actor = await requireWriteAccess();
     const itemId = requiredId(formData, "itemId");
     const computerId = requiredId(formData, "computerId");
-    const id = requiredId(formData, "id");
     await requireComputerForItem(itemId, computerId);
-    const software = await prisma.computerSoftware.findFirst({ where: { id, computerId } });
-    if (!software) {
-      throw new FormError("This software entry no longer exists.");
-    }
+    const software = await requireSoftware(requiredId(formData, "id"), computerId);
 
     await prisma.$transaction([
       prisma.computerSoftware.delete({ where: { id: software.id } }),
@@ -197,8 +193,7 @@ export async function removeComputerSoftware(formData: FormData) {
           itemId,
           action: AuditAction.UPDATED,
           summary: `Software removed: ${software.name}.`,
-          actorId: actor.id,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { software: software.name },
         },
       }),

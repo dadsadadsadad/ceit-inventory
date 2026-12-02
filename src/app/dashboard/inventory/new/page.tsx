@@ -5,6 +5,7 @@ import { PageHeader } from "@/app/components/page-header";
 import { loadHardwareSuggestions } from "@/lib/computer-queries";
 import { loadCustomFields } from "@/lib/custom-field-queries";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
+import { loadCategories, loadRooms } from "@/lib/record-options";
 import { prisma } from "@/prisma";
 
 import { NewInventoryForm } from "./new-inventory-form";
@@ -15,16 +16,8 @@ export const metadata = { title: "Add item · CEIT Inventory" };
 export default async function NewInventoryItemPage() {
   await requireInventoryManagementPageAccess();
   const [categories, locations, pcCounts, customFields, hardwareSuggestions] = await Promise.all([
-    prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
-    prisma.location.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+    loadCategories(),
+    loadRooms(),
     prisma.inventoryItem.groupBy({
       by: ["locationId"],
       where: { isComputer: true },

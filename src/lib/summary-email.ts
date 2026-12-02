@@ -13,7 +13,7 @@ import { manilaWeekday, summaryDueOn, type SummaryTime } from "./notification-ki
 import { appLink, sendMail } from "./notifications";
 import { formatReportDateTime } from "./reports/format";
 import { lowStockWhere } from "./stock-queries";
-import { warrantyWhere } from "./warranty";
+import { warrantyEndingSoonWhere } from "./warranty";
 
 const listed = 15;
 const day = (date: Date) => formatManilaDate(date, { day: "numeric", month: "short" });
@@ -104,7 +104,7 @@ export async function sendSummaries(time: SummaryTime, now = new Date()) {
       orderBy: { quantity: "asc" },
     }),
     prisma.inventoryItem.findMany({
-      where: { AND: [warrantyWhere("ending", now), inServiceWhere] },
+      where: warrantyEndingSoonWhere(now),
       select: { name: true, warrantyEndsAt: true },
       orderBy: { warrantyEndsAt: "asc" },
     }),

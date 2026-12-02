@@ -1,7 +1,7 @@
 import { AuditAction } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
-import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { auditActor, auditEventData } from "@/lib/audit-event";
 import {
   auditCategory,
   auditChangedFields,
@@ -84,8 +84,8 @@ describe("audit trail filters", () => {
     });
 
     expect(
-      auditActorName({ id: "staff-id", username: "ceit.staff", email: "staff@example.edu" }),
-    ).toBe("ceit.staff | staff@example.edu");
+      auditActor({ id: "staff-id", username: "ceit.staff", email: "staff@example.edu" }),
+    ).toEqual({ actorId: "staff-id", actorName: "ceit.staff | staff@example.edu" });
     expect(accountEvent.entityLabel).toBe("ceit.staff | staff@example.edu");
     expect(
       auditCategory({

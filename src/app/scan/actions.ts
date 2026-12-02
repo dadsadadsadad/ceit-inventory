@@ -2,7 +2,7 @@
 
 import { AuditAction } from "@prisma/client";
 
-import { auditActorName } from "@/lib/audit-event";
+import { auditActor } from "@/lib/audit-event";
 import { runTransaction } from "@/lib/database-transaction";
 import { isUuid } from "@/lib/ids";
 import { getCurrentInventoryUser } from "@/lib/inventory-auth";
@@ -48,8 +48,7 @@ export async function recordInventoryScan(itemId: string) {
           itemId: item.id,
           action: AuditAction.SCANNED,
           summary: actor ? "Scanned by staff." : "Scanned.",
-          actorId: actor?.id ?? null,
-          actorName: auditActorName(actor),
+          ...auditActor(actor),
           metadata: { source: "qr", scanType: actor ? "staff" : "public" },
         },
       });

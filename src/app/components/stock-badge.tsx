@@ -21,7 +21,7 @@ export function StockBadge({
   }
   return (
     <span
-      className={`status-pill ${level === "out" ? "status-pill-critical" : "status-pill-pending"} rounded-md px-2 py-1 text-xs font-semibold`}
+      className={`status-pill ${level === "out" ? "status-pill-critical" : "status-pill-pending"}`}
     >
       {stockLevelLabel(level)}
       {showCount && level === "low" ? ` · ${item.quantity} left` : ""}
@@ -36,7 +36,7 @@ export function WarrantyBadge({ endsAt }: { endsAt: Date | null }) {
   }
   return (
     <span
-      className={`status-pill ${state === "expired" ? "status-pill-retired" : "status-pill-pending"} rounded-md px-2 py-1 text-xs font-semibold`}
+      className={`status-pill ${state === "expired" ? "status-pill-retired" : "status-pill-pending"}`}
     >
       {warrantyStateLabel(state)}
     </span>

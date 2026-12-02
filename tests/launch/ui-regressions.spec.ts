@@ -175,8 +175,8 @@ test("desktop sidebar stays with the viewport while the document scrolls", async
   await page.mouse.move(140, 300);
   await page.mouse.wheel(0, 1500);
   await expect
-    .poll(() => page.locator(".dashboard-sidebar").evaluate((node) => node.scrollTop))
-    .toBeGreaterThan(100);
+    .poll(() => page.locator(".dashboard-sidebar nav").evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(50);
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBe(pageScroll);
   await page.getByRole("button", { name: "Open appearance settings" }).click();
@@ -285,7 +285,7 @@ test("both themes use neutral surfaces and accents visibly update controls, link
           card: css(".glance-card").backgroundColor,
           button: css(".dashboard-header .primary-button").backgroundColor,
           link: css(".glance-card .accent-link").color,
-          selection: css(".nav-link-active").boxShadow,
+          selection: css(".nav-link-active svg").color,
         };
       });
     const defaults = await colors();

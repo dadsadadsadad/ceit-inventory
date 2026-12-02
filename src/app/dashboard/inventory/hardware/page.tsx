@@ -2,7 +2,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { EmptyState } from "@/app/components/empty-state";
-import { ClearFiltersButton, FilterForm } from "@/app/components/filter-form";
+import {
+  CheckField,
+  FilterChip,
+  FilterFooter,
+  RoomField,
+  SearchField,
+} from "@/app/components/filter-fields";
+import { FilterForm } from "@/app/components/filter-form";
 import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
 
@@ -17,14 +24,23 @@ import { loadBulkPcs, loadComputers, loadHardwareSuggestions } from "@/lib/compu
 import { isUuid } from "@/lib/ids";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusClass, inventoryStatusLabel } from "@/lib/inventory-status";
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
-import { firstParam, pageParam, textParam, type RawParam } from "@/lib/search-params";
-import { prisma } from "@/prisma";
+import { loadRooms } from "@/lib/record-options";
+import {
+  filledParams,
+  firstParam,
+  linkTo,
+  pageParam,
+  textParam,
+  type RawParam,
+} from "@/lib/search-params";
 
 import { InventoryRowNavigation } from "../inventory-row-navigation";
 import { InventoryTabs } from "../inventory-tabs";
 import { PcBulkForm } from "../pc-bulk-form";
 import { PcChips } from "../pc-chips";
+import { PcPageActions } from "../pc-page-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -67,70 +83,54 @@ export default async function HardwarePage({
   const includeRetired = firstParam(raw.retired) === "1";
   const onlyIncomplete = firstParam(raw.incomplete) === "1";
   const mode = firstParam(raw.view) === "pcs" ? "pcs" : "components";
-  const openBulk = firstParam(raw.update) === "1";
   const componentParam = firstParam(raw.component);
   const component = isHardwareComponent(componentParam) ? componentParam : "processor";
   const requestedPage = pageParam(raw.page);
 
-  const [locations, loaded] = await Promise.all([
-    prisma.location.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+  const [rooms, loaded] = await Promise.all([
+    loadRooms(),
     loadComputers({ q, location, includeRetired }),
   ]);
-  // bulk changes sit on the pc view for people who can edit
   const bulk =
-    canManage && mode === "pcs"
+    canManage && mode === "pcs" && firstParam(raw.update) === "1"
       ? { ...(await loadBulkPcs()), suggestions: await loadHardwareSuggestions() }
       : null;
   const allComputers = loaded.computers;
   const computers = onlyIncomplete ? allComputers.filter(isIncompleteProfile) : allComputers;
   const incompleteCount = allComputers.filter(isIncompleteProfile).length;
-  const rooms = new Set(computers.map((entry) => entry.pc.room)).size;
+  const roomCount = new Set(computers.map((entry) => entry.pc.room)).size;
   const groups = mode === "components" ? groupHardware(computers, component) : [];
 
   const totalPages = Math.max(1, Math.ceil(computers.length / pageSize));
   const currentPage = Math.min(requestedPage, totalPages);
   const pagePcs = computers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const filters = {
+    q,
+    location,
+    retired: includeRetired ? "1" : "",
+    incomplete: onlyIncomplete ? "1" : "",
+  };
+
   function hrefForPage(page: number) {
-    const query = new URLSearchParams();
-    for (const [key, value] of [
-      ["q", q],
-      ["location", location],
-      ["retired", includeRetired ? "1" : ""],
-      ["incomplete", onlyIncomplete ? "1" : ""],
-      ["view", mode === "pcs" ? "pcs" : ""],
-    ]) {
-      if (value) {
-        query.set(key, value);
-      }
-    }
-    if (page > 1) {
-      query.set("page", String(page));
-    }
-    const text = query.toString();
-    return text ? `/dashboard/inventory/hardware?${text}` : "/dashboard/inventory/hardware";
+    return linkTo(
+      "/dashboard/inventory/hardware",
+      filledParams({
+        ...filters,
+        view: mode === "pcs" ? "pcs" : "",
+        page: page > 1 ? String(page) : "",
+      }),
+    );
   }
 
-  const reportQuery = new URLSearchParams({ kind: "hardware" });
-  if (q) {
-    reportQuery.set("q", q);
-  }
-  if (location) {
-    reportQuery.set("location", location);
-  }
-  if (includeRetired) {
-    reportQuery.set("retired", "1");
-  }
-  if (onlyIncomplete) {
-    reportQuery.set("incomplete", "1");
-  }
-  if (mode === "components") {
-    reportQuery.set("component", component);
-  }
+  const reportLink = linkTo(
+    "/dashboard/reports",
+    filledParams({
+      kind: "hardware",
+      ...filters,
+      component: mode === "components" ? component : "",
+    }),
+  );
 
   return (
     <div className="page directory-page">
@@ -139,37 +139,26 @@ export default async function HardwarePage({
         <PageHeader
           title={mode === "pcs" ? "PCs" : "Hardware"}
           description={mode === "pcs" ? "Every PC and its hardware." : "Hardware across all PCs."}
-          actions={
-            <>
-              <Link
-                href={`/dashboard/inventory/labels?type=pc${location ? `&location=${location}` : ""}`}
-                className="secondary-button"
-              >
-                Print PC labels
-              </Link>
-              {canManage && mode === "components" ? (
-                <Link
-                  href="/dashboard/inventory/hardware?view=pcs&update=1#update-pcs"
-                  className="primary-button"
-                >
-                  Update many PCs
-                </Link>
-              ) : null}
-            </>
-          }
+          actions={<PcPageActions canManage={canManage} location={location} />}
         />
 
         <InventoryTabs current={mode === "pcs" ? "pcs" : "hardware"} />
 
         {bulk ? (
-          <details id="update-pcs" className="card form-section update-pcs" open={openBulk}>
-            <summary className="form-section-summary">
-              <span className="form-section-title">Update many PCs</span>
-              <span className="form-section-hint">
-                Add, update or remove software, or change hardware, on a room or picked PCs.
-              </span>
-            </summary>
-            <div className="form-section-body">
+          <section id="update-pcs" className="card scroll-mt-6 rounded-lg p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Update many PCs</h2>
+              <Link
+                href="/dashboard/inventory/hardware?view=pcs"
+                className="accent-link text-sm font-semibold"
+              >
+                Close form
+              </Link>
+            </div>
+            <p className="muted mt-1 text-sm">
+              Add, update or remove software, or change hardware, on a room or picked PCs.
+            </p>
+            <div className="mt-5">
               {bulk.rooms.length ? (
                 <PcBulkForm
                   rooms={bulk.rooms}
@@ -182,7 +171,7 @@ export default async function HardwarePage({
                 </p>
               )}
             </div>
-          </details>
+          </section>
         ) : null}
 
         <section className="directory-stats" aria-label="Hardware summary">
@@ -192,7 +181,7 @@ export default async function HardwarePage({
           </div>
           <div>
             <span className="muted text-sm">Rooms</span>
-            <strong>{rooms.toLocaleString()}</strong>
+            <strong>{roomCount.toLocaleString()}</strong>
           </div>
           <div>
             <span className="muted text-sm">Profiles missing details</span>
@@ -200,86 +189,38 @@ export default async function HardwarePage({
           </div>
         </section>
 
-        <FilterForm
-          label="Hardware filters"
-          className="card grid gap-3 rounded-lg p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-end"
-        >
-          <label className="sm:col-span-2 xl:col-span-1">
-            <span className="field-label">Search</span>
-            <input
-              type="search"
-              enterKeyHint="search"
-              aria-keyshortcuts="/"
-              name="q"
-              defaultValue={q}
-              maxLength={120}
-              className="field mt-2 w-full"
-              placeholder="Hardware, PC or room"
-            />
-          </label>
-          <label>
-            <span className="field-label">Room</span>
-            <select name="location" defaultValue={location} className="field mt-2 w-full">
-              <option value="">All rooms</option>
-              {locations.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {mode === "pcs" ? <input type="hidden" name="view" value="pcs" /> : null}
-          {mode === "components" ? (
-            <fieldset className="filter-chips sm:col-span-2" aria-label="Hardware part">
+        <FilterForm label="Hardware filters" className="filter-bar card rounded-lg">
+          <SearchField value={q} placeholder="Hardware, PC or room" />
+          <RoomField rooms={rooms} value={location} />
+          {mode === "pcs" ? (
+            <input type="hidden" name="view" value="pcs" />
+          ) : (
+            <fieldset className="filter-chips filter-wide" aria-label="Hardware part">
               <legend className="sr-only">Hardware part</legend>
               {hardwareComponents.map((entry) => (
-                <label key={entry.value} className="filter-chip">
-                  <input
-                    type="radio"
-                    name="component"
-                    value={entry.value}
-                    defaultChecked={component === entry.value}
-                  />
-                  <span>{entry.label}</span>
-                </label>
+                <FilterChip
+                  key={entry.value}
+                  type="radio"
+                  name="component"
+                  value={entry.value}
+                  label={entry.label}
+                  checked={component === entry.value}
+                />
               ))}
             </fieldset>
-          ) : null}
-
-          <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
-            <label className="filter-check flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="incomplete"
-                value="1"
-                defaultChecked={onlyIncomplete}
-                className="h-4 w-4"
-              />
-              Only PCs missing details
-            </label>
-            <label className="filter-check flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="retired"
-                value="1"
-                defaultChecked={includeRetired}
-                className="h-4 w-4"
-              />
-              Include retired and lost PCs
-            </label>
-            <div className="flex flex-wrap gap-3 sm:ml-auto">
-              <ClearFiltersButton className="secondary-button">
-                Clear all filters
-              </ClearFiltersButton>
-              <Link
-                href={`/dashboard/reports?${reportQuery.toString()}`}
-                className="secondary-button"
-              >
-                Open as report
-              </Link>
-            </div>
-          </div>
+          )}
+          <FilterFooter report={reportLink}>
+            <CheckField
+              name="incomplete"
+              label="Only PCs missing details"
+              checked={onlyIncomplete}
+            />
+            <CheckField
+              name="retired"
+              label="Include retired and lost PCs"
+              checked={includeRetired}
+            />
+          </FilterFooter>
         </FilterForm>
 
         {loaded.truncated ? (
@@ -336,7 +277,8 @@ export default async function HardwarePage({
           <section className="card overflow-hidden rounded-lg" aria-label="PCs and their hardware">
             <div className="divider border-b px-5 py-3">
               <p className="muted text-sm">
-                {plural(computers.length, "PC")} · Page {currentPage} of {totalPages}
+                {plural(computers.length, "PC")}
+                {pageOf(currentPage, totalPages)}
               </p>
             </div>
             <div className="record-table overflow-x-auto">
@@ -345,11 +287,7 @@ export default async function HardwarePage({
                   <tr className="table-heading divider border-b">
                     {["PC", "Status", "Processor", "Memory", "Storage", "Graphics", "System"].map(
                       (heading) => (
-                        <th
-                          key={heading}
-                          scope="col"
-                          className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.16em]"
-                        >
+                        <th key={heading} scope="col">
                           {heading}
                         </th>
                       ),

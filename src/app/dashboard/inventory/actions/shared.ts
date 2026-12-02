@@ -22,6 +22,7 @@ import {
   validatedChoices,
   type CustomFieldValues,
 } from "@/lib/custom-fields";
+import { isDatabaseError } from "@/lib/database-error";
 import { FormError } from "@/lib/form-action";
 import { enumValue, optionalText, requiredText, requiredUuid } from "@/lib/form-fields";
 import { isUuid } from "@/lib/ids";
@@ -140,7 +141,7 @@ export function assertAssetTag(assetTag: string | null, itemType: ItemType) {
 
 // unique constraint errors -> form errors
 export function inventoryWriteError(error: unknown) {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+  if (isDatabaseError(error, "P2002")) {
     return new FormError("That asset tag or serial number is already used.");
   }
   return error;
@@ -223,7 +224,7 @@ export async function readItemCustomFields(
 
 export { customFieldInputName };
 
-export type InlineCustomField = {
+type InlineCustomField = {
   answer: string;
   choices: string[];
   fieldType: CustomFieldType;

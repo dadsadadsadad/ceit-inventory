@@ -99,6 +99,18 @@ export function FilterForm({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // the clear button only shows when one of the fields is in the url
+  useEffect(() => {
+    const form = formRef.current;
+    const fields = Array.from(form?.elements ?? []).filter(
+      (element) => !(element instanceof HTMLInputElement && element.type === "hidden"),
+    );
+    form?.toggleAttribute(
+      "data-filtered",
+      fields.some((field) => parameters.has(field.getAttribute("name") ?? "")),
+    );
+  }, [parameters]);
+
   // on phones the chips scroll sideways, keep the picked one in view
   useEffect(() => {
     const rows = Array.from(formRef.current?.querySelectorAll<HTMLElement>(".filter-chips") ?? []);

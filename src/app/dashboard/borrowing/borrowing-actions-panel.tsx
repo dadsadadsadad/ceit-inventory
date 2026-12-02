@@ -4,7 +4,7 @@ import { SubmitButton } from "@/app/components/submit-button";
 import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed, manilaDateTimeInput } from "@/lib/borrow-schedule";
 import { borrowStatus } from "@/lib/borrow-status";
-import { reminderMessage } from "@/lib/loan-due";
+import { outLoanStatuses, reminderMessage } from "@/lib/loan-due";
 import { formatManilaDate, hourMs, manilaCalendarDate } from "@/lib/manila-date";
 import { formatReportDateTime } from "@/lib/reports/format";
 
@@ -25,6 +25,66 @@ function IdCheck({ id }: { id: string }) {
       <input id={id} type="checkbox" name="idChecked" className="h-4 w-4" required />
       <span>School ID checked</span>
     </label>
+  );
+}
+
+function NoteField({ label }: { label: string }) {
+  return (
+    <details className="note-field">
+      <summary className="accent-link text-sm font-semibold">Add a note</summary>
+      <input
+        name="staffNotes"
+        maxLength={2_000}
+        aria-label={label}
+        placeholder="Optional"
+        className="field w-full py-2"
+      />
+    </details>
+  );
+}
+
+function CloseRequest({
+  action,
+  label,
+  noteLabel,
+  pendingLabel,
+  request,
+  required,
+  status,
+  successMessage,
+}: {
+  action: typeof declineBorrowRequest;
+  label: string;
+  noteLabel: string;
+  pendingLabel: string;
+  request: BorrowingRecord;
+  required?: boolean;
+  status: "CANCELLED" | "DECLINED";
+  successMessage?: string;
+}) {
+  return (
+    <details className="section-disclosure">
+      <summary className="accent-link text-sm font-semibold">{label}</summary>
+      <FeedbackForm
+        action={action}
+        optimistic={{ entity: `borrow:${request.id}`, values: { status } }}
+        successMessage={successMessage}
+        className="request-action-form"
+      >
+        <input type="hidden" name="requestId" value={request.id} />
+        <input
+          required={required}
+          name="staffNotes"
+          maxLength={2_000}
+          aria-label={noteLabel}
+          placeholder={required ? "Reason" : "Reason (optional)"}
+          className="field min-w-0 flex-1 py-2"
+        />
+        <SubmitButton pendingLabel={pendingLabel} className="danger-button px-3 py-2">
+          {label}
+        </SubmitButton>
+      </FeedbackForm>
+    </details>
   );
 }
 
@@ -64,25 +124,16 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
             </FeedbackForm>
           </>
         )}
-        <FeedbackForm
+        <CloseRequest
           action={cancelReservation}
-          optimistic={{ entity: `borrow:${request.id}`, values: { status: "CANCELLED" } }}
+          label="Cancel reservation"
+          noteLabel="Cancellation reason"
+          pendingLabel="Cancelling..."
+          request={request}
+          required
+          status="CANCELLED"
           successMessage="Reservation cancelled."
-          className="request-action-form"
-        >
-          <input type="hidden" name="requestId" value={request.id} />
-          <input
-            required
-            name="staffNotes"
-            maxLength={2_000}
-            aria-label="Cancellation reason"
-            placeholder="Reason for cancellation"
-            className="field min-w-0 flex-1 py-2"
-          />
-          <SubmitButton pendingLabel="Cancelling..." className="secondary-button px-3 py-2">
-            Cancel reservation
-          </SubmitButton>
-        </FeedbackForm>
+        />
       </div>
     );
   }
@@ -101,16 +152,6 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
           className="request-action-form"
         >
           <input type="hidden" name="requestId" value={request.id} />
-          <label className="sr-only" htmlFor={`approve-note-${request.id}`}>
-            Approval note
-          </label>
-          <input
-            id={`approve-note-${request.id}`}
-            name="staffNotes"
-            maxLength={2_000}
-            className="field min-w-0 flex-1 py-2"
-            placeholder="Optional staff note"
-          />
           {request.isReservation ? null : <IdCheck id={`id-check-${request.id}`} />}
           <SubmitButton
             disabled={expired || lapsed}
@@ -125,35 +166,21 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
                   ? "Approve reservation"
                   : "Check out equipment"}
           </SubmitButton>
+          <NoteField label="Approval note" />
         </FeedbackForm>
-        <FeedbackForm
+        <CloseRequest
           action={declineBorrowRequest}
-          optimistic={{ entity: `borrow:${request.id}`, values: { status: "DECLINED" } }}
-          className="request-action-form"
-        >
-          <input type="hidden" name="requestId" value={request.id} />
-          <label className="sr-only" htmlFor={`decline-note-${request.id}`}>
-            Decline note
-          </label>
-          <input
-            id={`decline-note-${request.id}`}
-            name="staffNotes"
-            maxLength={2_000}
-            className="field min-w-0 flex-1 py-2"
-            placeholder="Reason or staff note"
-          />
-          <SubmitButton pendingLabel="Declining..." className="danger-button px-3 py-2">
-            Decline
-          </SubmitButton>
-        </FeedbackForm>
+          label="Decline request"
+          noteLabel="Decline note"
+          pendingLabel="Declining..."
+          request={request}
+          status="DECLINED"
+        />
       </div>
     );
   }
 
-  if (
-    request.status === borrowStatus.BORROWED ||
-    request.status === borrowStatus.RETURN_REQUESTED
-  ) {
+  if (outLoanStatuses.includes(request.status)) {
     const suggestedReturn = new Date(
       Math.max(request.expectedReturnDate.getTime(), now.getTime()) + 24 * hourMs,
     );
@@ -167,21 +194,12 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
           className="request-action-form"
         >
           <input type="hidden" name="requestId" value={request.id} />
-          <label className="sr-only" htmlFor={`return-note-${request.id}`}>
-            Return note
-          </label>
-          <input
-            id={`return-note-${request.id}`}
-            name="staffNotes"
-            maxLength={2_000}
-            className="field min-w-0 flex-1 py-2"
-            placeholder="Optional return note"
-          />
           <SubmitButton pendingLabel="Recording..." className="secondary-button px-3 py-2">
             {request.status === borrowStatus.RETURN_REQUESTED
               ? "Confirm returned"
               : "Mark returned"}
           </SubmitButton>
+          <NoteField label="Return note" />
         </FeedbackForm>
         {dueSoon && request.status === borrowStatus.BORROWED ? (
           <ReminderControls
@@ -242,5 +260,5 @@ export function BorrowingActions({ request }: { request: BorrowingRecord }) {
     );
   }
 
-  return <p className="muted text-sm">Nothing else to do.</p>;
+  return null;
 }

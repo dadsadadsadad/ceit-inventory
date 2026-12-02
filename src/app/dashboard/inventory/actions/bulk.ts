@@ -1,15 +1,17 @@
 "use server";
 
-import { AuditAction, BorrowStatus, ItemCondition, ItemStatus, Prisma } from "@prisma/client";
+import { AuditAction, ItemCondition, ItemStatus, Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 
-import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { auditActor, auditEventData } from "@/lib/audit-event";
+import { isDatabaseError } from "@/lib/database-error";
+import { runTransaction } from "@/lib/database-transaction";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum } from "@/lib/labels";
+import { outLoanStatuses } from "@/lib/loan-due";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
-import { prisma } from "@/prisma";
 
 import {
   activeBorrowRequestStatuses,
@@ -36,62 +38,59 @@ export async function bulkUpdateInventory(formData: FormData) {
       }
 
       try {
-        await prisma.$transaction(
-          async (tx) => {
-            const [items, borrowingHistoryCount, maintenanceHistoryCount] = await Promise.all([
-              tx.inventoryItem.findMany({
-                where: { id: { in: ids } },
-                select: { assetTag: true, id: true, name: true },
-              }),
-              tx.borrowRequest.count({ where: { inventoryItemId: { in: ids } } }),
-              tx.maintenanceTicket.count({ where: { inventoryItemId: { in: ids } } }),
-            ]);
-            if (items.length !== ids.length) {
-              throw new FormError("Some selected items no longer exist. Refresh and try again.");
-            }
-            if (borrowingHistoryCount || maintenanceHistoryCount) {
-              throw deleteBlockedError(borrowingHistoryCount, maintenanceHistoryCount, true);
-            }
-
-            await Promise.all(
-              items.map((item) =>
-                tx.inventoryAudit.updateMany({
-                  where: { itemId: item.id },
-                  data: {
-                    entityId: item.id,
-                    entityLabel: item.assetTag ?? item.name,
-                    entityType: "inventory-item",
-                  },
-                }),
-              ),
-            );
-            await tx.inventoryAudit.createMany({
-              data: items.map((item) =>
-                auditEventData({
-                  action: "DELETED",
-                  actor,
-                  entity: {
-                    id: item.id,
-                    itemId: item.id,
-                    label: item.assetTag ?? item.name,
-                    type: "inventory-item",
-                  },
-                  metadata: { activityKind: "record-delete", bulkAction: "delete" },
-                  summary: "Deleted (bulk).",
-                }),
-              ),
-            });
-            const deleted = await tx.inventoryItem.deleteMany({
+        await runTransaction(async (tx) => {
+          const [items, borrowingHistoryCount, maintenanceHistoryCount] = await Promise.all([
+            tx.inventoryItem.findMany({
               where: { id: { in: ids } },
-            });
-            if (deleted.count !== ids.length) {
-              throw new FormError("Some selected items changed. Refresh and try again.");
-            }
-          },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
+              select: { assetTag: true, id: true, name: true },
+            }),
+            tx.borrowRequest.count({ where: { inventoryItemId: { in: ids } } }),
+            tx.maintenanceTicket.count({ where: { inventoryItemId: { in: ids } } }),
+          ]);
+          if (items.length !== ids.length) {
+            throw new FormError("Some selected items no longer exist. Refresh and try again.");
+          }
+          if (borrowingHistoryCount || maintenanceHistoryCount) {
+            throw deleteBlockedError(borrowingHistoryCount, maintenanceHistoryCount, true);
+          }
+
+          await Promise.all(
+            items.map((item) =>
+              tx.inventoryAudit.updateMany({
+                where: { itemId: item.id },
+                data: {
+                  entityId: item.id,
+                  entityLabel: item.assetTag ?? item.name,
+                  entityType: "inventory-item",
+                },
+              }),
+            ),
+          );
+          await tx.inventoryAudit.createMany({
+            data: items.map((item) =>
+              auditEventData({
+                action: "DELETED",
+                actor,
+                entity: {
+                  id: item.id,
+                  itemId: item.id,
+                  label: item.assetTag ?? item.name,
+                  type: "inventory-item",
+                },
+                metadata: { activityKind: "record-delete", bulkAction: "delete" },
+                summary: "Deleted (bulk).",
+              }),
+            ),
+          });
+          const deleted = await tx.inventoryItem.deleteMany({
+            where: { id: { in: ids } },
+          });
+          if (deleted.count !== ids.length) {
+            throw new FormError("Some selected items changed. Refresh and try again.");
+          }
+        });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        if (isDatabaseError(error, "P2003")) {
           throw new FormError("Some selected items now have history. Retire them instead.");
         }
         throw error;
@@ -144,73 +143,67 @@ export async function bulkUpdateInventory(formData: FormData) {
       throw new FormError("Pick an action.");
     }
 
-    await prisma.$transaction(
-      async (tx) => {
-        const selectedCount = await tx.inventoryItem.count({ where: { id: { in: ids } } });
-        if (selectedCount !== ids.length) {
-          throw new FormError("Some selected items no longer exist. Refresh and try again.");
-        }
+    await runTransaction(async (tx) => {
+      const selectedCount = await tx.inventoryItem.count({ where: { id: { in: ids } } });
+      if (selectedCount !== ids.length) {
+        throw new FormError("Some selected items no longer exist. Refresh and try again.");
+      }
 
-        if (targetLocationId) {
-          const location = await tx.location.findFirst({
-            where: { id: targetLocationId, isActive: true },
-            select: { name: true },
-          });
-          if (!location) {
-            throw new FormError("Pick an active room.");
-          }
-          summary = `Moved to ${location.name} (bulk).`;
-        }
-
-        if (isRetirement) {
-          const activeBorrowingCount = await tx.borrowRequest.count({
-            where: { inventoryItemId: { in: ids }, status: { in: activeBorrowRequestStatuses } },
-          });
-          if (activeBorrowingCount) {
-            throw openBorrowingError(activeBorrowingCount, true);
-          }
-        }
-
-        if (data.status === ItemStatus.OK || data.status === ItemStatus.WORKING) {
-          const outstanding = await tx.borrowRequest.count({
-            where: {
-              inventoryItemId: { in: ids },
-              status: { in: [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED] },
-            },
-          });
-          if (outstanding) {
-            throw new FormError(
-              "Some selected items are still borrowed. Mark them returned first.",
-            );
-          }
-        }
-
-        await tx.inventoryItem.updateMany({ where: { id: { in: ids } }, data });
-        if (inspectedAt) {
-          // keep the pc profile's inspection date in sync
-          await tx.computer.updateMany({
-            where: { itemId: { in: ids } },
-            data: { lastCheckedAt: inspectedAt },
-          });
-        }
-        await tx.inventoryAudit.createMany({
-          data: ids.map((itemId) => ({
-            itemId,
-            action:
-              action === "location"
-                ? AuditAction.MOVED
-                : action === "status" || isRetirement
-                  ? AuditAction.STATUS_CHANGED
-                  : AuditAction.UPDATED,
-            summary,
-            actorId: actor.id,
-            actorName: auditActorName(actor),
-            metadata: { bulkAction: action, itemCount: ids.length },
-          })),
+      if (targetLocationId) {
+        const location = await tx.location.findFirst({
+          where: { id: targetLocationId, isActive: true },
+          select: { name: true },
         });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+        if (!location) {
+          throw new FormError("Pick an active room.");
+        }
+        summary = `Moved to ${location.name} (bulk).`;
+      }
+
+      if (isRetirement) {
+        const activeBorrowingCount = await tx.borrowRequest.count({
+          where: { inventoryItemId: { in: ids }, status: { in: activeBorrowRequestStatuses } },
+        });
+        if (activeBorrowingCount) {
+          throw openBorrowingError(activeBorrowingCount, true);
+        }
+      }
+
+      if (data.status === ItemStatus.OK || data.status === ItemStatus.WORKING) {
+        const outstanding = await tx.borrowRequest.count({
+          where: {
+            inventoryItemId: { in: ids },
+            status: { in: outLoanStatuses },
+          },
+        });
+        if (outstanding) {
+          throw new FormError("Some selected items are still borrowed. Mark them returned first.");
+        }
+      }
+
+      await tx.inventoryItem.updateMany({ where: { id: { in: ids } }, data });
+      if (inspectedAt) {
+        // keep the pc profile's inspection date in sync
+        await tx.computer.updateMany({
+          where: { itemId: { in: ids } },
+          data: { lastCheckedAt: inspectedAt },
+        });
+      }
+      await tx.inventoryAudit.createMany({
+        data: ids.map((itemId) => ({
+          itemId,
+          action:
+            action === "location"
+              ? AuditAction.MOVED
+              : action === "status" || isRetirement
+                ? AuditAction.STATUS_CHANGED
+                : AuditAction.UPDATED,
+          summary,
+          ...auditActor(actor),
+          metadata: { bulkAction: action, itemCount: ids.length },
+        })),
+      });
+    });
     refreshInventoryViews();
     redirect("/dashboard/inventory?bulk=updated");
   });

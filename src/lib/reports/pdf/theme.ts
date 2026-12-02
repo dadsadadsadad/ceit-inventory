@@ -16,7 +16,7 @@ export const pdfTheme = {
   hairline: hex("#ddd6c6"),
   ink: hex("#1e1a14"),
   muted: hex("#665e50"),
-  paper: hex("#f6f1e5"),
+  paper: hex("#f9f5ec"),
   rowTint: hex("#faf7ef"),
   white: hex("#ffffff"),
   chartTrack: hex("#efe9dc"),

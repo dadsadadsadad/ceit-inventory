@@ -12,7 +12,7 @@ export type CustomFieldDefinition = {
   sortOrder: number;
 };
 
-export type CustomFieldValue = string | number | boolean;
+type CustomFieldValue = string | number | boolean;
 export type CustomFieldValues = Record<string, CustomFieldValue>;
 
 export const customFieldLabels: Record<CustomFieldType, string> = {

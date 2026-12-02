@@ -43,7 +43,7 @@ export const summaryKinds = [
 ] as const;
 
 export type EventKind = (typeof eventKinds)[number]["id"];
-export type SummaryKind = (typeof summaryKinds)[number]["id"];
+type SummaryKind = (typeof summaryKinds)[number]["id"];
 export type NotificationKind = EventKind | SummaryKind;
 
 export const deliveryChoices = [
@@ -51,7 +51,7 @@ export const deliveryChoices = [
   { value: "summary", label: "In my summary" },
   { value: "off", label: "Off" },
 ] as const;
-export type Delivery = (typeof deliveryChoices)[number]["value"];
+type Delivery = (typeof deliveryChoices)[number]["value"];
 
 export const summaryFrequencies = [
   { value: "daily", label: "Every day" },
@@ -59,7 +59,7 @@ export const summaryFrequencies = [
   { value: "weekly", label: "Once a week" },
   { value: "off", label: "Don't send a summary" },
 ] as const;
-export type SummaryFrequency = (typeof summaryFrequencies)[number]["value"];
+type SummaryFrequency = (typeof summaryFrequencies)[number]["value"];
 
 // vercel cron runs each of these once a day, within the hour
 export const summaryTimes = [

@@ -32,7 +32,7 @@ export const auditViews = [
   "routine",
   "all",
 ] as const;
-export type AuditView = (typeof auditViews)[number];
+type AuditView = (typeof auditViews)[number];
 
 function isAuditView(value: string | null | undefined): value is AuditView {
   return auditViews.includes(value as AuditView);

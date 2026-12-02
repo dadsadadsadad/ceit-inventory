@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { EmptyState } from "@/app/components/empty-state";
+import { RoomField, SearchField, SelectField } from "@/app/components/filter-fields";
 import { FilterForm } from "@/app/components/filter-form";
 import { PageHeader } from "@/app/components/page-header";
 import { Pager } from "@/app/components/pager";
@@ -26,7 +27,8 @@ import { labelScanHint } from "@/lib/labels";
 import { defaultPcLabelSize, pcLabelSizeOf, pcLabelSizes } from "@/lib/pc-label";
 import { plural } from "@/lib/plural";
 import { qrWithLogo } from "@/lib/qr-image";
-import { firstParam, pageParam, textParam } from "@/lib/search-params";
+import { loadCategories, loadRooms } from "@/lib/record-options";
+import { filledParams, firstParam, linkTo, pageParam, textParam } from "@/lib/search-params";
 import { everyTermMatches, searchTerms } from "@/lib/search-terms";
 import { prisma } from "@/prisma";
 
@@ -50,6 +52,14 @@ type Search = {
 };
 
 const tilesPerPage = 24;
+
+// the default size stays out of the link
+function sizeOptions(sizes: Record<string, { name: string }>, defaultSize: string) {
+  return Object.entries(sizes).map(([key, size]) => ({
+    label: size.name,
+    value: key === defaultSize ? "" : key,
+  }));
+}
 
 export default async function LabelsPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireInventoryAccess();
@@ -96,16 +106,8 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
   ];
 
   const [locations, categories, totalMatching, requestHeaders, chosen] = await Promise.all([
-    prisma.location.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
-    prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+    loadRooms(),
+    loadCategories(),
     prisma.inventoryItem.count({ where }),
     headers(),
     allMode || selection.length
@@ -181,14 +183,10 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
       all: allMode ? "1" : undefined,
       ...changes,
     };
-    const parameters = new URLSearchParams();
-    for (const [key, value] of Object.entries(values)) {
-      if (value !== undefined && value !== "" && !(key === "page" && value === 1)) {
-        parameters.set(key, String(value));
-      }
-    }
-    const text = parameters.toString();
-    return text ? `/dashboard/inventory/labels?${text}` : "/dashboard/inventory/labels";
+    return linkTo(
+      "/dashboard/inventory/labels",
+      filledParams({ ...values, page: values.page === 1 ? undefined : values.page }),
+    );
   };
   const showAll = linkFor({ q: undefined, location: undefined, category: undefined });
   // switching type clears the picks since pc labels only take computers
@@ -250,80 +248,40 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
         ) : null}
 
         <section className="no-print card overflow-hidden rounded-lg" aria-label="Choose labels">
-          <FilterForm label="Label filters" className="label-picker p-5">
+          <FilterForm label="Label filters" className="filter-bar">
             {allMode ? <input type="hidden" name="all" value="1" /> : null}
             {!allMode && selection.length ? (
               <input type="hidden" name="ids" value={selection.join(",")} />
             ) : null}
             {pcMode ? <input type="hidden" name="type" value="pc" /> : null}
-            <label className="label-picker-search">
-              <span className="field-label">Search</span>
-              <input
-                type="search"
-                enterKeyHint="search"
-                aria-keyshortcuts="/"
-                name="q"
-                defaultValue={query}
-                maxLength={120}
-                className="field mt-2 w-full"
-                placeholder="Name, tag or serial"
-              />
-            </label>
-            <label>
-              <span className="field-label">Room</span>
-              <select name="location" defaultValue={location} className="field mt-2 w-full">
-                <option value="">All rooms</option>
-                {locations.map((room) => (
-                  <option key={room.id} value={room.id}>
-                    {room.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="field-label">Category</span>
-              <select name="category" defaultValue={category} className="field mt-2 w-full">
-                <option value="">All categories</option>
-                {categories.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SearchField value={query} placeholder="Name, tag or serial" />
+            <RoomField rooms={locations} value={location} />
+            <SelectField
+              blank="All categories"
+              label="Category"
+              name="category"
+              options={categories.map((entry) => ({ label: entry.name, value: entry.id }))}
+              value={category}
+            />
             {pcMode ? (
-              <label>
-                <span className="field-label">Label size</span>
-                <select
-                  name="size"
-                  defaultValue={pcSize === defaultPcLabelSize ? "" : pcSize}
-                  className="field mt-2 w-full"
-                >
-                  {Object.entries(pcLabelSizes).map(([key, value]) => (
-                    <option key={key} value={key === defaultPcLabelSize ? "" : key}>
-                      {value.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                long
+                label="Label size"
+                name="size"
+                options={sizeOptions(pcLabelSizes, defaultPcLabelSize)}
+                value={pcSize === defaultPcLabelSize ? "" : pcSize}
+              />
             ) : (
-              <label>
-                <span className="field-label">Label size</span>
-                <select
-                  name="layout"
-                  defaultValue={layout === defaultLabelLayout ? "" : layout}
-                  className="field mt-2 w-full"
-                >
-                  {Object.entries(labelLayouts).map(([key, value]) => (
-                    <option key={key} value={key === defaultLabelLayout ? "" : key}>
-                      {value.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                long
+                label="Label size"
+                name="layout"
+                options={sizeOptions(labelLayouts, defaultLabelLayout)}
+                value={layout === defaultLabelLayout ? "" : layout}
+              />
             )}
             {filtered ? (
-              <p className="label-picker-reset text-sm">
+              <p className="filter-wide text-sm">
                 <Link className="accent-link font-semibold" href={showAll}>
                   Show all items
                 </Link>

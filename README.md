@@ -70,7 +70,30 @@ Set `NEXT_PUBLIC_APP_URL` to the real public address before printing labels, sin
 5. Run `npm run db:create-admin -- <username> <email>` for the first account.
 6. Serve it over https (needed for cookies and the phone camera).
 
-Details in [docs/school-postgresql.md](docs/school-postgresql.md). Release steps and borrowing rules are in [docs/launch-checklist.md](docs/launch-checklist.md).
+Details in [docs/school-postgresql.md](docs/school-postgresql.md). Release steps and borrowing rules are in [docs/launch-checklist.md](docs/launch-checklist.md). Admins also have a guide on the site itself, under **Admin guide** in the sidebar.
+
+## Backups
+
+Supabase's free plan keeps no backups you can restore, so make your own at least once a week:
+
+```bash
+npm run db:backup
+```
+
+It saves every record and photo to `backups/` (ignored by Git). The files have borrower details in them, so keep them private. It reads `DIRECT_URL`, or `DATABASE_URL` if that isn't set.
+
+To restore, create an empty database, point `DIRECT_URL` at it, then:
+
+```bash
+npm run db:migrate:deploy
+npm run db:restore -- backups/<file>.jsonl
+```
+
+It refuses to run on a database that already has data, and either restores everything or nothing.
+
+## If the database is paused
+
+Free Supabase projects pause after about a week with little use, and the site can't sign anyone in until it's back. Resume the project in the Supabase dashboard (possible for 90 days after it pauses). If resuming fails, contact Supabase support, or restore your latest backup into a new project and change `DATABASE_URL` in Vercel. With `CRON_SECRET` set, the daily job uses the database twice a day, which usually keeps it from pausing.
 
 ## Accounts
 

@@ -3,7 +3,7 @@
 import { AuditAction } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-import { auditActorName } from "@/lib/audit-event";
+import { auditActor } from "@/lib/audit-event";
 import { FormError, formAction } from "@/lib/form-action";
 import { requireWriteAccess } from "@/lib/inventory-auth";
 import { refreshInventoryViews } from "@/lib/refresh-inventory";
@@ -43,15 +43,13 @@ export async function updateManyPcs(formData: FormData) {
     if (!computers.length) {
       throw new FormError("None of the selected items have PC details yet.");
     }
-    const actorName = auditActorName(actor);
     const audit = (summary: string, metadata: object, changed = computers) =>
       prisma.inventoryAudit.createMany({
         data: changed.map((pc) => ({
           itemId: pc.itemId,
           action: AuditAction.UPDATED,
           summary,
-          actorId: actor.id,
-          actorName,
+          ...auditActor(actor),
           metadata: { ...metadata, bulk: true },
         })),
       });

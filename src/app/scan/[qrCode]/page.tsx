@@ -19,6 +19,7 @@ import { issueFormToken } from "@/lib/form-token";
 import { getCurrentInventoryUser, canManageInventory } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum } from "@/lib/labels";
+import { outLoanStatuses } from "@/lib/loan-due";
 import { isInventoryQrCode } from "@/lib/qr-code";
 import { formatReportDateTime } from "@/lib/reports/format";
 import { firstParam, type RawParam } from "@/lib/search-params";
@@ -156,7 +157,7 @@ export default async function ScannedItemPage({
     prisma.borrowRequest.aggregate({
       where: {
         inventoryItemId: item.id,
-        status: { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] },
+        status: { in: outLoanStatuses },
         checkedOutItemStatus: null,
       },
       _sum: { requestedQuantity: true },
@@ -164,7 +165,7 @@ export default async function ScannedItemPage({
     prisma.borrowRequest.count({
       where: {
         inventoryItemId: item.id,
-        status: { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] },
+        status: { in: outLoanStatuses },
         checkedOutItemStatus: { not: null },
       },
     }),
@@ -178,7 +179,7 @@ export default async function ScannedItemPage({
                 status: { in: [borrowStatus.REQUESTED, borrowStatus.RESERVED] },
                 expectedReturnDate: { gt: now },
               },
-              { status: { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] } },
+              { status: { in: outLoanStatuses } },
             ],
           },
           select: {
@@ -212,7 +213,7 @@ export default async function ScannedItemPage({
   };
 
   return (
-    <main className="page scan-item-page">
+    <main className="page">
       <ScanAuditLogger itemId={item.id} />
       <div className="page-narrow space-y-6">
         <header>
@@ -287,8 +288,8 @@ export default async function ScannedItemPage({
         ) : null}
 
         <article className="card rounded-lg p-5 sm:p-7">
-          <dl className="grid gap-5 sm:grid-cols-2">
-            <div className="detail-wide-phone">
+          <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+            <div className="col-span-2 sm:col-span-1">
               <dt className="detail-label">Asset tag</dt>
               <dd className="mt-1 font-mono text-sm font-semibold">
                 {item.assetTag ?? "Not assigned"}
@@ -324,7 +325,7 @@ export default async function ScannedItemPage({
                   booking.status === borrowStatus.RETURN_REQUESTED;
                 const late = inUse && booking.expectedReturnDate <= now;
                 return (
-                  <li key={index} className="divider border-l pl-3">
+                  <li key={index}>
                     <p className="font-semibold">{inUse ? "In use" : "Booked"}</p>
                     <p className="muted mt-0.5">
                       {late

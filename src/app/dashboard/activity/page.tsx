@@ -9,8 +9,9 @@ import {
   type AuditTrailFilters,
 } from "@/lib/audit-trail";
 import { requireInventoryManagementPageAccess } from "@/lib/inventory-auth";
+import { pageOf } from "@/lib/pagination";
 import { plural } from "@/lib/plural";
-import { firstParam, pageParam, type RawParam } from "@/lib/search-params";
+import { linkTo, pageParam, searchParameters, type RawParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
 import { AuditEventList, type ActivityEvent } from "./audit-event-list";
@@ -23,20 +24,8 @@ type SearchParams = Record<string, RawParam>;
 
 const pageSize = 40;
 
-function searchParameters(search: SearchParams) {
-  const parameters = new URLSearchParams();
-  for (const [key, value] of Object.entries(search)) {
-    const selected = firstParam(value);
-    if (selected) {
-      parameters.set(key, selected);
-    }
-  }
-  return parameters;
-}
-
 function pageLink(filters: AuditTrailFilters, page: number) {
-  const query = auditTrailSearchParams(filters, page).toString();
-  return query ? `/dashboard/activity?${query}` : "/dashboard/activity";
+  return linkTo("/dashboard/activity", auditTrailSearchParams(filters, page));
 }
 
 export default async function AuditTrailPage({
@@ -131,7 +120,7 @@ export default async function AuditTrailPage({
             <div className="divider flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
               <p className="muted text-sm">
                 {plural(totalRecords, "event")}
-                {totalPages > 1 ? ` · Page ${currentPage} of ${totalPages}` : ""}
+                {pageOf(currentPage, totalPages)}
               </p>
             </div>
             <AuditEventList events={activity} />

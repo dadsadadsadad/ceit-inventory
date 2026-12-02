@@ -11,11 +11,11 @@ import { groupSoftware, sortSoftwareGroups } from "@/lib/computer-directory";
 import { loadSoftware } from "@/lib/computer-queries";
 import { inventoryAttentionWhere } from "@/lib/inventory-attention";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
-import { dueTodayWhere } from "@/lib/loan-due";
+import { dueTodayWhere, outLoanStatuses } from "@/lib/loan-due";
 import { plural } from "@/lib/plural";
 import { lowStockLevelFor } from "@/lib/stock-level";
 import { lowStockWhere } from "@/lib/stock-queries";
-import { warrantyWhere } from "@/lib/warranty";
+import { warrantyEndingSoonWhere } from "@/lib/warranty";
 import { prisma } from "@/prisma";
 
 import { countChart, statusChart } from "../charts";
@@ -29,7 +29,6 @@ import {
 import type { ReportModel, ReportTable } from "../model";
 import type { BuilderContext } from "./shared";
 
-const outStatuses = [BorrowStatus.BORROWED, BorrowStatus.RETURN_REQUESTED];
 function counts(heading: string, label: string, entries: [string, number][]): ReportTable {
   return {
     heading,
@@ -50,7 +49,7 @@ function firstOf(heading: string, shown: number, total: number) {
 // ignores filters
 export async function buildOverviewReport(context: BuilderContext): Promise<ReportModel> {
   const { now } = context;
-  const out = { status: { in: outStatuses } };
+  const out = { status: { in: outLoanStatuses } };
   const [
     summary,
     statusCounts,
@@ -128,9 +127,9 @@ export async function buildOverviewReport(context: BuilderContext): Promise<Repo
       include: { category: true, location: true },
       orderBy: [{ quantity: "asc" }, { name: "asc" }],
     }),
-    prisma.inventoryItem.count({ where: warrantyWhere("ending", now) }),
+    prisma.inventoryItem.count({ where: warrantyEndingSoonWhere(now) }),
     prisma.inventoryItem.findMany({
-      where: warrantyWhere("ending", now),
+      where: warrantyEndingSoonWhere(now),
       include: { category: true, location: true },
       orderBy: { warrantyEndsAt: "asc" },
     }),

@@ -6,7 +6,7 @@ export const labelLayouts = {
   poster: { name: "Extra large 9 cm · 2 per sheet", perPage: 2 },
 } as const;
 
-export type LabelLayout = keyof typeof labelLayouts;
+type LabelLayout = keyof typeof labelLayouts;
 
 export const defaultLabelLayout: LabelLayout = "compact";
 

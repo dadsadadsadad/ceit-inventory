@@ -35,7 +35,7 @@ export function ItemHistory({
             {item.borrowRequests.length ? (
               <ul className="mt-3 space-y-3">
                 {item.borrowRequests.map((request) => (
-                  <li key={request.id} className="divider border-l pl-3 text-sm">
+                  <li key={request.id} className="text-sm">
                     <p className="font-medium">
                       {request.isReservation ? "Reservation" : "Borrowing"} · {request.borrowerName}
                     </p>
@@ -100,11 +100,7 @@ export function ItemHistory({
                         {plan.title}
                       </Link>
                       <span className="muted text-xs">{intervalLabel(plan.intervalDays)}</span>
-                      <span
-                        className={`${planDueClass(due.state)} rounded-md px-2 py-0.5 text-xs font-semibold`}
-                      >
-                        {due.label}
-                      </span>
+                      <span className={planDueClass(due.state)}>{due.label}</span>
                     </li>
                   );
                 })}
@@ -115,7 +111,7 @@ export function ItemHistory({
           </section>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Recent activity</h2>
+          <h2 className="font-semibold">Recent activity</h2>
           <Link
             href={`/dashboard/activity?q=${encodeURIComponent(item.assetTag ?? item.name)}`}
             className="accent-link text-xs"
@@ -124,9 +120,9 @@ export function ItemHistory({
           </Link>
         </div>
         {item.auditEvents.length ? (
-          <ol className="mt-4 space-y-3">
+          <ol className="mt-3 space-y-3">
             {item.auditEvents.map((event) => (
-              <li key={event.id} className="divider border-l pl-4 text-sm">
+              <li key={event.id} className="text-sm">
                 <p className="font-semibold">{event.summary}</p>
                 <p className="muted mt-1 text-xs">
                   {personName(event.actorName) ?? "System"} ·{" "}

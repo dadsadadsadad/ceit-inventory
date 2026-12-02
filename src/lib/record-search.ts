@@ -9,9 +9,9 @@ import {
 } from "./inventory-attention";
 import { everyTermMatches, searchTerms } from "./search-terms";
 import { lowStockWhere, outOfStockWhere } from "./stock-queries";
-import { isWarrantyFilter, warrantyWhere } from "./warranty";
+import { isWarrantyFilter, warrantyEndingSoonWhere, warrantyWhere } from "./warranty";
 
-export type InventorySearch = {
+type InventorySearch = {
   age?: string;
   attention?: string;
   available?: string;
@@ -76,7 +76,9 @@ export function inventoryWhere(search: InventorySearch) {
     requirements.push(outOfStockWhere());
   }
   if (isWarrantyFilter(search.warranty)) {
-    requirements.push(warrantyWhere(search.warranty));
+    requirements.push(
+      search.warranty === "ending" ? warrantyEndingSoonWhere() : warrantyWhere(search.warranty),
+    );
   }
   if (requirements.length) {
     where.AND = requirements;

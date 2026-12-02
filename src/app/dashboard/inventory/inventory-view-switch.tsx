@@ -32,7 +32,7 @@ export function InventoryViewSwitch({
           }}
         >
           <Icon size={16} aria-hidden="true" />
-          <span>{label}</span>
+          <span className="max-[480px]:sr-only">{label}</span>
         </Link>
       ))}
     </nav>

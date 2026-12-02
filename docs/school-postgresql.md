@@ -32,6 +32,6 @@ Run this daily with cron or Task Scheduler:
 npm run db:purge-borrower-data
 ```
 
-Back up daily with `pg_dump`, keep the backups encrypted somewhere else, and test a restore at least once a term.
+Back up daily with `npm run db:backup` (with `DIRECT_URL` set to the migrator role) or `pg_dump`, keep the backups encrypted somewhere else, and test a restore at least once a term.
 
 To update: back up, run `npm run verify`, run `npm run db:migrate:deploy` with the migrator role, then restart the app with only `SCHOOL_DATABASE_URL` set.

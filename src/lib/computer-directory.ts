@@ -19,6 +19,15 @@ export const licenseFilters = [
 ] as const;
 export type LicenseFilter = (typeof licenseFilters)[number];
 
+export const licenseFilterLabels: Record<LicenseFilter, string> = {
+  expired: "Expired",
+  expiring: `Ending within ${licenseWarningDays} days`,
+  dated: "Has a license date",
+  none: "No license date",
+  licensed: "Marked licensed",
+  unlicensed: "Marked free or not licensed",
+};
+
 export function isLicenseFilter(value: string | null | undefined): value is LicenseFilter {
   return licenseFilters.includes(value as LicenseFilter);
 }
@@ -182,7 +191,7 @@ export function componentValue(computer: DirectoryComputer, component: HardwareC
   }
 }
 
-export type HardwareGroup = {
+type HardwareGroup = {
   count: number;
   pcs: DirectoryPc[];
   recorded: boolean;

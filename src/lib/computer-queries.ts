@@ -18,7 +18,7 @@ import { everyTermMatches, searchTerms } from "./search-terms";
 
 const directoryRowLimit = 20_000;
 
-export type DirectoryFilters = {
+type DirectoryFilters = {
   includeRetired?: boolean;
   license?: LicenseFilter;
   location?: string;

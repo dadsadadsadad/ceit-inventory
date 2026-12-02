@@ -1,10 +1,11 @@
 import type { Prisma } from "@prisma/client";
 
+import { inServiceWhere } from "./inventory-attention";
 import { dayMs, manilaCalendarDate } from "./manila-date";
 
 export const warrantyWarningDays = 60;
 
-export type WarrantyState = "expired" | "ending" | "active" | "none";
+type WarrantyState = "expired" | "ending" | "active" | "none";
 
 // end dates are stored as utc midnight, compare with today in manila so the last day still counts
 function today(now: Date) {
@@ -54,6 +55,11 @@ export function warrantyWhere(
     case "none":
       return { warrantyEndsAt: null };
   }
+}
+
+// what reminders and the inventory filter show, retired and lost items are left out
+export function warrantyEndingSoonWhere(now = new Date()): Prisma.InventoryItemWhereInput {
+  return { AND: [warrantyWhere("ending", now), inServiceWhere] };
 }
 
 export function warrantyEndingWithinWhere(

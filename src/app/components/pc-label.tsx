@@ -5,7 +5,7 @@ import { pcHardwareRows, pcLabelLayout, type PcLabelSize } from "@/lib/pc-label"
 
 type Software = { name: string; version: string | null };
 
-export type PcLabelData = Parameters<typeof pcHardwareRows>[0] & {
+type PcLabelData = Parameters<typeof pcHardwareRows>[0] & {
   createdAt: Date;
   id: string;
   image: string;

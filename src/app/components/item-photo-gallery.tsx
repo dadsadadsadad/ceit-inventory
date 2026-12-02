@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export type ItemPhoto = { fileName: string; id: string };
+type ItemPhoto = { fileName: string; id: string };
 
 type ItemPhotoGalleryProps = {
   itemId: string;

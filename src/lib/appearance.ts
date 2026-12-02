@@ -2,11 +2,11 @@ export type Theme = "dark" | "light";
 
 export type Accent = string | null;
 
-export type HsvColor = { hue: number; saturation: number; value: number };
+type HsvColor = { hue: number; saturation: number; value: number };
 
-export type RgbColor = { blue: number; green: number; red: number };
+type RgbColor = { blue: number; green: number; red: number };
 
-export type AppearanceTokens = {
+type AppearanceTokens = {
   accent: string;
   accentHover: string;
   accentOnStrong: string;
@@ -244,7 +244,7 @@ export const toneChoices = {
 export type Tone = (typeof toneChoices)[Theme][number];
 
 export const toneLabels: Record<Tone, { label: string; swatch: readonly [string, string] }> = {
-  paper: { label: "Paper", swatch: ["#f2ede1", "#fbf8f1"] },
+  paper: { label: "Paper", swatch: ["#f4efe6", "#fffdf9"] },
   bright: { label: "Bright", swatch: ["#f7f6f3", "#ffffff"] },
   cool: { label: "Cool", swatch: ["#eceff2", "#f8fafb"] },
   ink: { label: "Ink", swatch: ["#131110", "#1c1916"] },

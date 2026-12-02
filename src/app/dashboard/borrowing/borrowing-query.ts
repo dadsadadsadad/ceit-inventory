@@ -3,10 +3,10 @@ import type { BorrowStatus, Prisma } from "@prisma/client";
 import { borrowPolicyFromEnvironment } from "@/lib/borrow-policy";
 import { isHoldLapsed } from "@/lib/borrow-schedule";
 import { borrowStatus, borrowStatuses } from "@/lib/borrow-status";
-import { dueTodayWhere } from "@/lib/loan-due";
+import { dueTodayWhere, outLoanStatuses } from "@/lib/loan-due";
 import { borrowSearchWhere } from "@/lib/record-search";
 import { lenientDateRange, reportDateFilter } from "@/lib/report-export-filters";
-import { firstParam, textParam, type RawParam } from "@/lib/search-params";
+import { filledParams, firstParam, linkTo, textParam, type RawParam } from "@/lib/search-params";
 import { searchTerms } from "@/lib/search-terms";
 
 export const pageSize = 25;
@@ -29,7 +29,7 @@ export type BorrowingRecord = Prisma.BorrowRequestGetPayload<{
 
 export const statuses = borrowStatuses;
 
-export function isBorrowStatus(value?: string | string[]): value is BorrowStatus {
+function isBorrowStatus(value?: string | string[]): value is BorrowStatus {
   const candidate = firstParam(value);
   return Boolean(candidate && statuses.includes(candidate as BorrowStatus));
 }
@@ -37,21 +37,21 @@ export function isBorrowStatus(value?: string | string[]): value is BorrowStatus
 // overdue isn't a status, it's borrowed + past the return time
 export const overdueFilter = "OVERDUE";
 
-export function isOverdueFilter(value?: string | string[]) {
+function isOverdueFilter(value?: string | string[]) {
   return firstParam(value) === overdueFilter;
 }
 
 // due later today
 export const dueTodayFilter = "DUE_TODAY";
 
-export function isDueTodayFilter(value?: string | string[]) {
+function isDueTodayFilter(value?: string | string[]) {
   return firstParam(value) === dueTodayFilter;
 }
 
 // out right now, return requested or not
 export const onLoanFilter = "ON_LOAN";
 
-export function isOnLoanFilter(value?: string | string[]) {
+function isOnLoanFilter(value?: string | string[]) {
   return firstParam(value) === onLoanFilter;
 }
 
@@ -71,11 +71,7 @@ export function lapsedLabel(request: BorrowingRecord, now = new Date()) {
 }
 
 export function isOverdue(request: BorrowingRecord, now = new Date()) {
-  return (
-    (request.status === borrowStatus.BORROWED ||
-      request.status === borrowStatus.RETURN_REQUESTED) &&
-    request.expectedReturnDate < now
-  );
+  return outLoanStatuses.includes(request.status) && request.expectedReturnDate < now;
 }
 
 export function borrowRequestWhere(search: SearchParams): Prisma.BorrowRequestWhereInput {
@@ -84,12 +80,12 @@ export function borrowRequestWhere(search: SearchParams): Prisma.BorrowRequestWh
   if (isBorrowStatus(search.status)) {
     where.status = firstParam(search.status) as BorrowStatus;
   } else if (isOverdueFilter(search.status)) {
-    where.status = { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] };
+    where.status = { in: outLoanStatuses };
     where.expectedReturnDate = { lt: new Date() };
   } else if (isDueTodayFilter(search.status)) {
     Object.assign(where, dueTodayWhere());
   } else if (isOnLoanFilter(search.status)) {
-    where.status = { in: [borrowStatus.BORROWED, borrowStatus.RETURN_REQUESTED] };
+    where.status = { in: outLoanStatuses };
   }
   const terms = searchTerms(query);
   if (terms.length) {
@@ -109,64 +105,48 @@ export function borrowRequestWhere(search: SearchParams): Prisma.BorrowRequestWh
 }
 
 export function pageLink(search: SearchParams, page: number) {
-  const parameters = new URLSearchParams();
-  const query = textParam(search.q);
   const status = firstParam(search.status);
-  if (query) {
-    parameters.set("q", query);
-  }
-  if (
-    status &&
-    (isBorrowStatus(status) ||
-      status === overdueFilter ||
-      status === dueTodayFilter ||
-      status === onLoanFilter)
-  ) {
-    parameters.set("status", status);
-  }
-  for (const key of ["from", "to"] as const) {
-    const value = textParam(search[key]);
-    if (value) {
-      parameters.set(key, value);
-    }
-  }
   const type = firstParam(search.type);
-  if (type === "reservation" || type === "now") {
-    parameters.set("type", type);
-  }
-  if (page > 1) {
-    parameters.set("page", String(page));
-  }
-  const queryString = parameters.toString();
-  return queryString ? `/dashboard/borrowing?${queryString}` : "/dashboard/borrowing";
+  return linkTo(
+    "/dashboard/borrowing",
+    filledParams({
+      q: textParam(search.q),
+      status:
+        isBorrowStatus(status) ||
+        isOverdueFilter(status) ||
+        isDueTodayFilter(status) ||
+        isOnLoanFilter(status)
+          ? status
+          : "",
+      from: textParam(search.from),
+      to: textParam(search.to),
+      type: type === "reservation" || type === "now" ? type : "",
+      page: page > 1 ? String(page) : "",
+    }),
+  );
 }
 
 export function reportHref(search: SearchParams) {
-  const parameters = new URLSearchParams({ kind: "borrowing" });
   const status = firstParam(search.status);
-  const state =
-    status === overdueFilter
-      ? "overdue"
-      : status === dueTodayFilter
-        ? "due-today"
-        : status === onLoanFilter
-          ? "currently-borrowed"
-          : isBorrowStatus(status)
-            ? reportStates[status]
-            : "";
-  if (state) {
-    parameters.set("borrowingState", state);
-  }
-  for (const key of ["q", "from", "to"] as const) {
-    const value = textParam(search[key]);
-    if (value) {
-      parameters.set(key, value);
-    }
-  }
-  return `/dashboard/reports?${parameters.toString()}&generate=1`;
+  return linkTo(
+    "/dashboard/reports",
+    filledParams({
+      kind: "borrowing",
+      borrowingState: status
+        ? (reportStates as Record<string, string | undefined>)[status]
+        : undefined,
+      q: textParam(search.q),
+      from: textParam(search.from),
+      to: textParam(search.to),
+      generate: "1",
+    }),
+  );
 }
 
-const reportStates: Record<BorrowStatus, string> = {
+const reportStates = {
+  [overdueFilter]: "overdue",
+  [dueTodayFilter]: "due-today",
+  [onLoanFilter]: "currently-borrowed",
   REQUESTED: "requested",
   RESERVED: "reserved",
   BORROWED: "currently-borrowed",
@@ -174,4 +154,4 @@ const reportStates: Record<BorrowStatus, string> = {
   RETURNED: "returned",
   DECLINED: "declined",
   CANCELLED: "cancelled",
-};
+} satisfies Record<BorrowStatus, string> & Record<string, string>;

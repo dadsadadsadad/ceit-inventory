@@ -164,11 +164,11 @@ export async function buildInventoryReport(context: BuilderContext): Promise<Rep
         note: pcs ? `${pcs.toLocaleString()} of these are PCs.` : undefined,
         columns: [
           { label: "Asset tag", width: 1.25, primary: true },
-          { label: "Item", width: 1.9, primary: true },
+          { label: "Item", width: 1.75, primary: true },
           { label: "Type", width: 0.9 },
           { label: "Status", width: 1 },
-          { label: "Price and warranty", width: 1.2 },
-          { label: "Last checked", width: 1.15 },
+          { label: "Price and warranty", width: 1.3 },
+          { label: "Last checked", width: 1.2 },
         ],
         tones: items.map((item) => statusTones[item.status]),
         rows: items.map((item) => [

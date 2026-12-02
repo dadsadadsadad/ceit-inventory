@@ -8,10 +8,11 @@ import * as yauzl from "yauzl";
 
 import { isInventoryAssetTag, nextInventoryAssetTag } from "@/lib/asset-tag";
 import { suggestTagCode } from "@/lib/asset-tag-code";
-import { auditActorName, auditEventData } from "@/lib/audit-event";
+import { auditActor, auditEventData } from "@/lib/audit-event";
 import { stripControlCharacters } from "@/lib/clean-text";
 import { loadCustomFields } from "@/lib/custom-field-queries";
 import { customFieldsFor, type CustomFieldDefinition } from "@/lib/custom-fields";
+import { isDatabaseError } from "@/lib/database-error";
 import {
   fieldLabels,
   matchHeaders,
@@ -240,7 +241,7 @@ function messageForImportError(error: unknown) {
   if (error instanceof Error && /asset-tag/i.test(error.message)) {
     return error.message;
   }
-  if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+  if (isDatabaseError(error, "P2002")) {
     return "the tag or serial number is already used.";
   }
   return "couldn't be imported. Check the row.";
@@ -586,8 +587,7 @@ async function saveImportedRow(
           create: {
             action: AuditAction.CREATED,
             summary: "Imported.",
-            actorId: source.actor.id,
-            actorName: auditActorName(source.actor),
+            ...auditActor(source.actor),
             metadata: {
               source: "import",
               sheet: source.sheetName,

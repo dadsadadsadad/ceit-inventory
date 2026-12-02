@@ -24,7 +24,7 @@ export function intervalLabel(days: number) {
   );
 }
 
-export type PlanDue = {
+type PlanDue = {
   // overdue and today count as due
   state: "overdue" | "today" | "soon" | "later";
   label: string;

@@ -9,6 +9,7 @@ import { PageHeader } from "@/app/components/page-header";
 import { canManageInventory, requireInventoryAccess } from "@/lib/inventory-auth";
 import { inventoryStatusLabel } from "@/lib/inventory-status";
 import { humanizeEnum } from "@/lib/labels";
+import { loadCategories, loadRooms } from "@/lib/record-options";
 import { pageParam } from "@/lib/search-params";
 import { prisma } from "@/prisma";
 
@@ -93,16 +94,8 @@ export default async function InventoryPage({
   try {
     const [availableLocations, availableCategories, recordCount, matchingItemIds, requestedItems] =
       await Promise.all([
-        prisma.location.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        }),
-        prisma.category.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        }),
+        loadRooms(),
+        loadCategories(),
         prisma.inventoryItem.count({ where }),
         bulkMode
           ? prisma.inventoryItem.findMany({

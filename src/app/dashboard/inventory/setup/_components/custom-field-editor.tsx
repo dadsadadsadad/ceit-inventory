@@ -11,6 +11,7 @@ import {
   setCustomFieldActive,
   updateCustomField,
 } from "../custom-field-actions";
+import { ActiveForm, DeleteForm, SetupRow } from "./setup-row";
 
 type Category = { id: string; name: string };
 
@@ -38,7 +39,7 @@ function ScopeFields({
         <select
           name="appliesTo"
           defaultValue={field?.appliesTo ?? ""}
-          className="field mt-2 w-full py-2"
+          className="field mt-2 w-full"
         >
           <option value="">Equipment and stock</option>
           <option value="ASSET">Equipment only</option>
@@ -50,7 +51,7 @@ function ScopeFields({
         <select
           name="categoryId"
           defaultValue={field?.categoryId ?? ""}
-          className="field mt-2 w-full py-2"
+          className="field mt-2 w-full"
         >
           <option value="">Every category</option>
           {categories.map((category) => (
@@ -67,13 +68,11 @@ function ScopeFields({
 export function NewCustomField({ categories }: { categories: Category[] }) {
   return (
     <details className="section-disclosure">
-      <summary className="accent-link cursor-pointer text-sm font-semibold">
-        Add extra field
-      </summary>
+      <summary className="accent-link">Add extra field</summary>
       <FeedbackForm
         action={createCustomField}
         createPreview={{ titleField: "label", detailFields: ["fieldType"] }}
-        className="mt-5 grid gap-4 sm:grid-cols-2"
+        className="mb-5 grid gap-4 sm:grid-cols-2"
       >
         <label>
           <span className="text-sm font-semibold">Field name *</span>
@@ -129,84 +128,60 @@ export function CustomFieldEditor({ categories, field }: { categories: Category[
     .join(" · ");
 
   return (
-    <details className="section-disclosure setup-row">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 text-sm">
-        <span>
-          <strong>{field.label}</strong>
-          <span className="muted"> · {customFieldLabels[field.fieldType]}</span>
-        </span>
-        <span className="flex items-center gap-3">
-          <span className="muted">{scope}</span>
-          {!field.isActive ? (
-            <span className="status-pill status-pill-retired rounded-md px-2 py-1 text-xs font-semibold">
-              Hidden
-            </span>
-          ) : null}
-        </span>
-      </summary>
+    <SetupRow
+      name={field.label}
+      note={customFieldLabels[field.fieldType]}
+      inactive={!field.isActive && "Hidden"}
+      side={<span className="muted">{scope}</span>}
+    >
       <FeedbackForm
         resetOnSuccess={false}
         action={updateCustomField}
         revision={JSON.stringify(field)}
-        className="divider mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2"
+        className="grid gap-4 sm:grid-cols-2"
       >
         <input type="hidden" name="id" value={field.id} />
-        <label>
-          <span className="text-sm font-semibold">Name</span>
+        <label className="sm:col-span-2">
+          <span className="text-sm font-semibold">Field name *</span>
           <input
             required
             name="label"
             defaultValue={field.label}
             maxLength={60}
-            className="field mt-2 w-full py-2"
+            className="field mt-2 w-full"
           />
         </label>
-        <div />
         <ScopeFields categories={categories} field={field} />
         {field.fieldType === "CHOICE" ? (
           <label className="sm:col-span-2">
-            <span className="text-sm font-semibold">Answers</span>
+            <span className="text-sm font-semibold">Answers to choose from</span>
             <textarea
               name="choices"
               rows={3}
               defaultValue={field.choices.join("\n")}
-              className="field mt-2 w-full py-2"
+              className="field mt-2 w-full"
             />
           </label>
         ) : null}
         <div className="sm:col-span-2">
-          <SubmitButton pendingLabel="Saving..." className="secondary-button py-2">
-            Save
+          <SubmitButton pendingLabel="Saving..." className="secondary-button">
+            Save field
           </SubmitButton>
         </div>
       </FeedbackForm>
-      <FeedbackForm action={setCustomFieldActive} className="mt-3">
-        <input type="hidden" name="id" value={field.id} />
-        <input type="hidden" name="isActive" value={String(!field.isActive)} />
-        <SubmitButton pendingLabel="Updating..." className="accent-link text-xs font-semibold">
-          {field.isActive ? "Hide this field" : "Show this field again"}
-        </SubmitButton>
-        <span className="muted ml-2 text-xs">Hidden fields keep their answers.</span>
-      </FeedbackForm>
-      <FeedbackForm action={deleteCustomField} className="divider mt-4 border-t pt-4">
-        <input type="hidden" name="id" value={field.id} />
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-52 flex-1">
-            <span className="text-sm font-semibold">Type DELETE to confirm</span>
-            <input
-              required
-              name="confirmation"
-              maxLength={16}
-              className="field mt-2 w-full py-2"
-              placeholder="DELETE"
-              aria-label={`Type DELETE to remove ${field.label}`}
-            />
-          </label>
-          <SubmitButton pendingLabel="Deleting..." className="danger-button py-2">
-            Delete field
-          </SubmitButton>
-        </div>
-      </FeedbackForm>
-    </details>
+      <ActiveForm
+        action={setCustomFieldActive}
+        id={field.id}
+        isActive={field.isActive}
+        label={field.isActive ? "Hide this field" : "Show this field again"}
+        note={field.isActive && "Hidden fields keep their answers."}
+      />
+      <DeleteForm
+        action={deleteCustomField}
+        id={field.id}
+        label="Delete field"
+        name={field.label}
+      />
+    </SetupRow>
   );
 }
